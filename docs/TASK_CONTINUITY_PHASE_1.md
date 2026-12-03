@@ -30,7 +30,7 @@ To keep the MCP prompt schema within the existing byte budget, these operations 
 - Task identity is a generated opaque ID, independent of conversation IDs.
 - SQLite uses additive DDL; existing schema version and legacy checkpoint tables remain unchanged.
 - Task state is workspace-scoped and protected by workspace authorization.
-- Checkpoint writes run in an immediate transaction and reject stale expected versions.
+- Checkpoint writes run in an immediate transaction and reject stale expected versions. Omitted checkpoint arrays retain their prior values; an explicitly supplied empty array clears that field.
 - Parent conversation linkage is accepted only if that parent is already explicitly linked to the same task.
 - Goals, notes and next actions are bounded and screened for common credential patterns.
 - Retention is capped at 50 tasks per workspace and 20 checkpoints per task.
@@ -53,11 +53,16 @@ To keep the MCP prompt schema within the existing byte budget, these operations 
 
 Before treating Phase 1 as complete:
 
-- [ ] CI passes on Linux, Windows and macOS with Node 24.
+- [x] CI passes on Linux, Windows and macOS with Node 24 (run #647).
 - [ ] SQLite migration is tested against an existing user database containing legacy recovery checkpoints.
-- [ ] Task start, checkpoint, status, explicit handoff and stale-write conflict pass unit and MCP stdio tests.
+- [x] Task start, checkpoint, status, explicit handoff and stale-write conflict pass unit and MCP stdio tests (unit + real MCP stdio regression added).
 - [ ] Workspace isolation and deletion cascade are verified.
 - [ ] Concurrent checkpoint writes are stress-tested across independent SQLite connections.
-- [ ] MCP schema byte budget and generated-schema drift checks pass.
+- [x] MCP schema byte budget and generated-schema drift checks pass in CI run #647.
 
 Phase 1 is an initial implementation, not a release authorization. Package version remains unchanged.
+
+
+## Follow-up validation update
+
+The follow-up patch adds a real MCP JSON-RPC/stdio task lifecycle test and makes checkpoint updates retain fields omitted by the caller (explicit empty arrays still clear them). CI run #647 is green on all three operating systems. Legacy-database migration, workspace isolation/deletion-cascade, and multi-process concurrency remain open; Phase 1 is therefore not declared complete.
