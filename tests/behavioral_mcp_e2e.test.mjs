@@ -340,6 +340,39 @@ test('real MCP stdio: task loop check is explicit, bounded and read-only',async(
  }finally{await io.close()}
 });
 
+test('real PostToolUse hook records linked task activity and MCP detects repeated reads',async()=>{
+ const io=start();
+ try{
+  await io.request('initialize',{protocolVersion:'2025-03-26',capabilities:{}});
+  const allowed=path.join(io.home,'.config','a2a');
+  fs.mkdirSync(allowed,{recursive:true});
+  fs.writeFileSync(path.join(allowed,'allowed-workspaces.json'),JSON.stringify({version:1,allowed:[fs.realpathSync(io.work)]}));
+  const conversation='mcp-hook-loop-owner-2026';
+  const started=await io.call('pilah_evidence',{workspace:io.work,operation:'task_start',task_summary:'Detect repeated native file reads',conversation_id:conversation});
+  assert.equal(started.isError,false);
+  const hookEnv={...process.env,HOME:io.home,USERPROFILE:io.home,A2A_DATA_DIR:path.join(io.base,'db')};
+  const payload={hookEventName:'PostToolUse',conversationId:conversation,workspacePaths:[io.work],toolCall:{name:'read_file',args:{path:'src/checkin.js'}}};
+  for(let i=0;i<3;i++){
+   const observed=spawnSync(process.execPath,['scripts/hook.mjs'],{cwd:path.resolve('.'),input:JSON.stringify(payload),env:hookEnv,encoding:'utf8',timeout:15000});
+   assert.equal(observed.status,0,observed.stderr);
+   assert.deepEqual(JSON.parse(observed.stdout.trim()),{});
+  }
+  const result=await io.call('pilah_evidence',{workspace:io.work,operation:'task_loop_check',id:started.body.task_id});
+  assert.equal(result.isError,false);
+  assert.equal(result.body.events_since_checkpoint,3);
+  assert.ok(result.body.findings.some(x=>x.type==='repeated_file_read'&&x.evidence_count===3));
+  assert.equal(result.body.automatic_intervention,false);
+  const {Store}=await import('../src/storage.mjs');
+  const db=new Store(path.join(io.base,'db'));
+  try{
+   const rows=db.all('SELECT target_hash,tool_name FROM task_activity WHERE task_id=?',started.body.task_id);
+   assert.equal(rows.length,3);
+   assert.ok(rows.every(row=>row.tool_name==='read_file'));
+   assert.ok(rows.every(row=>!JSON.stringify(row).includes('src/checkin.js')));
+  }finally{db.close()}
+ }finally{await io.close()}
+});
+
 test('real MCP stdio: task context capture and selective invalidation',async()=>{
  const io=start();
  try{
