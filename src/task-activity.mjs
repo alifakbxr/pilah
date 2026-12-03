@@ -53,7 +53,7 @@ export function analyzeTaskActivity(store,workspaceId,{taskId,windowMinutes=30}=
  const latest=store.get('SELECT sequence,created_at FROM task_checkpoints WHERE task_id=? ORDER BY sequence DESC LIMIT 1',taskId);
  const since=new Date(Date.now()-windowMinutes*60_000).toISOString();
  const rows=store.all(`SELECT kind,target_hash,outcome,error_hash,created_at FROM task_activity
-  WHERE task_id=? AND created_at>=? AND created_at>? ORDER BY created_at DESC LIMIT 200`,taskId,since,latest?.created_at||'');
+  WHERE task_id=? AND checkpoint_sequence=? AND created_at>=? ORDER BY created_at DESC LIMIT 200`,taskId,latest?.sequence||0,since);
  const groups=new Map();
  for(const row of rows){
   const key=row.kind+':'+(row.error_hash||row.target_hash||'');
