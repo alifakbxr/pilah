@@ -238,8 +238,9 @@ export class Store {
     if(!['completed','failed'].includes(outcome))return null;
     const linked=this.get('SELECT a.task_id FROM task_agents a JOIN tasks t ON t.id=a.task_id WHERE a.conversation_id=? AND t.workspace_id=? AND a.status=\'active\'',conversationId,workspaceId);
     if(!linked)return null;
-    this.run('INSERT INTO task_activity(task_id,workspace_id,conversation_id,kind,tool_name,target_hash,outcome,error_hash,created_at) VALUES(?,?,?,?,?,?,?,?,?)',
-      linked.task_id,workspaceId,conversationId,kind,String(toolName||'unknown').slice(0,80),targetHash,outcome,errorHash,new Date().toISOString());
+    const checkpoint=this.get('SELECT COALESCE(MAX(sequence),0) AS sequence FROM task_checkpoints WHERE task_id=?',linked.task_id);
+    this.run('INSERT INTO task_activity(task_id,workspace_id,conversation_id,checkpoint_sequence,kind,tool_name,target_hash,outcome,error_hash,created_at) VALUES(?,?,?,?,?,?,?,?,?,?)',
+      linked.task_id,workspaceId,conversationId,checkpoint.sequence,kind,String(toolName||'unknown').slice(0,80),targetHash,outcome,errorHash,new Date().toISOString());
     this.run('DELETE FROM task_activity WHERE task_id=? AND id NOT IN (SELECT id FROM task_activity WHERE task_id=? ORDER BY id DESC LIMIT 200)',linked.task_id,linked.task_id);
     return {task_id:linked.task_id};
   }
