@@ -1,5 +1,6 @@
 // Private, fail-closed classification for captured Antigravity A/B runs.
-// Raw errors, stderr, prompts and tool parameters must never leave this module.
+// Raw errors, stderr, prompts, paths and commands must never leave this module.
+import {createHash} from 'node:crypto';
 const object=x=>x!==null&&typeof x==='object'&&!Array.isArray(x);
 const ERROR_TYPES=Object.freeze([
   [/individual quota reached|quota (?:exhausted|exceeded|depleted|reached)|quota.exceeded|insufficient (?:ai )?credits/i,'provider_quota'],
@@ -60,8 +61,75 @@ export function captureQuality(events,result,officialUsage,{stderr=null}={}) {
   if(fatalErrors)reasons.push('fatal_tool_errors');
   if(unfinishedCalls)reasons.push('unfinished_tool_steps');
   if(errorMessageSteps)reasons.push('error_message_steps');
+const READ_TOOLS=new Set(['read_file','read_multiple_files','read_many_files','view_file','open_file']);
+const WRITE_TOOLS=new Set(['write_file','edit_file','write_to_file','replace_file_content','multi_replace_file_content','apply_patch']);
+const TERMINAL_TOOLS=new Set(['run_command','run_terminal_command','terminal','execute_command']);
+const TASK_OPERATIONS=new Set(['task_start','task_checkpoint','task_status','task_handoff','task_context_capture','task_context_restore','task_loop_check']);
+const digest=value=>createHash('sha256').update(String(value)).digest('hex');
+function objectOrEmpty(value){return value&&typeof value==='object'&&!Array.isArray(value)?value:{}}
+function firstString(source,keys){
+  for(const key of keys){const value=source?.[key];if(typeof value==='string'&&value.trim())return value.trim()}
+  return null;
+}
+function continuityActivity(steps){
+  const reads=[],writes=[],commands=[],taskOperations={};
+  for(const operation of TASK_OPERATIONS)taskOperations[operation]=0;
+  let readEvents=0,writeEvents=0,terminalEvents=0,terminalFailures=0,mcpCalls=0;
+  for(const step of steps.values()){
+    if(step.state==='ACTIVE')continue;
+    const info=objectOrEmpty(step.info);
+    const name=String(step.name||info.name||info.tool_name||'').toLowerCase();
+    const params=objectOrEmpty(info.parameters||info.args||info.arguments||step.parameters);
+    const failed=step.state==='ERROR'||Boolean(info.error||info.isError===true);
+    if(READ_TOOLS.has(name)){
+      readEvents++;
+      const target=firstString(params,['TargetFile','targetFile','FilePath','filePath','file_path','AbsolutePath','absolute_path','path','Path','file']);
+      if(target)reads.push(digest(target.replaceAll('\\\\','/').replace(/\\\\+/g,'/')));
+    }else if(WRITE_TOOLS.has(name)){
+      writeEvents++;
+      const target=firstString(params,['TargetFile','targetFile','FilePath','filePath','file_path','AbsolutePath','absolute_path','path','Path','file']);
+      if(target)writes.push(digest(target.replaceAll('\\\\','/').replace(/\\\\+/g,'/')));
+    }else if(TERMINAL_TOOLS.has(name)){
+      terminalEvents++;if(failed)terminalFailures++;
+      const command=firstString(params,['CommandLine','commandLine','command','cmd','Command','script']);
+      if(command)commands.push({hash:digest(command.trim().replace(/\\s+/g,' ')),failed});
+    }else if(name==='call_mcp_tool'){
+      mcpCalls++;
+      const server=firstString(params,['ServerName','server_name']);
+      const tool=firstString(params,['ToolName','tool_name']);
+      const args=objectOrEmpty(params.Arguments||params.arguments||params.ToolArguments||params.tool_arguments);
+      const operation=firstString(args,['operation']);
+      if(['pilah','pilah_pilah'].includes(server)&&tool==='pilah_evidence'&&TASK_OPERATIONS.has(operation))taskOperations[operation]++;
+    }
+  }
+  const repeated=values=>values.length?values.length-new Set(values).size:null;
+  const commandCounts=new Map();
+  for(const command of commands){const entry=commandCounts.get(command.hash)||{count:0,failures:0};entry.count++;if(command.failed)entry.failures++;commandCounts.set(command.hash,entry)}
+  return {
+    file_read_events:readEvents,
+    file_read_targets_observed:reads.length,
+    unique_file_read_targets:reads.length?new Set(reads).size:null,
+    repeated_file_read_events:repeated(reads),
+    file_read_target_coverage:readEvents?Number((reads.length/readEvents).toFixed(3)):null,
+    file_write_events:writeEvents,
+    file_write_targets_observed:writes.length,
+    unique_file_write_targets:writes.length?new Set(writes).size:null,
+    repeated_file_write_events:repeated(writes),
+    file_write_target_coverage:writeEvents?Number((writes.length/writeEvents).toFixed(3)):null,
+    terminal_command_events:terminalEvents,
+    terminal_command_texts_observed:commands.length,
+    unique_terminal_commands:commands.length?new Set(commands.map(x=>x.hash)).size:null,
+    repeated_terminal_command_events:repeated(commands.map(x=>x.hash)),
+    terminal_command_failures:terminalFailures,
+    repeated_failing_terminal_commands:[...commandCounts.values()].filter(x=>x.count>=3&&x.failures>=2).length,
+    mcp_tool_events:mcpCalls,
+    task_operations:taskOperations,
+    task_operation_events:Object.values(taskOperations).reduce((sum,count)=>sum+count,0),
+  };
+}
   return {
     status:reasons.length===0?'mechanically_complete':'not_comparable',
+    continuity_activity:continuityActivity(steps),
     reasons:[...new Set(reasons)],
     response_present:responsePresent,
     denied_actions_count:deniedActionsCount,
