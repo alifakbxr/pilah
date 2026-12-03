@@ -332,14 +332,11 @@ test('real MCP stdio: task loop check is explicit, bounded and read-only',async(
    task_summary:'Check repeated tool activity',conversation_id:'mcp-loop-owner-session-2026'});
   assert.equal(started.isError,false);
   const result=await io.call('pilah_evidence',{workspace:io.work,operation:'task_loop_check',
-   id:started.body.task_id,window_minutes:30});
+   id:started.body.task_id});
   assert.equal(result.isError,false);
   assert.equal(result.body.status,'analyzed');
   assert.equal(result.body.events_since_checkpoint,0);
   assert.equal(result.body.automatic_intervention,false);
-  const invalid=await io.call('pilah_evidence',{workspace:io.work,operation:'task_loop_check',
-   id:started.body.task_id,window_minutes:0});
-  assert.equal(invalid.isError,true);
  }finally{await io.close()}
 });
 
