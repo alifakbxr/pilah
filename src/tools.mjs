@@ -46,7 +46,7 @@ const BASE_SPECS = [
       required:['workspace','operation'],
       properties:{
         workspace:ws,
-        operation:{type:'string',enum:['task_start','task_checkpoint','task_status','task_handoff','list','runs','incidents','record_incident','add_hypothesis','assess_hypothesis','hypotheses','delete_incident','side_questions','record_side_question','artifact_versions','artifact_diff','snapshot_artifact','save_checkpoint','model_recovery','tool_recovery']},
+        operation:{type:'string',enum:['task_start','task_checkpoint','task_status','task_handoff','task_context_capture','task_context_restore','list','runs','incidents','record_incident','add_hypothesis','assess_hypothesis','hypotheses','delete_incident','side_questions','record_side_question','artifact_versions','artifact_diff','snapshot_artifact','save_checkpoint','model_recovery','tool_recovery']},
         id:identifier,
         limit:{type:'integer',minimum:1,maximum:50},
         title:{type:'string',maxLength:240},
