@@ -36,7 +36,7 @@ export function startTask(store,workspaceId,{goal,conversationId=null,phase='pla
  });
  return {task_id:taskId,status:'in_progress',phase,version:1,workspace_id:workspaceId,created_at:at,verified:false};
 }
-export function checkpointTask(store,workspaceId,{taskId,expectedVersion,sourceRevision=null,phase,completed,pending,decisions,nextAction=null,status}={}){
+export function checkpointTask(store,workspaceId,{taskId,expectedVersion,sourceRevision=null,phase,completed,pending,decisions,nextAction,status}={}){
  if(typeof taskId!=='string'||!ID.test(taskId))throw Error('Invalid task_id');
  if(!Number.isInteger(expectedVersion)||expectedVersion<1)throw Error('expected_version is required');
  if(nextAction!==null)nextAction=summary(nextAction,'next_action',240);
@@ -55,7 +55,7 @@ export function checkpointTask(store,workspaceId,{taskId,expectedVersion,sourceR
   const nextVersion=expectedVersion+1;
   store.run('INSERT INTO task_checkpoints(task_id,sequence,source_revision,completed_json,pending_json,decisions_json,acceptance_json,next_action,created_at) VALUES(?,?,?,?,?,?,?,?,?)',
    taskId,seq,sourceRevision,JSON.stringify(completed),JSON.stringify(pending),JSON.stringify(decisions),
-   previous?.acceptance_json||'[]',nextAction,at);
+   previous?.acceptance_json||'[]',nextAction===undefined?(previous?.next_action??null):nextAction,at);
   store.run('UPDATE tasks SET version=?,phase=?,status=?,updated_at=? WHERE id=? AND workspace_id=? AND version=?',
    nextVersion,phase||task.phase,status||task.status,at,taskId,workspaceId,expectedVersion);
   store.run('DELETE FROM task_checkpoints WHERE task_id=? AND sequence NOT IN (SELECT sequence FROM task_checkpoints WHERE task_id=? ORDER BY sequence DESC LIMIT 20)',taskId,taskId);
