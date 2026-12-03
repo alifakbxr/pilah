@@ -329,10 +329,10 @@
           "operation": {
             "type": "string",
             "enum": [
-              "task_handoff",
-              "task_status",
-              "task_checkpoint",
               "task_start",
+              "task_checkpoint",
+              "task_status",
+              "task_handoff",
               "list",
               "runs",
               "incidents",
