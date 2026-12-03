@@ -312,3 +312,31 @@ test('optimistic task checkpoints serialize concurrent writes from independent S
   f.close();
  }
 });
+
+
+test('incremental task context captures selected files and direct imports, then checks only that bounded snapshot',()=>{
+ const f=fixture();
+ try{
+  fs.writeFileSync(path.join(f.work,'src','service.js'),'export const charge = (amount) => amount;');
+  fs.writeFileSync(path.join(f.work,'src','checkin.js'),"import {charge} from './service.js'; export const run = () => charge(1);");
+  const started=f.engine.evidence({workspace:f.work,operation:'task_start',task_summary:'Incremental context recovery'});
+  const captured=f.engine.evidence({workspace:f.work,operation:'task_context_capture',
+   id:started.task_id,v1:1,paths:['src/checkin.js']});
+  assert.equal(captured.version,2);
+  assert.equal(captured.selected_files,1);
+  assert.equal(captured.dependency_files,1);
+  assert.equal(captured.captured_files,2);
+  const unchanged=f.engine.evidence({workspace:f.work,operation:'task_context_restore',id:started.task_id});
+  assert.equal(unchanged.captured_files_unchanged,true);
+  assert.equal(unchanged.checked_files,2);
+  fs.writeFileSync(path.join(f.work,'src','unrelated.js'),'export const unrelated = true;');
+  const stillReusable=f.engine.evidence({workspace:f.work,operation:'task_context_restore',id:started.task_id});
+  assert.equal(stillReusable.captured_files_unchanged,true);
+  assert.equal(stillReusable.checked_files,2);
+  fs.writeFileSync(path.join(f.work,'src','service.js'),'export const charge = (amount) => amount * 2;');
+  const invalidated=f.engine.evidence({workspace:f.work,operation:'task_context_restore',id:started.task_id});
+  assert.equal(invalidated.captured_files_unchanged,false);
+  assert.deepEqual(invalidated.reread_paths,['src/service.js']);
+  assert.equal(invalidated.requires_reread,true);
+ }finally{f.close()}
+});
