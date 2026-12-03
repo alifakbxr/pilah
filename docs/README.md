@@ -18,7 +18,8 @@ Official repository: [alifakbxr/pilah](https://github.com/alifakbxr/pilah). Stab
 - [Agent Skills Discovery](SKILL_DISCOVERY.md): v1.2.0 Skill catalog, host-specific paths, deterministic ranking and activation boundaries.
 - [Task Continuity Phase 0 Audit](TASK_CONTINUITY_PHASE_0.md): Existing recovery architecture, task lifecycle gaps, failure scenarios and Phase 1 acceptance criteria.
 - [Task Continuity Phase 1](TASK_CONTINUITY_PHASE_1.md): Durable task state, versioned checkpoints, explicit handoff, migration and concurrency validation.
-- [Task Continuity Phase 2](TASK_CONTINUITY_PHASE_2.md): Bounded file-context snapshots, direct-import dependencies, and selective recovery checks.\n- [Task Continuity Phase 3](TASK_CONTINUITY_PHASE_3.md): Metadata-only native activity observation and evidence-based repeated-work signals.
+- [Task Continuity Phase 2](TASK_CONTINUITY_PHASE_2.md): Bounded file-context snapshots, direct-import dependencies, and selective recovery checks.
+- [Task Continuity Phase 3](TASK_CONTINUITY_PHASE_3.md): Metadata-only native activity observation and evidence-based repeated-work signals.
 - [Workspace Security & Privacy](SECURITY.md): Workspace authorization model, local SQLite isolation, and sensitive file protection.
 
 ---
