@@ -117,7 +117,7 @@ test('task continuity: stable task identity, explicit handoff, optimistic checkp
   assert.match(started.task_id,/^[a-f0-9]{32}$/);
   assert.equal(started.version,1);
   const handoff=f.engine.evidence({workspace:f.work,operation:'task_handoff',id:started.task_id,
-   conversation_id:worker,parent_conversation_id:owner,role:'worker'});
+   conversation_id:worker,parent_conversation_id:owner});
   assert.equal(handoff.linkage,'explicit');
   const saved=f.engine.evidence({workspace:f.work,operation:'task_checkpoint',id:started.task_id,
    v1:1,status:'implementation',completed:['Billing service reviewed'],pending_tests:['Duplicate webhook test'],
@@ -128,10 +128,16 @@ test('task continuity: stable task identity, explicit handoff, optimistic checkp
   assert.equal(status.status,'found');
   assert.equal(status.task.latest_checkpoint.completed[0],'Billing service reviewed');
   assert.equal(status.task.agents.length,2);
+  const retained=f.engine.evidence({workspace:f.work,operation:'task_checkpoint',id:started.task_id,v1:2});
+  assert.equal(retained.version,3);
+  const retainedStatus=f.engine.evidence({workspace:f.work,operation:'task_status',id:started.task_id});
+  assert.deepEqual(retainedStatus.task.latest_checkpoint.completed,['Billing service reviewed']);
+  assert.deepEqual(retainedStatus.task.latest_checkpoint.pending,['Duplicate webhook test']);
+  assert.deepEqual(retainedStatus.task.latest_checkpoint.decisions,['Verify signature before processing']);
   assert.throws(()=>f.engine.evidence({workspace:f.work,operation:'task_checkpoint',id:started.task_id,
    v1:1,completed:['Stale write']}),/version conflict/);
   assert.throws(()=>f.engine.evidence({workspace:f.work,operation:'task_checkpoint',id:started.task_id,
-   v1:2,decisions:['api_key=THIS_IS_PRIVATE']}),/credential/);
+   v1:3,decisions:['api_key=THIS_IS_PRIVATE']}),/credential/);
   assert.throws(()=>f.engine.evidence({workspace:f.work,operation:'task_handoff',id:started.task_id,
    conversation_id:'other-session-2026',parent_conversation_id:'unknown-parent-2026'}),/Parent conversation/);
  }finally{f.close()}
