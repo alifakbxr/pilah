@@ -10,6 +10,7 @@ import {authorizeWorkspace} from '../src/security.mjs';
 import {TOOLS,validateArgs} from '../src/tools.mjs';
 import {adviseOrchestration} from '../src/orchestration-advisor.mjs';
 import {classifyNativeToolFailure} from '../src/native-tool-recovery.mjs';
+import {observeTaskToolEvent} from '../src/task-activity.mjs';
 
 function fixture(){
  const base=fs.mkdtempSync(path.join(os.tmpdir(),'a2a-ba-'));
@@ -143,6 +144,32 @@ test('task continuity: stable task identity, explicit handoff, optimistic checkp
    v1:3,decisions:['api_key=THIS_IS_PRIVATE']}),/credential/);
   assert.throws(()=>f.engine.evidence({workspace:f.work,operation:'task_handoff',id:started.task_id,
    conversation_id:'other-session-2026',parent_conversation_id:'unknown-parent-2026'}),/Parent conversation/);
+ }finally{f.close()}
+});
+
+test('task loop analysis detects repeated file reads and recurring errors from linked host events only',()=>{
+ const f=fixture();
+ try{
+  const conversation='loop-owner-session-2026';
+  const started=f.engine.evidence({workspace:f.work,operation:'task_start',
+   task_summary:'Detect repeated work',conversation_id:conversation});
+  const payload={conversationId:conversation,toolCall:{name:'read_file',args:{path:'src/checkin.js'}}};
+  for(let i=0;i<3;i++)assert.equal(observeTaskToolEvent(f.engine.store,f.engine.store.register(f.work),f.work,payload).recorded,true);
+  const status=f.engine.evidence({workspace:f.work,operation:'task_loop_check',id:started.task_id});
+  assert.equal(status.status,'analyzed');
+  assert.ok(status.findings.some(x=>x.type==='repeated_file_read'&&x.evidence_count===3));
+  assert.equal(status.automatic_intervention,false);
+  const failed={conversationId:conversation,toolCall:{name:'run_command',args:{CommandLine:'npm test'}},error:'Build failed password=DO_NOT_STORE'};
+  for(let i=0;i<3;i++)observeTaskToolEvent(f.engine.store,f.engine.store.register(f.work),f.work,failed);
+  const repeated=f.engine.evidence({workspace:f.work,operation:'task_loop_check',id:started.task_id});
+  assert.ok(repeated.findings.some(x=>x.type==='repeated_error'&&x.evidence_count===3));
+  const rows=f.engine.store.all('SELECT * FROM task_activity WHERE task_id=?',started.task_id);
+  assert.equal(rows.length,6);
+  assert.ok(rows.every(x=>!JSON.stringify(x).includes('DO_NOT_STORE')));
+  assert.ok(rows.every(x=>!JSON.stringify(x).includes('npm test')));
+  const unlinked=observeTaskToolEvent(f.engine.store,f.engine.store.register(f.work),f.work,
+   {...payload,conversationId:'unlinked-session-2026'});
+  assert.equal(unlinked.recorded,false);
  }finally{f.close()}
 });
 
