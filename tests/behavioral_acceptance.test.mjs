@@ -168,6 +168,7 @@ test('task loop analysis detects repeated file reads and recurring errors from l
   for(let i=0;i<3;i++)observeTaskToolEvent(f.engine.store,f.engine.store.register(f.work),f.work,failed);
   const repeated=f.engine.evidence({workspace:f.work,operation:'task_loop_check',id:started.task_id});
   assert.ok(repeated.findings.some(x=>x.type==='repeated_error'&&x.evidence_count===3));
+  assert.ok(repeated.findings.some(x=>x.type==='repeated_failing_command'&&x.evidence_count===3));
   const rows=f.engine.store.all('SELECT * FROM task_activity WHERE task_id=?',started.task_id);
   assert.equal(rows.length,6);
   assert.ok(rows.every(x=>!JSON.stringify(x).includes('DO_NOT_STORE')));
