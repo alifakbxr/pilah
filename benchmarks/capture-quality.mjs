@@ -34,6 +34,9 @@ export function captureQuality(events,result,officialUsage,{stderr=null}={}) {
       state:state==='ACTIVE'?prev.state:state,
       failedNow:state==='ACTIVE'?prev.failedNow:state==='ERROR'||toolFailed(step.tool_info),
       everFailed:prev.everFailed||state==='ERROR'||toolFailed(step.tool_info),
+      info:object(step.tool_info)?step.tool_info:prev.info||{},
+      name:typeof step.tool_name==='string'&&step.tool_name?step.tool_name:
+        typeof step.tool_info?.name==='string'?step.tool_info.name:prev.name||'',
     });
   }
   let completedCalls=0,fatalErrors=0,recoveredErrors=0,unfinishedCalls=0;
