@@ -129,6 +129,7 @@ A plan returns `not_tested` plus `completion.fully_verified:false`. For `assess`
 | `artifact_versions` | Explicit versioned Markdown artifact content and diffs (local private storage) |
 | `model_recovery_state` | Model failure **category**, sanitized metadata; no raw failure body |
 | `recovery_checkpoints` | Explicit user-approved notes, decisions and pending tests bound to revision |
+| `task_activity` | Bounded metadata-only native tool events linked to explicit task conversations; path, command and error values are hashed |
 
 Privacy caveat: explicitly saved artifact versions and checkpoints **can contain content**. Do not store secrets in text notes or snapshot sensitive files. Historical metadata is bounded and not a provider usage API.
 
