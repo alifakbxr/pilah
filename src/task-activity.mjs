@@ -56,7 +56,7 @@ export function analyzeTaskActivity(store,workspaceId,{taskId,windowMinutes=30}=
   WHERE task_id=? AND checkpoint_sequence=? AND created_at>=? ORDER BY created_at DESC LIMIT 200`,taskId,latest?.sequence||0,since);
  const groups=new Map();
  for(const row of rows){
-  const key=row.kind+':'+(row.error_hash||row.target_hash||'');
+  const key=row.kind+':'+(row.target_hash||'');
   const current=groups.get(key)||{kind:row.kind,count:0,failed:0,latest_at:row.created_at};
   current.count++;if(row.outcome==='failed')current.failed++;
   groups.set(key,current);
