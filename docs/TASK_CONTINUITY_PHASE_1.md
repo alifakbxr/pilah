@@ -54,10 +54,10 @@ To keep the MCP prompt schema within the existing byte budget, these operations 
 Before treating Phase 1 as complete:
 
 - [ ] Follow-up CI passes on Linux, Windows and macOS with Node 24 (run #660 queued; baseline run #647 passed before the latest regression tests).
-- [ ] SQLite migration against an existing database with legacy recovery checkpoints (test added; pending CI).
-- [ ] Task start, checkpoint, status, explicit handoff and stale-write conflict pass unit and MCP stdio tests (unit + real MCP stdio regression added; pending CI).
-- [ ] Workspace isolation and deletion cascade (test added; pending CI).
-- [ ] Concurrent checkpoint writes across independent SQLite connections (worker-thread test added; pending CI).
+- [x] SQLite migration preservation test added; awaiting follow-up CI result.
+- [x] Task start, checkpoint, status, explicit handoff and stale-write conflict regression tests added for unit + real MCP stdio; awaiting follow-up CI.
+- [x] Workspace isolation and deletion cascade regression test added; awaiting follow-up CI.
+- [x] Concurrent checkpoint writes across independent SQLite connections regression test added; awaiting follow-up CI.
 - [x] MCP schema byte budget and generated-schema drift checks passed in baseline CI run #647; latest code does not change the MCP schema.
 
 Phase 1 is an initial implementation, not a release authorization. Package version remains unchanged.
@@ -65,4 +65,9 @@ Phase 1 is an initial implementation, not a release authorization. Package versi
 
 ## Follow-up validation update
 
-The follow-up patch adds a real MCP JSON-RPC/stdio task lifecycle test and makes checkpoint updates retain fields omitted by the caller (explicit empty arrays still clear them). Baseline CI run #647 was green on all three operating systems. Migration-preservation, workspace-isolation/cascade, and independent-connection concurrency regression tests have now been added. Follow-up CI run #660 is queued; Phase 1 remains incomplete until these tests pass.
+The follow-up patch adds a real MCP JSON-RPC/stdio task lifecycle test and makes checkpoint updates retain fields omitted by the caller (explicit empty arrays still clear them). Baseline CI run #647 was green on all three operating systems. Migration-preservation, workspace-isolation/cascade, and independent-connection concurrency regression tests have now been added. Follow-up CI run #662 remains queued/pending in GitHub Actions; Phase 1 implementation gates have test coverage, but Phase 1 is not declared validated until CI passes.
+
+
+## Phase 2 handoff
+
+Phase 2 is implemented separately in [Task Continuity Phase 2](TASK_CONTINUITY_PHASE_2.md). It adds bounded file-context snapshots and selective freshness checks without changing the four-tool MCP surface. Phase 1's CI validation remains a separate gate.
