@@ -84,11 +84,11 @@ function continuityActivity(steps){
     if(READ_TOOLS.has(name)){
       readEvents++;
       const target=firstString(params,['TargetFile','targetFile','FilePath','filePath','file_path','AbsolutePath','absolute_path','path','Path','file']);
-      if(target)reads.push(digest(target.replaceAll('\\\\','/').replace(/\\\\+/g,'/')));
+      if(target)reads.push(digest(target.replaceAll('\\','/').replace(/\/+/g,'/')));
     }else if(WRITE_TOOLS.has(name)){
       writeEvents++;
       const target=firstString(params,['TargetFile','targetFile','FilePath','filePath','file_path','AbsolutePath','absolute_path','path','Path','file']);
-      if(target)writes.push(digest(target.replaceAll('\\\\','/').replace(/\\\\+/g,'/')));
+      if(target)writes.push(digest(target.replaceAll('\\','/').replace(/\/+/g,'/')));
     }else if(TERMINAL_TOOLS.has(name)){
       terminalEvents++;if(failed)terminalFailures++;
       const command=firstString(params,['CommandLine','commandLine','command','cmd','Command','script']);
