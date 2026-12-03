@@ -333,6 +333,8 @@
               "task_checkpoint",
               "task_status",
               "task_handoff",
+              "task_context_capture",
+              "task_context_restore",
               "list",
               "runs",
               "incidents",
