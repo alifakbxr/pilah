@@ -16,7 +16,15 @@ export function safeBenchmarkExport(report){
  for(let i=0;i<report.runs.length;i++){
   const r=report.runs[i];
   check(r&&variants.has(normalizedVariant(r.variant)),'Unknown benchmark variant');
-  const run={run_index:i+1,variant:normalizedVariant(r.variant),status:statuses.has(r.status)?r.status:'UNKNOWN',reported_tokens:numeric(r.usage?.total_tokens),cache_read_tokens:numeric(r.usage?.cache_read_tokens),duration_seconds:numeric(r.duration_seconds),model_turns:numeric(r.num_turns),tool_calls:numeric(r.tool_calls),accepted_scenarios:numeric(r.acceptance_passed),total_scenarios:numeric(r.acceptance_total)};
+  const activity=r.continuity_activity&&typeof r.continuity_activity==='object'?r.continuity_activity:{};
+  const run={run_index:i+1,variant:normalizedVariant(r.variant),status:statuses.has(r.status)?r.status:'UNKNOWN',reported_tokens:numeric(r.usage?.total_tokens),cache_read_tokens:numeric(r.usage?.cache_read_tokens),duration_seconds:numeric(r.duration_seconds),model_turns:numeric(r.num_turns),tool_calls:numeric(r.tool_calls),accepted_scenarios:numeric(r.acceptance_passed),total_scenarios:numeric(r.acceptance_total),
+   continuity_activity:{
+    file_read_events:numeric(activity.file_read_events),file_read_targets_observed:numeric(activity.file_read_targets_observed),repeated_file_read_events:numeric(activity.repeated_file_read_events),
+    file_write_events:numeric(activity.file_write_events),repeated_file_write_events:numeric(activity.repeated_file_write_events),
+    terminal_command_events:numeric(activity.terminal_command_events),repeated_terminal_command_events:numeric(activity.repeated_terminal_command_events),
+    task_operation_events:numeric(activity.task_operation_events),task_context_capture_calls:numeric(activity.task_operations?.task_context_capture),
+    task_context_restore_calls:numeric(activity.task_operations?.task_context_restore),task_checkpoint_calls:numeric(activity.task_operations?.task_checkpoint),task_handoff_calls:numeric(activity.task_operations?.task_handoff)
+   }};
   result.push(run);
  }
  const clean={schema:'pilah-sanitized-benchmark-v1',source_kind:report.schema,runs:result,summary:{runs:result.length,variants:[...new Set(result.map(x=>x.variant))],official_usage_observed_runs:result.filter(x=>x.reported_tokens!==null).length,measured_causal_savings:false},review:{safe_by_default_metadata_only:true,user_review_required:true,auto_uploaded:false,share_authorized:false},warnings:['Source transcript and workspace content intentionally omitted','No free-tier quota or cost claims; official usage records require provider validation','Review this file before sharing; source applications, prompts and raw agent traces must never be attached automatically']};
