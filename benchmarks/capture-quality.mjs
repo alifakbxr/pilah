@@ -99,7 +99,7 @@ function continuityActivity(steps){
     }else if(TERMINAL_TOOLS.has(name)){
       terminalEvents++;if(failed)terminalFailures++;
       const command=firstString(params,['CommandLine','commandLine','command','cmd','Command','script']);
-      if(command)commands.push({hash:digest(command.trim().replace(/\\s+/g,' ')),failed});
+      if(command)commands.push({hash:digest(command.trim().replace(/\s+/g,' ')),failed});
     }else if(name==='call_mcp_tool'){
       mcpCalls++;
       const server=firstString(params,['ServerName','server_name']);
