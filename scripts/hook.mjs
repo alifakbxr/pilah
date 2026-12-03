@@ -10,6 +10,7 @@ import {gitChanges} from '../src/scanner.mjs';
 import {Engine} from '../src/engine.mjs';
 import {CANDIDATE_ARTIFACTS} from '../src/verification.mjs';
 import {safeFile,sha256,debugLog} from '../src/security.mjs';
+import {observeTaskToolEvent} from '../src/task-activity.mjs';
 
 function writeJsonSecure(filePath, obj) {
   const dir = path.dirname(filePath);
@@ -290,7 +291,25 @@ function consumeTestPreflight(payload,baseDir,cmd,workspace){
  return prior;
 }
 
+function recordTaskActivityEvent(payload,baseDir){
+ const toolName=String(payload?.toolCall?.name||payload?.toolName||'').toLowerCase();
+ if(!['read_file','read_multiple_files','read_many_files','view_file','open_file',
+      'write_file','edit_file','write_to_file','replace_file_content','multi_replace_file_content',
+      'run_command','run_terminal_command','terminal','execute_command'].includes(toolName))return;
+ const args=hookArgs(payload);
+ const candidates=[args.Cwd||args.cwd,payload?.cwd,...(payload?.workspacePaths||[])].filter(p=>typeof p==='string');
+ for(const candidate of candidates){
+  let root;try{root=requireAuthorizedWorkspace(candidate)}catch{continue}
+  let store;
+  try{store=new Store(baseDir);const wsId=store.register(root);observeTaskToolEvent(store,wsId,root,payload)}
+  catch(error){debugLog('task_activity_observation',error)}
+  finally{try{store?.close()}catch{}}
+  return;
+ }
+}
+
 function recordCommandRun(payload, baseDir) {
+  recordTaskActivityEvent(payload,baseDir);
   handleArtifactModification(payload, baseDir);
   const args=hookArgs(payload);
   const cmd=args.CommandLine||args.commandLine||args.command;
