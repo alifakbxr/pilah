@@ -326,9 +326,13 @@ test('incremental task context captures selected files and direct imports, then 
   assert.equal(captured.selected_files,1);
   assert.equal(captured.dependency_files,1);
   assert.equal(captured.captured_files,2);
+  const progressed=f.engine.evidence({workspace:f.work,operation:'task_checkpoint',id:started.task_id,v1:2,completed:['Reviewed captured service']});
+  assert.equal(progressed.version,3);
   const unchanged=f.engine.evidence({workspace:f.work,operation:'task_context_restore',id:started.task_id});
   assert.equal(unchanged.captured_files_unchanged,true);
   assert.equal(unchanged.checked_files,2);
+  assert.equal(unchanged.version,3);
+  assert.equal(unchanged.checkpoint_sequence,captured.sequence);
   fs.writeFileSync(path.join(f.work,'src','unrelated.js'),'export const unrelated = true;');
   const stillReusable=f.engine.evidence({workspace:f.work,operation:'task_context_restore',id:started.task_id});
   assert.equal(stillReusable.captured_files_unchanged,true);
