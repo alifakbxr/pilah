@@ -39,7 +39,7 @@ const BASE_SPECS = [
   },
   {
     name:'evidence',
-    description:'Local RCA and artifacts.',
+    description:'Local evidence and task state.',
     inputSchema:{
       type:'object',
       additionalProperties:false,
@@ -57,8 +57,8 @@ const BASE_SPECS = [
         hypothesis:{type:'string',maxLength:1000},
         experiment:{type:'string',maxLength:1000},
         incident_id:identifier,
-        persist_rca:{type:'boolean',description:'Opt-in local private RCA retention.'},
-        confirm_deletion:{type:'boolean',description:'Confirm logical removal; not secure erasure.'},
+        persist_rca:{type:'boolean'},
+        confirm_deletion:{type:'boolean'},
         hypothesis_id:{type:'string',maxLength:128,},
         parent_hypothesis_id:{type:'string',maxLength:128,},
         predicted_observation:{type:'string',maxLength:300,},
