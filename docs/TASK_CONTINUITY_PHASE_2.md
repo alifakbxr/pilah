@@ -1,6 +1,6 @@
 # PILAH Task Continuity — Phase 2 Incremental Context Recovery
 
-**Status:** Implemented on `main`; automated validation pending CI.  
+**Status:** Implemented on `main`; initial CI exposed a documentation-contract omission that is being corrected; automated validation pending clean follow-up CI.  
 **Scope:** Explicit bounded context capture, direct-import dependency capture, selective file revalidation, and invalidation reporting.
 
 ## Design
