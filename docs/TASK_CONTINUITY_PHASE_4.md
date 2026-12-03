@@ -93,8 +93,8 @@ The acceptance object is a recorded verdict, not independent proof. Only an exte
 ### Run evaluator
 
 ```sh
-node benchmarks/ab-evaluate.mjs /private/benchmark/manifest.json
-node scripts/export-benchmark.mjs /private/benchmark/report.json
+node benchmarks/ab-evaluate.mjs /private/benchmark/manifest.json > /private/benchmark/report.json
+node scripts/export-benchmark.mjs /private/benchmark/report.json > /private/benchmark/report-sanitized.json
 ```
 
 Do not commit raw captures or manifests containing private paths. Inspect sanitized output before sharing.
