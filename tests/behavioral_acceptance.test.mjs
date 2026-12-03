@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import {Engine} from '../src/engine.mjs';
+import {Store} from '../src/storage.mjs';
 import {authorizeWorkspace} from '../src/security.mjs';
 import {TOOLS,validateArgs} from '../src/tools.mjs';
 import {adviseOrchestration} from '../src/orchestration-advisor.mjs';
@@ -209,4 +210,46 @@ test('four-tool contract accepts typed scenarios and remains bounded',()=>{
  assert.doesNotThrow(()=>validateArgs('a2a_verify',{workspace:'/tmp/not-authorized',operation:'plan',criteria:[visual]}));
  assert.doesNotThrow(()=>validateArgs('a2a_evidence',{workspace:'/tmp/not-authorized',operation:'tool_recovery',tool_family:'browser',error_hint:'context destroyed',retry_count:2}));
  assert.throws(()=>validateArgs('a2a_evidence',{workspace:'/tmp',operation:'tool_recovery',error_hint:'x'.repeat(500)}),/too long/i);
+});
+
+
+test('task schema upgrades an existing database without losing legacy recovery checkpoints',()=>{
+ const base=fs.mkdtempSync(path.join(os.tmpdir(),'pilah-task-migration-'));
+ const work=path.join(base,'workspace');
+ const db=path.join(base,'store');
+ fs.mkdirSync(work);
+ let store=new Store(db);
+ const workspaceId=store.register(work);
+ store.run('INSERT INTO recovery_checkpoints(workspace_id,conversation_id,revision_id,task_summary,completed_json,next_steps_json,decisions_json,pending_tests_json,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?)',
+  workspaceId,'legacy-session-2026',null,'Legacy task summary','["done"]','["next"]','["decision"]','["test"]',new Date().toISOString(),new Date().toISOString());
+ store.run('DROP TABLE task_agents');
+ store.run('DROP TABLE task_checkpoints');
+ store.run('DROP TABLE tasks');
+ store.close();
+ store=new Store(db);
+ try{
+  assert.equal(store.get('SELECT task_summary FROM recovery_checkpoints WHERE conversation_id=?','legacy-session-2026').task_summary,'Legacy task summary');
+  assert.equal(store.get("SELECT name FROM sqlite_master WHERE type='table' AND name='tasks'").name,'tasks');
+  assert.equal(store.get("SELECT name FROM sqlite_master WHERE type='table' AND name='task_agents'").name,'task_agents');
+  assert.equal(store.get("SELECT name FROM sqlite_master WHERE type='table' AND name='task_checkpoints'").name,'task_checkpoints');
+ }finally{store.close();fs.rmSync(base,{recursive:true,force:true})}
+});
+
+test('task records are workspace-isolated and cascade on workspace deletion',()=>{
+ const f=fixture();
+ try{
+  const started=f.engine.evidence({workspace:f.work,operation:'task_start',
+   task_summary:'Workspace-bound task',conversation_id:'isolated-owner-2026'});
+  const other=path.join(path.dirname(f.work),'other-app');
+  fs.mkdirSync(other);
+  fs.writeFileSync(path.join(other,'package.json'),'{"name":"other-workspace"}');
+  authorizeWorkspace(other);
+  const isolated=f.engine.evidence({workspace:other,operation:'task_status',id:started.task_id});
+  assert.equal(isolated.status,'not_found');
+  const workspaceId=f.engine.store.register(f.work);
+  f.engine.store.run('DELETE FROM workspaces WHERE id=?',workspaceId);
+  assert.equal(f.engine.store.get('SELECT COUNT(*) AS n FROM tasks WHERE id=?',started.task_id).n,0);
+  assert.equal(f.engine.store.get('SELECT COUNT(*) AS n FROM task_agents WHERE conversation_id=?','isolated-owner-2026').n,0);
+  assert.equal(f.engine.store.get('SELECT COUNT(*) AS n FROM task_checkpoints WHERE task_id=?',started.task_id).n,0);
+ }finally{f.close()}
 });
