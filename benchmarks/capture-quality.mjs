@@ -66,7 +66,11 @@ const WRITE_TOOLS=new Set(['write_file','edit_file','write_to_file','replace_fil
 const TERMINAL_TOOLS=new Set(['run_command','run_terminal_command','terminal','execute_command']);
 const TASK_OPERATIONS=new Set(['task_start','task_checkpoint','task_status','task_handoff','task_context_capture','task_context_restore','task_loop_check']);
 const digest=value=>createHash('sha256').update(String(value)).digest('hex');
-function objectOrEmpty(value){return value&&typeof value==='object'&&!Array.isArray(value)?value:{}}
+function objectOrEmpty(value){
+  if(value&&typeof value==='object'&&!Array.isArray(value))return value;
+  if(typeof value==='string'&&value.length<=65536){try{const parsed=JSON.parse(value);if(parsed&&typeof parsed==='object'&&!Array.isArray(parsed))return parsed}catch{}}
+  return {};
+}
 function firstString(source,keys){
   for(const key of keys){const value=source?.[key];if(typeof value==='string'&&value.trim())return value.trim()}
   return null;
@@ -78,7 +82,7 @@ function continuityActivity(steps){
   for(const step of steps.values()){
     if(step.state==='ACTIVE')continue;
     const info=objectOrEmpty(step.info);
-    const name=String(step.name||info.name||info.tool_name||'').toLowerCase();
+    const name=String(step.name||info.name||info.tool_name||info.toolName||'').toLowerCase();
     const params=objectOrEmpty(info.parameters||info.args||info.arguments||step.parameters);
     const failed=step.state==='ERROR'||Boolean(info.error||info.isError===true);
     if(READ_TOOLS.has(name)){
