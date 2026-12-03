@@ -33,7 +33,7 @@ Task goals, next actions and notes are bounded and screened for common credentia
 
 ### Activity-based loop detection (Phase 3)
 
-`task_loop_check` is an on-demand analysis of bounded metadata observed from native `PostToolUse` events. It requires an explicit task `id`; the event's conversation must already be linked to that task by `task_start` or `task_handoff`. The optional `window_minutes` is bounded to 1–120 (default 30).
+`task_loop_check` is an on-demand analysis of bounded metadata observed from native `PostToolUse` events. It requires an explicit task `id`; the event's conversation must already be linked to that task by `task_start` or `task_handoff`. The analysis window is fixed at 30 minutes to keep the MCP contract small.
 
 The hook records only supported file read/write and terminal tool events. It stores a SHA-256 fingerprint of the relative file path or normalized command, tool name, outcome, optional error fingerprint, conversation/task IDs and timestamp. Raw paths, command text, error bodies, source content and transcripts are not stored. Retention is capped at 200 events per task. Unsupported tool names, unlinked conversations, unsafe/out-of-workspace paths and missing targets are ignored.
 
