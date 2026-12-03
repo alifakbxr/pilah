@@ -13,9 +13,23 @@ Four public, JSON-RPC 2.0 **stdio** tools. Every tool requires an authorized abs
 | `pilah_context` | `inspect`, `query`, `freshness`, `tokens`, `skeleton`, `orchestration` | Code inventory, static graph, tokens, declared native teamwork advisor |
 | `pilah_impact` | `changed`, `depth` (1–4), `summary`, `cursor` | Revision- and scope-pinned 25 affected / 10 tests per page; static uncertainty remains |
 | `pilah_verify` | `plan`, `assess`, `verify_handoff`, `assess_release`, `assess_semantic`, `assess_browser` | Test planning, scoped local machine results, independent signed release assessment |
-| `pilah_evidence` | `list`, `runs`, `incidents`, `record_incident`, `add_hypothesis`, `assess_hypothesis`, `hypotheses`, `delete_incident`, `side_questions`, `record_side_question`, `artifact_versions`, `artifact_diff`, `snapshot_artifact`, `save_checkpoint`, `model_recovery`, `tool_recovery` | Revision-bound evidence, incident hypotheses, explicit checkpoints, bounded recovery guidance |
+| `pilah_evidence` | `list`, `runs`, `incidents`, `record_incident`, `add_hypothesis`, `assess_hypothesis`, `hypotheses`, `delete_incident`, `side_questions`, `record_side_question`, `artifact_versions`, `artifact_diff`, `snapshot_artifact`, `task_start`, `task_checkpoint`, `task_status`, `task_handoff`, `save_checkpoint`, `model_recovery`, `tool_recovery` | Revision-bound evidence, incident hypotheses, explicit checkpoints, bounded recovery guidance |
 
 The public operation enums above reflect current `src/tools.mjs`. Additional engine-internal compatibility aliases may exist but are not guaranteed as public input enums. PILAH cannot launch native commands, edit project source, run browsers, force model selection or guarantee upstream agent obedience.
+
+
+### Durable task continuity (Phase 1)
+
+The four task operations are explicit and workspace-scoped. Task identity is a generated opaque `task_id`, independent of conversation IDs. A conversation is linked only when the caller explicitly supplies it; handoff never infers parent/child relationships from the active-session file.
+
+- `task_start`: create a task with bounded goal, phase and optional acceptance criteria; optionally link the initiating conversation as owner.
+- `task_checkpoint`: append a revision-labelled checkpoint using optimistic `expected_version`; stale writes fail with a version conflict.
+- `task_status`: retrieve a task by explicit `task_id` or an explicitly linked `conversation_id`.
+- `task_handoff`: explicitly link a receiving conversation to a task. If a parent is supplied, it must already be linked to that task.
+
+Task goals, next actions and notes are bounded and screened for common credential patterns. Task retention is capped at 50 tasks per workspace and 20 checkpoints per task. Workspace deletion cascades task records. Task state stores operational notes only, never transcripts or model reasoning.
+
+**Freshness boundary:** task operations use the currently stored workspace revision metadata and do not trigger a full source scan. A checkpoint's `source_revision` is a reference, not proof that all workspace files are current. Task status and checkpoint results always report `verified:false`; no automatic context replay, file-hash validation, dependency invalidation, loop detection or agent lifecycle orchestration is implemented in Phase 1.
 
 ### Scope binding and privacy (19 November re-audit)
 
