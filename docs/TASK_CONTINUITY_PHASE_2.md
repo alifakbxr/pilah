@@ -1,6 +1,6 @@
 # PILAH Task Continuity — Phase 2 Incremental Context Recovery
 
-**Status:** Implemented on `main`; initial CI exposed a documentation-contract omission that is being corrected; automated validation pending clean follow-up CI.  
+**Status:** Implemented and validated on `main`; CI run #679 passed on Linux, macOS and Windows with Node 24.  
 **Scope:** Explicit bounded context capture, direct-import dependency capture, selective file revalidation, and invalidation reporting.
 
 ## Design
@@ -19,8 +19,8 @@ Both operations reuse the existing `pilah_evidence` MCP tool. No fifth tool or i
 ### Capture contract
 
 - Caller supplies an explicit task ID, expected task version, and 1–12 relative file paths.
-- Capture performs a full integrity sync first, so direct-import relationships are taken from a current index.
-- Selected files and up to 24 total context files are fingerprinted; direct static imports are included when present in the graph.
+- Capture performs a full integrity sync first, so direct-import relationships are taken from a current index. Indexed file fingerprints are compared again during capture; if a file changes between indexing and fingerprinting, the operation aborts and asks the caller to retry.
+- Selected files and up to 24 total context files are fingerprinted; direct static imports are included when present in the graph. Responses report dependency truncation and selected files that were not represented in the static index.
 - Each file is limited to 512 KiB and the complete snapshot to 2 MiB.
 - Paths pass workspace-safe path checks; symlinks, ignored/sensitive paths, binary files, and oversized files are rejected.
 - A new versioned checkpoint and all context fingerprints are committed atomically.
@@ -43,7 +43,7 @@ Both operations reuse the existing `pilah_evidence` MCP tool. No fifth tool or i
 
 - Unit coverage: selected file + direct import capture, unchanged restore, unrelated file addition, changed dependency invalidation.
 - MCP stdio coverage: capture and restore through the real JSON-RPC process.
-- CI must pass on Linux, macOS and Windows with Node 24.
+- [x] CI passed on Linux, macOS and Windows with Node 24 (run #679); all 443 tests completed with zero failures (Windows had one skipped test). Syntax, benchmark, schema/release contract and package dry-run steps passed.
 - Installed Antigravity host validation and real-world quota/token benchmarks remain separate release gates.
 
 ## Limitations
@@ -52,3 +52,8 @@ Both operations reuse the existing `pilah_evidence` MCP tool. No fifth tool or i
 - Restore hashes captured files, not the entire workspace.
 - Capture is explicit; the agent must decide which files matter.
 - The caller must reread returned `reread_paths`; PILAH does not automatically inject file contents into Antigravity's model context.
+
+
+## Validation outcome
+
+GitHub Actions run [#679](https://github.com/alifakbxr/pilah/actions/runs/47017843834) completed successfully on all three operating systems with Node 24. Linux and macOS each reported 443 passed, 0 failed. Windows reported 442 passed, 0 failed, 1 skipped. The real MCP stdio context-capture test, selective invalidation test, migration-preservation test, workspace cascade test and independent-connection concurrency test all passed.
