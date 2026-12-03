@@ -1,6 +1,6 @@
 # PILAH Task Continuity — Phase 3 Activity-Based Loop Detection
 
-**Status:** Implemented on `main`; cross-platform CI validation pending.  
+**Status:** Implemented and validated on `main` (CI run #47021223985).  
 **Scope:** Observe bounded native tool metadata for explicitly linked task conversations and expose on-demand repeated-work signals.
 
 ## Design
@@ -36,11 +36,13 @@ Signals are advisory and returned on demand. No automatic interruption, retry, m
 - Activity retention is bounded and task/workspace deletion cascades.
 - Loop analysis is read-only and does not trigger a full workspace scan.
 - MCP stdio coverage validates the public operation and schema.
+- A process-level PostToolUse test emits three native file-read events, then confirms the public MCP loop check reports the repeated-read signal and that persisted rows contain no raw path.
+- CI run #47021223985 passed all jobs on Ubuntu, macOS and Windows with Node 24: 446/446 tests on Ubuntu and macOS; 445 passed, 1 skipped, 0 failed on Windows. Syntax, Skill routing benchmark, schema/release-contract checks and package dry-run also passed.
 
 ## Limitations
 
 - Host event schemas and tool names vary; only the allowlist and supported path/command fields are observed.
-- The hook sees post-tool events, not every internal model action, prompt, thought, token or agent scheduling decision.
+- The hook sees post-tool events, not every internal model action, prompt, thought, token or agent scheduling decision. File fingerprints normalize OS path separators (and Windows path case); command fingerprints normalize whitespace before hashing.
 - Repeated reads or edits may be legitimate. Signals are not proof of inefficiency.
 - Command/error fingerprints are correlation hints, not semantic equivalence.
 - No provider billing or quota savings are inferred.
