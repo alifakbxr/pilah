@@ -2,6 +2,22 @@
 
 All notable PILAH source changes are documented here. Versions in this file describe source manifests; a version bump or Git merge alone does **not** establish a published package, installed-host validation, or independent release approval.
 
+## [1.2.0] - 2026-12-03
+
+### Added
+
+- **Agent Skills discovery & routing:** Read-only metadata inventory for workspace, repository personal, global, CLI-only, IDE legacy, and plugin Skills (`src/skill-catalog.mjs`, `src/skill-discovery.mjs`, `src/skill-metadata-cache.mjs`). Added deterministic bilingual (EN/ID) lexical ranking with usage tie-breaking (`src/skill-ranking.mjs`, `src/skill-guidance.mjs`, `src/capability-router.mjs`, `src/skill-usage.mjs`), `PreInvocation` (`scripts/skill-hook.mjs`) and `PostToolUse`/`view_file` (`scripts/skill-usage-hook.mjs`) hooks, and the synthetic routing benchmark (`benchmarks/skill-routing.mjs`). See [Agent Skills discovery](docs/SKILL_DISCOVERY.md).
+- **Task Continuity Phase 0–1 (Durable task state):** Added durable task, checkpoint, and handoff tables in `schemas/database.sql` and `src/task-continuity.mjs`, exposed via `task_start`, `task_checkpoint`, `task_status`, and `task_handoff` on `pilah_evidence`. See [Phase 0](docs/TASK_CONTINUITY_PHASE_0.md) and [Phase 1](docs/TASK_CONTINUITY_PHASE_1.md).
+- **Task Continuity Phase 2 (Incremental task context):** Added bounded file-hash snapshots and direct-import staleness verification (`src/task-context.mjs`) via `task_context_capture` and `task_context_restore`. See [Phase 2](docs/TASK_CONTINUITY_PHASE_2.md).
+- **Task Continuity Phase 3 (Activity-based loop detection):** Added metadata-only `PostToolUse` native tool activity tracking (`src/task-activity.mjs`) and on-demand `task_loop_check` over a fixed 30-minute window for repeated file reads, repeated edits, repeated failing commands, repeated error fingerprints, and high activity without checkpoints. See [Phase 3](docs/TASK_CONTINUITY_PHASE_3.md).
+- **Task Continuity Phase 4 (Benchmark continuity metrics):** Added allowlisted repeated-read/command activity metrics and matched-pair delta summaries in `benchmarks/capture-quality.mjs`, `benchmarks/ab-evaluate.mjs`, and `scripts/export-benchmark.mjs`. See [Phase 4](docs/TASK_CONTINUITY_PHASE_4.md).
+
+### Changed
+
+- Made revision and graph index updates atomic in `src/storage.mjs`.
+- Normalized OS file path separators/casing and command whitespace before hashing activity fingerprints.
+- Trimmed MCP schema and `skills/pilah/SKILL.md` descriptions to preserve prompt budget.
+
 ## [1.1.1] - 2026-11-27
 
 ### Documentation alignment and release status

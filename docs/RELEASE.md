@@ -1,8 +1,8 @@
 # PILAH — release process
 
-**Current source: 1.1.1 (stable source baseline). Registry publication: NO-GO** until the independently signed release requirements below are met. The existing `v1.1.1` tag and GitHub Release are source-only references, **not** a published package, an authorization or proof of live Antigravity adoption.
+**Current source: 1.2.0 (stable source baseline). Registry publication: NO-GO** until the independently signed release requirements below are met. The existing `v1.2.0` tag and GitHub Release are source-only references, **not** a published package, an authorization or proof of live Antigravity adoption.
 
-The latest npmjs publication recorded by this project is `@aliip/pilah@1.1.0`. Publication of 1.1.1 to npmjs or GitHub Packages is not verified. Check the live registry before relying on package versions or distribution tags.
+The latest npmjs publication recorded by this project is `@aliip/pilah@1.1.0`. Publication of 1.2.0 to npmjs or GitHub Packages is not verified. Check the live registry before relying on package versions or distribution tags.
 
 ## 1. Source quality checks
 
@@ -16,7 +16,7 @@ node scripts/pilah.mjs doctor
 npm pack --dry-run
 ```
 
-Verify the npm package, `package-lock.json`, plugin manifest, MCP initialize version and dashboard all agree on `1.1.1`. Confirm the package tarball excludes tests, benchmarks, sensitive files and local databases.
+Verify the npm package, `package-lock.json`, plugin manifest, MCP initialize version and dashboard all agree on `1.2.0`. Confirm the package tarball excludes tests, benchmarks, sensitive files and local databases.
 
 Routine CI is **1** Ubuntu/Node 24 job per PR and **3** Ubuntu/macOS/Windows Node 24 jobs on a `main` push. The separately dispatched **9-job** compatibility matrix (3 OS × Node 22/24/26.13.1) is required before external release authorization. [CI guide](CI_EFFICIENCY.md).
 
@@ -49,23 +49,23 @@ The approved package identities are:
 
 | Registry | Target package |
 | --- | --- |
-| npmjs | `@aliip/pilah@1.1.1` |
-| GitHub Packages | `@alifakbxr/pilah@1.1.1` |
+| npmjs | `@aliip/pilah@1.2.0` |
+| GitHub Packages | `@alifakbxr/pilah@1.2.0` |
 
 These are **targets, not verified registry listings**. Once all signed gates have passed, a maintainer may run the guarded workflows. Only confirmed registry 404 is treated as absent; authentication, rate-limit and network failures must fail closed.
 
 Verify actual package availability after a successful upload:
 
 ```sh
-npm view @aliip/pilah@1.1.1 version --registry=https://registry.npmjs.org/
+npm view @aliip/pilah@1.2.0 version --registry=https://registry.npmjs.org/
 # Requires authorized GitHub Packages credentials:
-npm view @alifakbxr/pilah@1.1.1 version --registry=https://npm.pkg.github.com
+npm view @alifakbxr/pilah@1.2.0 version --registry=https://npm.pkg.github.com
 ```
 
 ### Source-only tags and GitHub Releases
 
-A source tag or GitHub Release may identify a repository snapshot without authorizing a package release. It must be labelled clearly as **source-only — not published to npmjs or GitHub Packages** and must link to this status page. The existing `v1.1.1` tag and GitHub Release are to be interpreted this way. They do not trigger the current publishing workflows and do not satisfy any signed authorization gate.
+A source tag or GitHub Release may identify a repository snapshot without authorizing a package release. It must be labelled clearly as **source-only — not published to npmjs or GitHub Packages** and must link to this status page. The existing `v1.2.0` tag and GitHub Release are to be interpreted this way. They do not trigger the current publishing workflows and do not satisfy any signed authorization gate.
 
-Do not create a tag or GitHub Release that implies package publication or approval before the guarded publication process completes. The historical 1.0.3 npmjs `EOTP` failure is recorded in the [changelog](../CHANGELOG.md); it does not prove or disprove publication of 1.1.1.
+Do not create a tag or GitHub Release that implies package publication or approval before the guarded publication process completes. The historical 1.0.3 npmjs `EOTP` failure is recorded in the [changelog](../CHANGELOG.md); it does not prove or disprove publication of 1.2.0.
 
 [Current build status](../BUILD_STATUS.md) · [Validation backlog](MAIN_VALIDATION_BACKLOG.md) · [Changelog](../CHANGELOG.md).

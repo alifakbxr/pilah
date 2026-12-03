@@ -4,7 +4,7 @@
 
 PILAH helps an agent understand a codebase, scope change impact and plan verification without replacing the host's native tools. It does not edit your project, execute tests or switch models on its own.
 
-**Version 1.1.1 — stable source baseline (source only).** CI on the exact source commit passed **3/3** Node 24 OS jobs ([run](https://github.com/alifakbxr/pilah/actions/runs/45945302975)). The latest npmjs publication recorded by this project is `@aliip/pilah@1.1.0`; publication of 1.1.1 is not verified. The `v1.1.1` Git tag and GitHub Release are source-only, not package publication or authorization. Independent installed-host and F01–F18 acceptance remain **unverified**. See [status](BUILD_STATUS.md).
+**Version 1.2.0 — stable source baseline (source only).** CI on the exact source commit passed **3/3** Node 24 OS jobs ([run](https://github.com/alifakbxr/pilah/actions/runs/45945302975)). The latest npmjs publication recorded by this project is `@aliip/pilah@1.1.0`; publication of 1.2.0 is not verified. Source-only Git tags (`v1.1.1`, `v1.2.0`) and GitHub Releases are source-only, not package publication or authorization. Independent installed-host and F01–F18 acceptance remain **unverified**. See [status](BUILD_STATUS.md).
 
 [Getting started](#quick-start) · [Documentation](docs/README.md) · [Changelog](CHANGELOG.md) · [License](LICENSE)
 
@@ -31,7 +31,7 @@ agy plugin install @aliip/pilah
 agy plugin list --json
 ```
 
-Or install the current source from GitHub (v1.1.1):
+Or install the current source from GitHub (v1.2.0):
 
 ```sh
 agy plugin install github:alifakbxr/pilah
@@ -52,7 +52,7 @@ node scripts/check-release.mjs
 
 Where supported by your Antigravity version, the plugin can also be added from **Settings → Customizations → Add Plugin** using `@aliip/pilah` or the repository URL. Menu labels and remote-source support can vary by host version.
 
-**Version distinction:** the npm registry install resolves the published package version (currently recorded as 1.1.0), while the GitHub source install uses the 1.1.1 source baseline. The 1.1.1 Git tag/Release does not mean that 1.1.1 has been published to npm.
+**Version distinction:** the npm registry install resolves the published package version (currently recorded as 1.1.0), while the GitHub source install uses the 1.2.0 source baseline. Source Git tags/Releases do not mean that 1.2.0 has been published to npm.
 
 An installed plugin or successful CLI preflight is not proof the IDE has loaded and selected its MCP tools; use the [host validation runbook](docs/HOST_VALIDATION.md).
 
@@ -63,7 +63,7 @@ An installed plugin or successful CLI preflight is not proof the IDE has loaded 
 | `pilah_context` | Project ownership or symbols are unclear | Bounded local source and dependency context |
 | `pilah_impact` | A proposed edit may affect other files | Static impact candidates and relevant test suggestions |
 | `pilah_verify` | Acceptance needs to be structured | Given/When/Then plans, not automatically executed tests |
-| `pilah_evidence` | A result or checkpoint needs recording | Revision-scoped evidence and recovery notes |
+| `pilah_evidence` | A result or checkpoint needs recording | Revision-scoped evidence, task continuity checkpoints, and recovery notes |
 
 `pilah_context` is the eager discovery entry point; the other three use lazy discovery. **Native-first:** simple, well-scoped work should not require a PILAH tool call. See the [MCP contracts](docs/CONTRACTS.md) and [native-first workflow](docs/NATIVE_FIRST_WORKFLOW.md).
 
@@ -112,6 +112,7 @@ Grant workspace access explicitly. Token diagnostics are not provider billing an
 ## Documentation
 
 - [Documentation index](docs/README.md) and [architecture](docs/ARCHITECTURE.md)
+- [Agent Skills discovery](docs/SKILL_DISCOVERY.md) and [task continuity guides](docs/TASK_CONTINUITY_PHASE_0.md)
 - [Compatibility](docs/COMPATIBILITY.md) and [security model](docs/SECURITY.md)
 - [Contribution guide](CONTRIBUTING.md), [Code of Conduct](CODE_OF_CONDUCT.md), [Security Policy](SECURITY.md), and [Support](SUPPORT.md)
 - [Source CI status](BUILD_STATUS.md), [release process](docs/RELEASE.md), and [release authorization](docs/RELEASE_AUTHORIZATION.md)

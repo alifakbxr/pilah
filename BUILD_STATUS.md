@@ -1,17 +1,18 @@
 # PILAH — source and release status
 
-**27 November 2026 — stable source baseline v1.1.1** at [`4de2b38`](https://github.com/alifakbxr/pilah/commit/4de2b380dab51a6f454410efd6da0869187d8304). This describes the repository source, not a package publication.
+**3 December 2026 — stable source baseline v1.2.0.** This describes the repository source, not a package publication.
 
-**Registry status:** the latest npmjs publication recorded by this project is `@aliip/pilah@1.1.0`. Publication of `@aliip/pilah@1.1.1` or `@alifakbxr/pilah@1.1.1` is **not verified**. The existing `v1.1.1` Git tag and GitHub Release are source-only references; neither is package publication or release authorization. Verify live registry state before installing or announcing a package version.
+**Registry status:** the latest npmjs publication recorded by this project is `@aliip/pilah@1.1.0`. Publication of `@aliip/pilah@1.2.0` or `@alifakbxr/pilah@1.2.0` is **not verified**. The existing `v1.1.1` and `v1.2.0` Git tags are source-only references; neither is package publication or release authorization. Verify live registry state before installing or announcing a package version.
 
 ## Verified source scope
 
 | Evidence | Status | Boundary |
 | --- | --- | --- |
 | CI on exact v1.1.1 source commit | **3/3 passed** on Ubuntu/macOS/Windows, Node 24 ([run](https://github.com/alifakbxr/pilah/actions/runs/45945302975)) | Source CI only; does not prove installed Antigravity behavior or external acceptance |
-| Full compatibility matrix | **Not run on the exact v1.1.1 commit** | The 9-job Node 22/24/26.13.1 × three-OS matrix remains required before package-release authorization |
+| Main CI after Skill discovery & Task Continuity Phases 0–4 | **3/3 passed** on Ubuntu/macOS/Windows, Node 24 ([run](https://github.com/alifakbxr/pilah/actions/runs/47023195694); 450/450 Ubuntu & macOS, 449 passed / 1 skipped Windows) | Source CI and contract tests only; live host benchmarks remain operator-run |
+| Full compatibility matrix | **Not run on the exact v1.2.0 commit** | The 9-job Node 22/24/26.13.1 × three-OS matrix remains required before package-release authorization |
 | PR #144 and PR #146 | Merged: headless audit, accepted-task denominator and regression tests | Local parser correctness, not live agent correctness |
-| Source manifests | `package.json`, lockfile and plugin manifest agree on **1.1.1** | This is not evidence that 1.1.1 exists in a registry |
+| Source manifests | `package.json`, lockfile and plugin manifest agree on **1.2.0** | This is not evidence that 1.2.0 exists in a registry |
 | Historical source branding | PILAH rebrand [PR #107](https://github.com/alifakbxr/pilah/pull/107), CI optimization [PR #108](https://github.com/alifakbxr/pilah/pull/108) | Historical traceability only |
 
 PILAH's runtime is based on Node >=22.13.0 and four local MCP tools. Routine main CI covers three Node 24 OS jobs. The full nine-job matrix must be run before an authorized package release; unrun combinations must not be described as passing.
@@ -24,7 +25,7 @@ The current checked-in npmjs and GitHub Packages publishing workflows are `workf
 
 ## External acceptance and publication
 
-**Source stability:** the source-level APIs, tests, privacy boundaries and documentation are maintained as the 1.1.1 baseline.
+**Source stability:** the source-level APIs, tests, privacy boundaries and documentation are maintained as the 1.2.0 baseline.
 
 **Package-release gate: NO-GO.** Installed Antigravity H01–H06 adoption, externally executed F01–F18, independent privacy review, controlled Native/PILAH A/B acceptance, the full compatibility matrix, and a signed approval for the exact release commit are **unverified**. No source-only CI can satisfy these gates.
 
