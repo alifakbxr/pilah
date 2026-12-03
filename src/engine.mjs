@@ -461,7 +461,7 @@ export class Engine {
     if(needsLiveRevision&&s.source_integrity_complete===false)throw new Error('Source integrity incomplete; evidence freshness cannot be verified');
     const wsId=s.wsId;
     if(operation==='task_start')return startTask(this.store,wsId,{goal:task_summary,conversationId:conversation_id||null,phase:['planning','research','implementation','verification','handoff'].includes(status)?status:'planning',acceptanceCriteria:criteria.slice(0,12)});
-    if(operation==='task_checkpoint')return checkpointTask(this.store,wsId,{taskId:id,expectedVersion:v1,sourceRevision:s.revision,phase:['planning','research','implementation','verification','handoff'].includes(status)?status:undefined,completed,pending:pending_tests,decisions,nextAction:next_steps[0]||null,status:['in_progress','blocked','completed','cancelled'].includes(status)?status:undefined});
+    if(operation==='task_checkpoint')return checkpointTask(this.store,wsId,{taskId:id,expectedVersion:v1,sourceRevision:s.revision,phase:['planning','research','implementation','verification','handoff'].includes(status)?status:undefined,completed,pending:pending_tests,decisions,nextAction:next_steps?.[0],status:['in_progress','blocked','completed','cancelled'].includes(status)?status:undefined});
     if(operation==='task_status')return getTask(this.store,wsId,{taskId:id,conversationId:conversation_id||null});
     if(operation==='task_handoff')return linkTaskAgent(this.store,wsId,{taskId:id,conversationId:conversation_id,parentConversationId:parent_conversation_id||null,role:'worker'});
     if(operation==='tool_recovery')return classifyNativeToolFailure({error_class,error_hint,tool_family,retry_count});
