@@ -329,6 +329,10 @@
           "operation": {
             "type": "string",
             "enum": [
+              "task_handoff",
+              "task_status",
+              "task_checkpoint",
+              "task_start",
               "list",
               "runs",
               "incidents",
@@ -548,6 +552,53 @@
             "type": "integer",
             "minimum": 0,
             "maximum": 20
+          },
+          "task_id": {
+            "type": "string",
+            "minLength": 12,
+            "maxLength": 64
+          },
+          "expected_version": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "source_revision": {
+            "type": "string",
+            "maxLength": 160
+          },
+          "phase": {
+            "type": "string",
+            "enum": [
+              "planning",
+              "research",
+              "implementation",
+              "verification",
+              "handoff"
+            ]
+          },
+          "goal": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "acceptance_criteria": {
+            "type": "array",
+            "maxItems": 12,
+            "items": {
+              "type": "string",
+              "maxLength": 240
+            }
+          },
+          "next_action": {
+            "type": "string",
+            "maxLength": 240
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "owner",
+              "worker",
+              "reviewer"
+            ]
           }
         }
       }
