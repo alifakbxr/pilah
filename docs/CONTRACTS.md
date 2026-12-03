@@ -13,14 +13,14 @@ Four public, JSON-RPC 2.0 **stdio** tools. Every tool requires an authorized abs
 | `pilah_context` | `inspect`, `query`, `freshness`, `tokens`, `skeleton`, `orchestration` | Code inventory, static graph, tokens, declared native teamwork advisor |
 | `pilah_impact` | `changed`, `depth` (1–4), `summary`, `cursor` | Revision- and scope-pinned 25 affected / 10 tests per page; static uncertainty remains |
 | `pilah_verify` | `plan`, `assess`, `verify_handoff`, `assess_release`, `assess_semantic`, `assess_browser` | Test planning, scoped local machine results, independent signed release assessment |
-| `pilah_evidence` | `list`, `runs`, `incidents`, `record_incident`, `add_hypothesis`, `assess_hypothesis`, `hypotheses`, `delete_incident`, `side_questions`, `record_side_question`, `artifact_versions`, `artifact_diff`, `snapshot_artifact`, `task_start`, `task_checkpoint`, `task_status`, `task_handoff`, `save_checkpoint`, `model_recovery`, `tool_recovery` | Revision-bound evidence, incident hypotheses, explicit checkpoints, bounded recovery guidance |
+| `pilah_evidence` | `list`, `runs`, `incidents`, `record_incident`, `add_hypothesis`, `assess_hypothesis`, `hypotheses`, `delete_incident`, `side_questions`, `record_side_question`, `artifact_versions`, `artifact_diff`, `snapshot_artifact`, `task_start`, `task_checkpoint`, `task_status`, `task_handoff`, `task_context_capture`, `task_context_restore`, `save_checkpoint`, `model_recovery`, `tool_recovery` | Revision-bound evidence, incident hypotheses, explicit checkpoints, bounded recovery guidance |
 
 The public operation enums above reflect current `src/tools.mjs`. Additional engine-internal compatibility aliases may exist but are not guaranteed as public input enums. PILAH cannot launch native commands, edit project source, run browsers, force model selection or guarantee upstream agent obedience.
 
 
 ### Durable task continuity (Phase 1)
 
-The four task operations are explicit and workspace-scoped. Task identity is a generated opaque ID, independent of conversation IDs. The compact MCP contract reuses existing bounded fields: `id` carries the task ID, `task_summary` carries the goal, `criteria` carries up to 12 acceptance notes at task start, `v1` carries the expected task version, `status` carries a phase or task status, and the first `next_steps` entry carries the next action. A conversation is linked only when the caller explicitly supplies it; handoff never infers parent/child relationships from the active-session file.
+The task operations are explicit and workspace-scoped. Task identity is a generated opaque ID, independent of conversation IDs. The compact MCP contract reuses existing bounded fields: `id` carries the task ID, `task_summary` carries the goal, `criteria` carries up to 12 acceptance notes at task start, `v1` carries the expected task version, `status` carries a phase or task status, and the first `next_steps` entry carries the next action. A conversation is linked only when the caller explicitly supplies it; handoff never infers parent/child relationships from the active-session file.
 
 - `task_start`: create a task with bounded `task_summary`, optional phase in `status`, up to 12 string `criteria`, and optional owner `conversation_id`.
 - `task_checkpoint`: append a revision-labelled checkpoint using optimistic `v1`; stale writes fail with a version conflict. Use `status` for the phase or task status, and `next_steps[0]` for the next action.
@@ -29,7 +29,7 @@ The four task operations are explicit and workspace-scoped. Task identity is a g
 
 Task goals, next actions and notes are bounded and screened for common credential patterns. Task retention is capped at 50 tasks per workspace and 20 checkpoints per task. Workspace deletion cascades task records. Task state stores operational notes only, never transcripts or model reasoning.
 
-**Freshness boundary:** task operations use the currently stored workspace revision metadata and do not trigger a full source scan. A checkpoint's `source_revision` is a reference, not proof that all workspace files are current. Task status and checkpoint results always report `verified:false`; no automatic context replay, file-hash validation, dependency invalidation, loop detection or agent lifecycle orchestration is implemented in Phase 1.
+**Freshness boundary:** task operations use the currently stored workspace revision metadata and do not trigger a full source scan. A checkpoint's `source_revision` is a reference, not proof that all workspace files are current. Task status and checkpoint results always report `verified:false`; Phase 2 adds opt-in file-hash snapshots for selected files and indexed direct imports; restore validates only that bounded snapshot. It does not prove workspace-wide freshness, automatically inject source into the model context, detect all dynamic dependencies, perform loop detection or orchestrate agent lifecycle.
 
 ### Scope binding and privacy (19 November re-audit)
 
@@ -198,3 +198,13 @@ By default, `pilah_impact` returns the first 25 affected items and the first 10 
 Use a follow-up `pilah_impact` with the **same workspace, changed paths, and depth**, `summary:false`, and the desired `cursor` copied from the corresponding `pagination.*.next_cursor`. The opaque cursor includes a source revision, a query-scope fingerprint and a bounded page offset. It contains no project path or source text. Mismatched scope, stale revisions or malformed cursors are rejected. Fixed 25/10 page sizes and a 350-item offset cap prevent unbounded responses. A `summary:true` request remains a separate one-shot triage response and cannot use a cursor.
 
 Paging retrieves more **static results**, not more runtime proof. `coverage.analysis_complete:false` and relevant uncertainty must remain visible; the returned graph may still have index or traversal limitations. Avoid extra MCP calls when the default page is already sufficient.
+
+
+### Incremental task context (Phase 2)
+
+- `task_context_capture`: requires task `id`, expected version `v1`, and 1–12 relative `paths`. It performs a full integrity sync, then stores SHA-256 fingerprints for the selected files and their indexed direct imports. Capture appends a new task checkpoint and increments the task version.
+- `task_context_restore`: requires task `id`. It hashes only the latest retained context snapshot's files and returns `unchanged`, `changed`, and `unavailable` paths plus `reread_paths`. It can reuse a prior context snapshot even if newer progress-only checkpoints exist.
+
+Capture is limited to 24 files, 512 KiB per file and 2 MiB total. Symlinks, ignored/sensitive paths, binary files and oversized files are rejected. Only hashes, relative paths, roles and file metadata are persisted; source contents and transcripts are never stored.
+
+**Freshness boundary:** `captured_files_unchanged` means only the captured file set still matches its stored fingerprints. It is not a workspace-wide or runtime dependency proof. Dynamic imports, framework dispatch, generated code, environment/configuration dependencies not in the captured set, and external services may require additional explicit paths. PILAH reports `reread_paths`; the agent remains responsible for reading those files.
