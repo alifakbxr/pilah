@@ -146,3 +146,17 @@ CREATE TABLE IF NOT EXISTS task_checkpoints (
   FOREIGN KEY(task_id) REFERENCES tasks(id) ON DELETE CASCADE
 );
 CREATE INDEX IF NOT EXISTS task_checkpoints_recent ON task_checkpoints(task_id,sequence DESC);
+
+CREATE TABLE IF NOT EXISTS task_context_files (
+  task_id TEXT NOT NULL,
+  checkpoint_sequence INTEGER NOT NULL,
+  file_path TEXT NOT NULL,
+  content_sha TEXT NOT NULL,
+  role TEXT NOT NULL CHECK(role IN ('selected','dependency')),
+  bytes INTEGER NOT NULL CHECK(bytes >= 0),
+  mtime_ms REAL,
+  ctime_ms REAL,
+  PRIMARY KEY(task_id,checkpoint_sequence,file_path),
+  FOREIGN KEY(task_id,checkpoint_sequence) REFERENCES task_checkpoints(task_id,sequence) ON DELETE CASCADE
+);
+CREATE INDEX IF NOT EXISTS task_context_files_checkpoint ON task_context_files(task_id,checkpoint_sequence);
