@@ -64,7 +64,7 @@ export function restoreTaskContext(store,workspaceId,root,{taskId,currentRevisio
  if(typeof taskId!=='string'||!TASK_ID.test(taskId))throw Error('Invalid task_id');
  const task=store.get('SELECT id,version,status FROM tasks WHERE id=? AND workspace_id=?',taskId,workspaceId);
  if(!task)return {status:'not_found'};
- const checkpoint=store.get('SELECT sequence,source_revision FROM task_checkpoints WHERE task_id=? ORDER BY sequence DESC LIMIT 1',taskId);
+ const checkpoint=store.get(`SELECT c.sequence,c.source_revision FROM task_checkpoints c JOIN task_context_files f ON f.task_id=c.task_id AND f.checkpoint_sequence=c.sequence WHERE c.task_id=? GROUP BY c.task_id,c.sequence ORDER BY c.sequence DESC LIMIT 1`,taskId);
  if(!checkpoint)return {status:'no_checkpoint'};
  const files=store.all('SELECT file_path,content_sha,role,bytes FROM task_context_files WHERE task_id=? AND checkpoint_sequence=? ORDER BY role,file_path',taskId,checkpoint.sequence);
  if(!files.length)return {status:'no_context_snapshot',task_id:taskId,version:task.version,checkpoint_sequence:checkpoint.sequence};
