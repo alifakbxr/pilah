@@ -138,3 +138,56 @@ test('provider cache reads never inflate official total tokens',()=>{
 test('malformed stream errors never echo captured private transcript text',()=>{
   assert.throws(()=>parseCapture('{"event":"init"}\nSECRET PRIVATE LOG IS NOT JSON'),/Malformed capture JSONL/);
 });
+
+test('continuity metrics count repeated reads and task operations without exporting paths or command text',()=>{
+ const events=[
+  step(1,'DONE',{name:'read_file',parameters:{path:'/workspace/src/a.js'}}),
+  step(2,'DONE',{name:'read_file',parameters:{path:'/workspace/src/a.js'}}),
+  step(3,'DONE',{name:'read_file',parameters:{path:'C:\\\\workspace\\\\src\\\\b.js'}}),
+  step(4,'DONE',{name:'run_command',parameters:{command:'npm   test'}}),
+  step(5,'ERROR',{name:'run_command',parameters:{command:'npm test'},error:'private error text'}),
+  step(6,'DONE',{name:'call_mcp_tool',parameters:{ServerName:'pilah',ToolName:'pilah_evidence',Arguments:{operation:'task_context_restore'}}}),
+  step(7,'DONE',{name:'call_mcp_tool',parameters:{ServerName:'pilah',ToolName:'pilah_evidence',Arguments:{operation:'task_checkpoint'}}})
+ ];
+ const parsed=parseCapture(stream(...events,terminal()),{stderr:''});
+ const activity=parsed.continuity_activity;
+ assert.equal(activity.file_read_events,3);
+ assert.equal(activity.file_read_targets_observed,3);
+ assert.equal(activity.unique_file_read_targets,2);
+ assert.equal(activity.repeated_file_read_events,1);
+ assert.equal(activity.file_read_target_coverage,1);
+ assert.equal(activity.terminal_command_events,2);
+ assert.equal(activity.unique_terminal_commands,1);
+ assert.equal(activity.repeated_terminal_command_events,1);
+ assert.equal(activity.terminal_command_failures,1);
+ assert.equal(activity.task_operations.task_context_restore,1);
+ assert.equal(activity.task_operations.task_checkpoint,1);
+ assert.equal(activity.task_operation_events,2);
+ const json=JSON.stringify(parsed);
+ for(const secret of ['/workspace/src/a.js','C:\\\\workspace','npm   test','private error text'])assert.ok(!json.includes(secret),secret);
+});
+test('continuity metrics keep missing path metadata unknown rather than inventing zero repeats',()=>{
+ const parsed=parseCapture(stream(step(1,'DONE',{name:'read_file',parameters:{}}),terminal()),{stderr:''});
+ assert.equal(parsed.continuity_activity.file_read_events,1);
+ assert.equal(parsed.continuity_activity.file_read_targets_observed,0);
+ assert.equal(parsed.continuity_activity.unique_file_read_targets,null);
+ assert.equal(parsed.continuity_activity.repeated_file_read_events,null);
+ assert.equal(parsed.continuity_activity.file_read_target_coverage,0);
+});
+test('A/B evaluator returns matched activity deltas separately from token acceptance',()=>{
+ const runs=[
+  {variant:'native',repeat:1,capture:'n',acceptance:{quality:'passed'}},
+  {variant:'pilah-on-demand',repeat:1,capture:'p',acceptance:{quality:'passed'}}
+ ];
+ const captures={
+  n:stream(step(1,'DONE',{name:'read_file',parameters:{path:'/workspace/src/a.js'}}),step(2,'DONE',{name:'read_file',parameters:{path:'/workspace/src/a.js'}}),terminal(100)),
+  p:stream(step(1,'DONE',{name:'read_file',parameters:{path:'/workspace/src/a.js'}}),terminal(80))
+ };
+ const output=evaluateManifest(manifest(runs),name=>captures[name],{minRepetitions:1,readStderr:()=>'',verifyAcceptance:()=>true});
+ assert.equal(output.runs[0].continuity_activity.repeated_file_read_events,1);
+ assert.equal(output.runs[1].continuity_activity.repeated_file_read_events,null);
+ assert.equal(output.continuity_comparison.matched_pairs,1);
+ assert.equal(output.continuity_comparison.paired_deltas.repeated_file_read_events.matched_pairs,0);
+ assert.equal(output.variants.native.continuity_activity.repeated_file_read_events.median,1);
+ assert.equal(output.comparability.ready,false);
+});
