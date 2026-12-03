@@ -159,6 +159,11 @@ test('task loop analysis detects repeated file reads and recurring errors from l
   assert.equal(status.status,'analyzed');
   assert.ok(status.findings.some(x=>x.type==='repeated_file_read'&&x.evidence_count===3));
   assert.equal(status.automatic_intervention,false);
+  const checkpoint=f.engine.evidence({workspace:f.work,operation:'task_checkpoint',id:started.task_id,v1:1,completed:['Reviewed the repeated read signal']});
+  assert.equal(checkpoint.version,2);
+  const reset=f.engine.evidence({workspace:f.work,operation:'task_loop_check',id:started.task_id});
+  assert.equal(reset.events_since_checkpoint,0);
+  assert.equal(reset.findings.length,0);
   const failed={conversationId:conversation,toolCall:{name:'run_command',args:{CommandLine:'npm test'}},error:'Build failed password=DO_NOT_STORE'};
   for(let i=0;i<3;i++)observeTaskToolEvent(f.engine.store,f.engine.store.register(f.work),f.work,failed);
   const repeated=f.engine.evidence({workspace:f.work,operation:'task_loop_check',id:started.task_id});
