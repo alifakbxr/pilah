@@ -81,7 +81,6 @@ const BASE_SPECS = [
         error_hint:{type:'string',maxLength:400,},
         error_class:{type:'string',enum:['invalid_arguments','context_lost','timeout','permission_denied','missing_file','edit_conflict','unknown']},
         retry_count:{type:'integer',minimum:0,maximum:20},
-        window_minutes:{type:'integer',minimum:1,maximum:120},
         artifact_name:{type:'string',maxLength:240},
         artifact_path:{type:'string',maxLength:500},
         v1:{type:'integer',minimum:0},
