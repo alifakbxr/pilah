@@ -6,8 +6,15 @@ const hash=value=>createHash('sha256').update(String(value)).digest('hex');
 const READ_TOOLS=new Set(['read_file','read_multiple_files','read_many_files','view_file','open_file']);
 const WRITE_TOOLS=new Set(['write_file','edit_file','write_to_file','replace_file_content','multi_replace_file_content']);
 const TERMINAL_TOOLS=new Set(['run_command','run_terminal_command','terminal','execute_command']);
-const MAX_EVENTS=200;
 const now=()=>new Date().toISOString();
+function nativeExitStatus(payload){
+ const sources=[payload,payload?.toolCallResult,payload?.toolResponse,payload?.response,payload?.result,payload?.toolResult];
+ const codes=[];
+ for(const source of sources){if(!source||typeof source!=='object'||Array.isArray(source))continue;for(const key of ['exitCode','exit_code','commandExitCode','processExitCode'])if(Number.isSafeInteger(source[key]))codes.push(source[key]);}
+ if(payload?.error||payload?.toolResponse?.error||payload?.toolCallResult?.error)return 'failed';
+ if(!codes.length||codes.some(x=>x!==codes[0]))return 'unknown';
+ return codes[0]===0?'passed':'failed';
+}
 
 export function observeTaskToolEvent(store,workspaceId,root,payload){
  const conversationId=payload?.conversationId;
@@ -29,8 +36,9 @@ export function observeTaskToolEvent(store,workspaceId,root,payload){
   if(typeof command!=='string'||!command.trim()||command.length>2000)return {recorded:false,reason:'no_bounded_command'};
   kind='terminal_command';target=hash(command.trim().replace(/\\s+/g,' '));
  }else return {recorded:false,reason:'unsupported_tool'};
- const failed=Boolean(payload?.error||payload?.toolResponse?.error||payload?.toolCallResult?.error);
- const errorValue=payload?.error||payload?.toolResponse?.error||payload?.toolCallResult?.error||'';
+ const processStatus=TERMINAL_TOOLS.has(toolName)?nativeExitStatus(payload):null;
+ const failed=Boolean(payload?.error||payload?.toolResponse?.error||payload?.toolCallResult?.error||processStatus==='failed');
+ const errorValue=payload?.error||payload?.toolResponse?.error||payload?.toolCallResult?.error||(processStatus==='failed'?'native_process_exit_nonzero':'');
  const outcome=failed?'failed':'completed';
  const errorHash=failed?hash(typeof errorValue==='string'?errorValue:JSON.stringify(errorValue).slice(0,1000)):null;
  const result=store.recordTaskActivity({workspaceId,conversationId,kind,toolName:toolName.slice(0,80),targetHash:target,outcome,errorHash});
