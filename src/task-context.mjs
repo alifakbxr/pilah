@@ -25,18 +25,24 @@ export function captureTaskContext(store,workspaceId,root,{taskId,expectedVersio
  if(selected.length!==paths.length)throw Error('Duplicate task context paths are not allowed');
 
  const roles=new Map(selected.map(p=>[p,'selected']));
+ const omittedDependencies=new Set();
  for(const rel of selected){
   const imports=store.all("SELECT target FROM edges WHERE workspace_id=? AND source=? AND kind='IMPORTS' ORDER BY target LIMIT 24",workspaceId,'file:'+rel);
   for(const edge of imports){
    if(typeof edge.target!=='string'||!edge.target.startsWith('file:'))continue;
    const dependency=edge.target.slice(5);
-   if(dependency&&!roles.has(dependency)&&roles.size<MAX_CONTEXT_FILES)roles.set(dependency,'dependency');
+   if(!dependency||roles.has(dependency))continue;
+   if(roles.size<MAX_CONTEXT_FILES)roles.set(dependency,'dependency');
+   else omittedDependencies.add(dependency);
   }
  }
  if(roles.size>MAX_CONTEXT_FILES)throw Error('Task context dependency limit exceeded');
  const fingerprints=[];let totalBytes=0;
  for(const [rel,role] of roles){
   const fingerprint=readFingerprint(root,rel);
+  const indexed=store.get('SELECT content_sha FROM files WHERE workspace_id=? AND path=?',workspaceId,rel);
+  if(role==='dependency'&&!indexed)throw Error('An indexed dependency disappeared during context capture');
+  if(indexed&&indexed.content_sha!==fingerprint.content_sha)throw Error('Workspace changed during context capture; retry with a fresh revision');
   totalBytes+=fingerprint.bytes;
   if(totalBytes>MAX_TOTAL_BYTES)throw Error('Task context exceeds the total capture budget');
   fingerprints.push({...fingerprint,role});
@@ -56,7 +62,7 @@ export function captureTaskContext(store,workspaceId,root,{taskId,expectedVersio
   const insert=store.db.prepare('INSERT INTO task_context_files(task_id,checkpoint_sequence,file_path,content_sha,role,bytes,mtime_ms,ctime_ms) VALUES(?,?,?,?,?,?,?,?)');
   for(const file of fingerprints)insert.run(taskId,sequence,file.path,file.content_sha,file.role,file.bytes,file.mtime_ms,file.ctime_ms);
   store.run('DELETE FROM task_checkpoints WHERE task_id=? AND sequence NOT IN (SELECT sequence FROM task_checkpoints WHERE task_id=? ORDER BY sequence DESC LIMIT 20)',taskId,taskId);
-  return {task_id:taskId,sequence,version,source_revision:sourceRevision,captured_files:fingerprints.length,selected_files:selected.length,dependency_files:fingerprints.length-selected.length,bytes_captured:totalBytes,files:fingerprints.map(({path,role,bytes})=>({path,role,bytes})),verified:false};
+  return {task_id:taskId,sequence,version,source_revision:sourceRevision,captured_files:fingerprints.length,selected_files:selected.length,dependency_files:fingerprints.length-selected.length,omitted_dependency_files:omittedDependencies.size,unindexed_selected_files:fingerprints.filter(x=>x.role==='selected'&&!store.get('SELECT content_sha FROM files WHERE workspace_id=? AND path=?',workspaceId,x.path)).length,bytes_captured:totalBytes,files:fingerprints.map(({path,role,bytes})=>({path,role,bytes})),verified:false};
  });
 }
 
