@@ -167,6 +167,7 @@ CREATE TABLE IF NOT EXISTS task_activity (
   task_id TEXT NOT NULL,
   workspace_id TEXT NOT NULL,
   conversation_id TEXT NOT NULL,
+  checkpoint_sequence INTEGER NOT NULL DEFAULT 0,
   kind TEXT NOT NULL CHECK(kind IN ('file_read','file_write','terminal_command')),
   tool_name TEXT NOT NULL,
   target_hash TEXT NOT NULL,
