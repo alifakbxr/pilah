@@ -147,7 +147,7 @@ test('continuity metrics count repeated reads and task operations without export
   step(4,'DONE',{name:'run_command',parameters:{command:'npm   test'}}),
   step(5,'ERROR',{name:'run_command',parameters:{command:'npm test'},error:'private error text'}),
   step(6,'DONE',{name:'call_mcp_tool',parameters:{ServerName:'pilah',ToolName:'pilah_evidence',Arguments:{operation:'task_context_restore'}}}),
-  step(7,'DONE',{name:'call_mcp_tool',parameters:{ServerName:'pilah',ToolName:'pilah_evidence',Arguments:{operation:'task_checkpoint'}}})
+  step(7,'DONE',{name:'call_mcp_tool',parameters:{ServerName:'pilah',ToolName:'pilah_evidence',Arguments:'{\"operation\":\"task_checkpoint\"}'}})
  ];
  const parsed=parseCapture(stream(...events,terminal()),{stderr:''});
  const activity=parsed.continuity_activity;
