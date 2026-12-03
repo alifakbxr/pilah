@@ -29,7 +29,7 @@ The task operations are explicit and workspace-scoped. Task identity is a genera
 
 Task goals, next actions and notes are bounded and screened for common credential patterns. Task retention is capped at 50 tasks per workspace and 20 checkpoints per task. Workspace deletion cascades task records. Task state stores operational notes only, never transcripts or model reasoning.
 
-**Freshness boundary:** task operations use the currently stored workspace revision metadata and do not trigger a full source scan. A checkpoint's `source_revision` is a reference, not proof that all workspace files are current. Task status and checkpoint results always report `verified:false`; Phase 2 adds opt-in file-hash snapshots for selected files and indexed direct imports; restore validates only that bounded snapshot. It does not prove workspace-wide freshness, automatically inject source into the model context, detect all dynamic dependencies, perform loop detection or orchestrate agent lifecycle.
+**Freshness boundary:** task operations use the currently stored workspace revision metadata and do not trigger a full source scan. A checkpoint's `source_revision` is a reference, not proof that all workspace files are current. Task status and checkpoint results always report `verified:false`; Phase 2 adds opt-in file-hash snapshots for selected files and indexed direct imports; restore validates only that bounded snapshot. It does not prove workspace-wide freshness, automatically inject source into the model context, detect all dynamic dependencies or orchestrate agent lifecycle. Phase 3 adds separate, bounded activity signals; those are not a complete execution trace.
 
 ### Activity-based loop detection (Phase 3)
 
