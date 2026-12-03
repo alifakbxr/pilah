@@ -13,7 +13,7 @@ Four public, JSON-RPC 2.0 **stdio** tools. Every tool requires an authorized abs
 | `pilah_context` | `inspect`, `query`, `freshness`, `tokens`, `skeleton`, `orchestration` | Code inventory, static graph, tokens, declared native teamwork advisor |
 | `pilah_impact` | `changed`, `depth` (1–4), `summary`, `cursor` | Revision- and scope-pinned 25 affected / 10 tests per page; static uncertainty remains |
 | `pilah_verify` | `plan`, `assess`, `verify_handoff`, `assess_release`, `assess_semantic`, `assess_browser` | Test planning, scoped local machine results, independent signed release assessment |
-| `pilah_evidence` | `list`, `runs`, `incidents`, `record_incident`, `add_hypothesis`, `assess_hypothesis`, `hypotheses`, `delete_incident`, `side_questions`, `record_side_question`, `artifact_versions`, `artifact_diff`, `snapshot_artifact`, `task_start`, `task_checkpoint`, `task_status`, `task_handoff`, `task_context_capture`, `task_context_restore`, `save_checkpoint`, `model_recovery`, `tool_recovery` | Revision-bound evidence, incident hypotheses, explicit checkpoints, bounded recovery guidance |
+| `pilah_evidence` | `list`, `runs`, `incidents`, `record_incident`, `add_hypothesis`, `assess_hypothesis`, `hypotheses`, `delete_incident`, `side_questions`, `record_side_question`, `artifact_versions`, `artifact_diff`, `snapshot_artifact`, `task_start`, `task_checkpoint`, `task_status`, `task_handoff`, `task_context_capture`, `task_context_restore`, `task_loop_check`, `save_checkpoint`, `model_recovery`, `tool_recovery` | Revision-bound evidence, incident hypotheses, explicit checkpoints, bounded recovery guidance |
 
 The public operation enums above reflect current `src/tools.mjs`. Additional engine-internal compatibility aliases may exist but are not guaranteed as public input enums. PILAH cannot launch native commands, edit project source, run browsers, force model selection or guarantee upstream agent obedience.
 
@@ -30,6 +30,14 @@ The task operations are explicit and workspace-scoped. Task identity is a genera
 Task goals, next actions and notes are bounded and screened for common credential patterns. Task retention is capped at 50 tasks per workspace and 20 checkpoints per task. Workspace deletion cascades task records. Task state stores operational notes only, never transcripts or model reasoning.
 
 **Freshness boundary:** task operations use the currently stored workspace revision metadata and do not trigger a full source scan. A checkpoint's `source_revision` is a reference, not proof that all workspace files are current. Task status and checkpoint results always report `verified:false`; Phase 2 adds opt-in file-hash snapshots for selected files and indexed direct imports; restore validates only that bounded snapshot. It does not prove workspace-wide freshness, automatically inject source into the model context, detect all dynamic dependencies, perform loop detection or orchestrate agent lifecycle.
+
+### Activity-based loop detection (Phase 3)
+
+`task_loop_check` is an on-demand analysis of bounded metadata observed from native `PostToolUse` events. It requires an explicit task `id`; the event's conversation must already be linked to that task by `task_start` or `task_handoff`. The optional `window_minutes` is bounded to 1–120 (default 30).
+
+The hook records only supported file read/write and terminal tool events. It stores a SHA-256 fingerprint of the relative file path or normalized command, tool name, outcome, optional error fingerprint, conversation/task IDs and timestamp. Raw paths, command text, error bodies, source content and transcripts are not stored. Retention is capped at 200 events per task. Unsupported tool names, unlinked conversations, unsafe/out-of-workspace paths and missing targets are ignored.
+
+The analysis compares events after the latest task checkpoint and reports advisory signals for repeated file reads, repeated edits, repeated failing commands, recurring error fingerprints, or high activity without a checkpoint. It does not automatically stop, retry, interrupt, or reassign agents. It cannot see tool activity the host does not expose through supported events, and it is not a complete execution trace or proof of wasted tokens. Checkpoint progress before repeating work; use the signal as a prompt to inspect evidence, not as an automatic verdict.
 
 ### Scope binding and privacy (19 November re-audit)
 
