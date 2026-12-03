@@ -26,15 +26,15 @@ export function observeTaskToolEvent(store,workspaceId,root,payload){
   const candidate=args.TargetFile||args.targetFile||args.FilePath||args.filePath||args.file_path||args.AbsolutePath||args.absolute_path||args.path||args.Path||args.file;
   if(typeof candidate!=='string'||!candidate.trim()||candidate.length>1024)return {recorded:false,reason:'no_bounded_target'};
   const absolute=path.isAbsolute(candidate)?path.resolve(candidate):path.resolve(root,candidate);
-  const relative=path.relative(root,absolute).replaceAll('\\\\','/');
+  const relative=path.relative(root,absolute).split(path.sep).join('/');
   if(!relative||relative==='..'||relative.startsWith('../')||path.isAbsolute(relative))return {recorded:false,reason:'target_outside_workspace'};
   try{safeFile(root,relative)}catch{return {recorded:false,reason:'unsafe_target'}}
   kind=READ_TOOLS.has(toolName)?'file_read':'file_write';
-  target=hash(relative);
+  target=hash(process.platform==='win32'?relative.toLowerCase():relative);
  }else if(TERMINAL_TOOLS.has(toolName)){
   const command=args.CommandLine||args.commandLine||args.command;
   if(typeof command!=='string'||!command.trim()||command.length>2000)return {recorded:false,reason:'no_bounded_command'};
-  kind='terminal_command';target=hash(command.trim().replace(/\\s+/g,' '));
+  kind='terminal_command';target=hash(command.trim().replace(/\s+/g,' '));
  }else return {recorded:false,reason:'unsupported_tool'};
  const processStatus=TERMINAL_TOOLS.has(toolName)?nativeExitStatus(payload):null;
  const failed=Boolean(payload?.error||payload?.toolResponse?.error||payload?.toolCallResult?.error||processStatus==='failed');
