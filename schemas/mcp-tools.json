@@ -313,7 +313,7 @@
     },
     {
       "name": "pilah_evidence",
-      "description": "Local RCA and artifacts.",
+      "description": "Local evidence and task state.",
       "inputSchema": {
         "type": "object",
         "additionalProperties": false,
@@ -405,12 +405,10 @@
             "maxLength": 160
           },
           "persist_rca": {
-            "type": "boolean",
-            "description": "Opt-in local private RCA retention."
+            "type": "boolean"
           },
           "confirm_deletion": {
-            "type": "boolean",
-            "description": "Confirm logical removal; not secure erasure."
+            "type": "boolean"
           },
           "hypothesis_id": {
             "type": "string",
