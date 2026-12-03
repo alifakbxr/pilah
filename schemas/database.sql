@@ -160,3 +160,20 @@ CREATE TABLE IF NOT EXISTS task_context_files (
   FOREIGN KEY(task_id,checkpoint_sequence) REFERENCES task_checkpoints(task_id,sequence) ON DELETE CASCADE
 );
 CREATE INDEX IF NOT EXISTS task_context_files_checkpoint ON task_context_files(task_id,checkpoint_sequence);
+
+-- Metadata-only task activity from explicitly linked native conversations.
+CREATE TABLE IF NOT EXISTS task_activity (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  task_id TEXT NOT NULL,
+  workspace_id TEXT NOT NULL,
+  conversation_id TEXT NOT NULL,
+  kind TEXT NOT NULL CHECK(kind IN ('file_read','file_write','terminal_command')),
+  tool_name TEXT NOT NULL,
+  target_hash TEXT NOT NULL,
+  outcome TEXT NOT NULL CHECK(outcome IN ('completed','failed')),
+  error_hash TEXT,
+  created_at TEXT NOT NULL,
+  FOREIGN KEY(task_id) REFERENCES tasks(id) ON DELETE CASCADE,
+  FOREIGN KEY(workspace_id) REFERENCES workspaces(id) ON DELETE CASCADE
+);
+CREATE INDEX IF NOT EXISTS task_activity_recent ON task_activity(task_id,created_at DESC);
