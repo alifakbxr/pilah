@@ -20,12 +20,12 @@ The public operation enums above reflect current `src/tools.mjs`. Additional eng
 
 ### Durable task continuity (Phase 1)
 
-The four task operations are explicit and workspace-scoped. Task identity is a generated opaque `task_id`, independent of conversation IDs. A conversation is linked only when the caller explicitly supplies it; handoff never infers parent/child relationships from the active-session file.
+The four task operations are explicit and workspace-scoped. Task identity is a generated opaque ID, independent of conversation IDs. The compact MCP contract reuses existing bounded fields: `id` carries the task ID, `task_summary` carries the goal, `criteria` carries up to 12 acceptance notes at task start, `v1` carries the expected task version, `status` carries a phase or task status, and the first `next_steps` entry carries the next action. A conversation is linked only when the caller explicitly supplies it; handoff never infers parent/child relationships from the active-session file.
 
-- `task_start`: create a task with bounded goal, phase and optional acceptance criteria; optionally link the initiating conversation as owner.
-- `task_checkpoint`: append a revision-labelled checkpoint using optimistic `expected_version`; stale writes fail with a version conflict.
-- `task_status`: retrieve a task by explicit `task_id` or an explicitly linked `conversation_id`.
-- `task_handoff`: explicitly link a receiving conversation to a task. If a parent is supplied, it must already be linked to that task.
+- `task_start`: create a task with bounded `task_summary`, optional phase in `status`, up to 12 string `criteria`, and optional owner `conversation_id`.
+- `task_checkpoint`: append a revision-labelled checkpoint using optimistic `v1`; stale writes fail with a version conflict. Use `status` for the phase or task status, and `next_steps[0]` for the next action.
+- `task_status`: retrieve a task by explicit `id` or an explicitly linked `conversation_id`.
+- `task_handoff`: explicitly link a receiving `conversation_id` to task `id` as a worker. If a parent is supplied, it must already be linked to that task.
 
 Task goals, next actions and notes are bounded and screened for common credential patterns. Task retention is capped at 50 tasks per workspace and 20 checkpoints per task. Workspace deletion cascades task records. Task state stores operational notes only, never transcripts or model reasoning.
 
