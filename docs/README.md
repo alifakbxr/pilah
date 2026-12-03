@@ -20,6 +20,7 @@ Official repository: [alifakbxr/pilah](https://github.com/alifakbxr/pilah). Stab
 - [Task Continuity Phase 1](TASK_CONTINUITY_PHASE_1.md): Durable task state, versioned checkpoints, explicit handoff, migration and concurrency validation.
 - [Task Continuity Phase 2](TASK_CONTINUITY_PHASE_2.md): Bounded file-context snapshots, direct-import dependencies, and selective recovery checks.
 - [Task Continuity Phase 3](TASK_CONTINUITY_PHASE_3.md): Metadata-only native activity observation and evidence-based repeated-work signals.
+- [Task Continuity Phase 4](TASK_CONTINUITY_PHASE_4.md): Matched host benchmark protocol and privacy-safe continuity activity metrics.
 - [Workspace Security & Privacy](SECURITY.md): Workspace authorization model, local SQLite isolation, and sensitive file protection.
 
 ---
