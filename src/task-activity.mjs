@@ -23,7 +23,7 @@ export function observeTaskToolEvent(store,workspaceId,root,payload){
  let kind=null,target=null;
  const args=payload?.toolCall?.args||payload?.toolArgs||payload?.toolInput||payload?.arguments||{};
  if(READ_TOOLS.has(toolName)||WRITE_TOOLS.has(toolName)){
-  const candidate=args.TargetFile||args.targetFile||args.file_path||args.filePath||args.path||args.Path;
+  const candidate=args.TargetFile||args.targetFile||args.FilePath||args.filePath||args.file_path||args.AbsolutePath||args.absolute_path||args.path||args.Path||args.file;
   if(typeof candidate!=='string'||!candidate.trim()||candidate.length>1024)return {recorded:false,reason:'no_bounded_target'};
   const absolute=path.isAbsolute(candidate)?path.resolve(candidate):path.resolve(root,candidate);
   const relative=path.relative(root,absolute).replaceAll('\\\\','/');
