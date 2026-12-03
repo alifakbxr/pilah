@@ -134,6 +134,7 @@ test('task continuity: stable task identity, explicit handoff, optimistic checkp
   assert.deepEqual(retainedStatus.task.latest_checkpoint.completed,['Billing service reviewed']);
   assert.deepEqual(retainedStatus.task.latest_checkpoint.pending,['Duplicate webhook test']);
   assert.deepEqual(retainedStatus.task.latest_checkpoint.decisions,['Verify signature before processing']);
+  assert.equal(retainedStatus.task.latest_checkpoint.next_action,'Implement signature verification');
   assert.throws(()=>f.engine.evidence({workspace:f.work,operation:'task_checkpoint',id:started.task_id,
    v1:1,completed:['Stale write']}),/version conflict/);
   assert.throws(()=>f.engine.evidence({workspace:f.work,operation:'task_checkpoint',id:started.task_id,
