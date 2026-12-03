@@ -16,7 +16,7 @@ Antigravity executes and chooses native tools. PILAH is optional, read-first cod
 4. **Debug:** reproduce the failure; form a falsifiable hypothesis. Apply 5 Whys only to repeated, risky or unclear defects, not trivial work.
 5. **Verification:** use native tests and real negative cases. `pilah_verify(operation="plan")` can propose Given/When/Then; an unexecuted plan stays `not_tested`. Only persist acceptance with `persist_plan:true`; Markdown auto-snapshots are **off** by default. Local PASS is not independent browser, security or production proof.
 6. **Finish:** simplify after testing without weakening permissions or error handling. Second call only after new evidence reveals a different unresolved question.
-7. **Handoff:** report code changes, tests actually run, failures and remaining risks. `pilah_evidence` is opt-in for meaningful recovery, not routine record keeping.
+7. **Handoff:** report code changes, tests actually run, failures and remaining risks. For an explicitly linked task that appears to repeat reads, edits or failing commands, optionally call `pilah_evidence(operation="task_loop_check",id="<task-id>")`. Treat findings as advisory host-observed metadata, not a complete trace or proof of wasted tokens. `pilah_evidence` is opt-in for meaningful recovery, not routine record keeping.
 
 Use native Teamwork/subagents only with explicit permission and independent file ownership. No extra plugins, background scans, automatic model routing, forced compaction or unverified token savings. Check actual tool traces when assessing PILAH adoption: reading this skill is **not** an MCP invocation.
 
