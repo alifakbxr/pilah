@@ -290,13 +290,13 @@ test('optimistic task checkpoints serialize concurrent writes from independent S
   for(const label of ['worker-A','worker-B']){
    const worker=new Worker(workerSource,{eval:true,workerData:{...workerData,label}});
    workers.push(worker);
+   const ready=await new Promise((resolve,reject)=>{
+    const timer=setTimeout(()=>reject(new Error('Worker did not become ready')),5000);
+    worker.once('message',message=>{clearTimeout(timer);if(message.fatal)reject(new Error(message.fatal));else resolve(message)});
+    worker.once('error',reject);
+   });
+   assert.equal(ready.ready,true);
   }
-  const ready=await Promise.all(workers.map(worker=>new Promise((resolve,reject)=>{
-   const timer=setTimeout(()=>reject(new Error('Worker did not become ready')),5000);
-   worker.once('message',message=>{clearTimeout(timer);if(message.fatal)reject(new Error(message.fatal));else resolve(message)});
-   worker.once('error',reject);
-  })));
-  assert.ok(ready.every(x=>x.ready));
   const results=workers.map(worker=>new Promise((resolve,reject)=>{
    worker.once('message',resolve);
    worker.once('error',reject);
