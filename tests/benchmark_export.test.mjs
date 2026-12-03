@@ -44,3 +44,16 @@ test('current PILAH A/B reports export with canonical variant names and missing 
  const legacy=safeBenchmarkExport({schema:'a2a-ab-evaluation-v1',runs:[{variant:'a2a-on-demand',status:'SUCCESS'}]});
  assert.equal(legacy.runs[0].variant,'pilah-on-demand');
 });
+
+test('sanitized benchmark export keeps continuity aggregates but never raw paths or commands',()=>{
+ const report={schema:'pilah-ab-evaluation-v1',runs:[{variant:'pilah-on-demand',status:'SUCCESS',
+  usage:{total_tokens:100},continuity_activity:{file_read_events:4,file_read_targets_observed:3,repeated_file_read_events:1,
+   file_write_events:2,repeated_file_write_events:0,terminal_command_events:1,repeated_terminal_command_events:0,
+   task_operation_events:2,task_operations:{task_context_capture:1,task_context_restore:1,task_checkpoint:0,task_handoff:0},
+   raw_path:'/private/source.js',command:'secret command'}}]};
+ const output=safeBenchmarkExport(report),json=JSON.stringify(output);
+ assert.equal(output.runs[0].continuity_activity.repeated_file_read_events,1);
+ assert.equal(output.runs[0].continuity_activity.task_context_restore_calls,1);
+ assert.ok(!json.includes('/private/source.js'));
+ assert.ok(!json.includes('secret command'));
+});
