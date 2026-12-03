@@ -48,6 +48,7 @@ export function parseCapture(source,{stderr=null}={}){
     response_present:q.response_present,denied_actions_count:q.denied_actions_count,
     stderr_captured:q.stderr_captured,stderr_error_category:q.stderr_error_category,
     terminal_error_category:q.terminal_error_category,
+    continuity_activity:q.continuity_activity,
     mechanical_status:q.status,mechanical_reasons:q.reasons,
     mechanically_complete:q.status==='mechanically_complete'
   };
