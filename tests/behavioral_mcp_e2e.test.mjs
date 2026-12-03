@@ -276,3 +276,46 @@ test('adaptive RCA through real MCP stdio: consent, competing causes, strict evi
   assert.equal(wrong.isError,true);
  }finally{await io.close()}
 });
+
+
+test('task continuity through real MCP stdio: schema, explicit handoff, durable checkpoint and version conflict',async()=>{
+ const io=start();
+ try{
+  await io.request('initialize',{protocolVersion:'2025-03-26',capabilities:{}});
+  const allowed=path.join(io.home,'.config','a2a');
+  fs.mkdirSync(allowed,{recursive:true});
+  fs.writeFileSync(path.join(allowed,'allowed-workspaces.json'),JSON.stringify({
+   version:1,allowed:[fs.realpathSync(io.work)]
+  }));
+  const owner='mcp-owner-session-2026';
+  const worker='mcp-worker-session-2026';
+  const started=await io.call('pilah_evidence',{workspace:io.work,operation:'task_start',
+   task_summary:'Implement webhook idempotency',conversation_id:owner,
+   status:'research',criteria:['Reject invalid signatures','Ignore duplicate event IDs']});
+  assert.equal(started.isError,false);
+  assert.equal(started.body.version,1);
+  const linked=await io.call('pilah_evidence',{workspace:io.work,operation:'task_handoff',
+   id:started.body.task_id,conversation_id:worker,parent_conversation_id:owner});
+  assert.equal(linked.isError,false);
+  assert.equal(linked.body.linkage,'explicit');
+  const checkpoint=await io.call('pilah_evidence',{workspace:io.work,operation:'task_checkpoint',
+   id:started.body.task_id,v1:1,status:'implementation',
+   completed:['Signature verification added'],pending_tests:['Duplicate delivery test'],
+   decisions:['Persist event ID before side effects'],next_steps:['Add database uniqueness constraint']});
+  assert.equal(checkpoint.isError,false);
+  assert.equal(checkpoint.body.version,2);
+  const status=await io.call('pilah_evidence',{workspace:io.work,operation:'task_status',id:started.body.task_id});
+  assert.equal(status.isError,false);
+  assert.equal(status.body.task.latest_checkpoint.completed[0],'Signature verification added');
+  assert.equal(status.body.task.agents.length,2);
+  const invalid=await io.call('pilah_evidence',{workspace:io.work,operation:'task_handoff',
+   id:started.body.task_id,conversation_id:'mcp-third-session-2026',parent_conversation_id:'unknown-session-2026'});
+  assert.equal(invalid.isError,true);
+  const conflict=await io.call('pilah_evidence',{workspace:io.work,operation:'task_checkpoint',
+   id:started.body.task_id,v1:1,completed:['Stale write']});
+  assert.equal(conflict.isError,true);
+  const invalidSchema=await io.call('pilah_evidence',{workspace:io.work,operation:'task_handoff',
+   id:started.body.task_id,conversation_id:'mcp-fourth-session-2026',role:'worker'});
+  assert.equal(invalidSchema.isError,true);
+ }finally{await io.close()}
+});
