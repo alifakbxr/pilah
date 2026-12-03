@@ -17,6 +17,7 @@ Official repository: [alifakbxr/pilah](https://github.com/alifakbxr/pilah). Stab
 - [System Compatibility](COMPATIBILITY.md): Node.js versions, operating systems (Linux, macOS, Windows), and Antigravity environments.
 - [Agent Skills Discovery](SKILL_DISCOVERY.md): v1.2.0 Skill catalog, host-specific paths, deterministic ranking and activation boundaries.
 - [Task Continuity Phase 0 Audit](TASK_CONTINUITY_PHASE_0.md): Existing recovery architecture, task lifecycle gaps, failure scenarios and Phase 1 acceptance criteria.
+- [Task Continuity Phase 1](TASK_CONTINUITY_PHASE_1.md): Initial durable task state, checkpoint, explicit handoff, persistence and validation boundaries.
 - [Workspace Security & Privacy](SECURITY.md): Workspace authorization model, local SQLite isolation, and sensitive file protection.
 
 ---
