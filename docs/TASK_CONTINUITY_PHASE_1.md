@@ -1,0 +1,63 @@
+# PILAH Task Continuity — Phase 1 Implementation
+
+**Status:** Initial durable task-state implementation on `main`  
+**Scope:** Explicit task identity, versioned checkpoints, explicit conversation handoff  
+**Not included:** Incremental file-context recovery, automatic lifecycle detection, loop detection, or Antigravity subagent orchestration.
+
+## Implemented operations
+
+The public MCP surface remains four tools. Four bounded operations were added to `pilah_evidence`:
+
+| Operation | Purpose |
+| --- | --- |
+| `task_start` | Create a workspace-scoped task and optional owner conversation link |
+| `task_checkpoint` | Append a checkpoint with optimistic version control |
+| `task_status` | Retrieve a task by explicit ID or explicitly linked conversation |
+| `task_handoff` | Explicitly link a receiving conversation to an existing task |
+
+To keep the MCP prompt schema within the existing byte budget, these operations reuse existing bounded input fields:
+
+- `id`: task ID for status, checkpoint and handoff.
+- `task_summary`: task goal for task start.
+- `criteria`: up to 12 acceptance notes at task start.
+- `v1`: expected task version for checkpoint writes.
+- `status`: phase or task status, depending on the operation.
+- `next_steps[0]`: next action for a checkpoint.
+- `conversation_id` and `parent_conversation_id`: explicit session linkage.
+
+## Persistence and safety
+
+- Task identity is a generated opaque ID, independent of conversation IDs.
+- SQLite uses additive DDL; existing schema version and legacy checkpoint tables remain unchanged.
+- Task state is workspace-scoped and protected by workspace authorization.
+- Checkpoint writes run in an immediate transaction and reject stale expected versions.
+- Parent conversation linkage is accepted only if that parent is already explicitly linked to the same task.
+- Goals, notes and next actions are bounded and screened for common credential patterns.
+- Retention is capped at 50 tasks per workspace and 20 checkpoints per task.
+- Workspace deletion cascades task, agent-link and checkpoint rows.
+- No transcript body, prompt history or model reasoning is persisted.
+- Task operations use stored revision metadata and do not force a full source scan. A source revision is a reference, not a claim of workspace-wide freshness.
+
+## Current limitations
+
+1. Task creation is explicit; automatic adaptive activation is not implemented.
+2. Agent linkage is explicit; the plugin does not infer or control Antigravity subagent lifecycle.
+3. Handoff links a conversation to a task but does not launch, wake or schedule an agent.
+4. Task checkpoints do not yet store file-level content hashes or dependency provenance.
+5. No incremental context invalidation or selective file revalidation exists yet.
+6. Completion remains unverified; task status is an operational state, not proof that acceptance criteria passed.
+7. No loop/repeated-work detector exists yet.
+8. Cross-process and multi-agent concurrency need stress tests beyond the optimistic version conflict unit test.
+
+## Validation gates
+
+Before treating Phase 1 as complete:
+
+- [ ] CI passes on Linux, Windows and macOS with Node 24.
+- [ ] SQLite migration is tested against an existing user database containing legacy recovery checkpoints.
+- [ ] Task start, checkpoint, status, explicit handoff and stale-write conflict pass unit and MCP stdio tests.
+- [ ] Workspace isolation and deletion cascade are verified.
+- [ ] Concurrent checkpoint writes are stress-tested across independent SQLite connections.
+- [ ] MCP schema byte budget and generated-schema drift checks pass.
+
+Phase 1 is an initial implementation, not a release authorization. Package version remains unchanged.
