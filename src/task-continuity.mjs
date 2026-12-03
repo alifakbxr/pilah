@@ -29,6 +29,7 @@ export function startTask(store,workspaceId,{goal,conversationId=null,phase='pla
   store.run('INSERT INTO tasks(id,workspace_id,goal,status,phase,version,created_at,updated_at) VALUES(?,?,? ,\'in_progress\',?,1,?,?)',taskId,workspaceId,goal,phase,at,at);
   store.run('INSERT INTO task_checkpoints(task_id,sequence,source_revision,completed_json,pending_json,decisions_json,acceptance_json,next_action,created_at) VALUES(?,1,NULL,\'[]\',\'[]\',\'[]\',?,?,?)',taskId,JSON.stringify(acceptanceCriteria),null,at);
   if(conversationId)store.run('INSERT INTO task_agents(task_id,conversation_id,parent_conversation_id,role,status,linked_at) VALUES(?,?,NULL,\'owner\',\'active\',?)',taskId,conversationId,at);
+  store.run('DELETE FROM tasks WHERE workspace_id=? AND id NOT IN (SELECT id FROM tasks WHERE workspace_id=? ORDER BY updated_at DESC LIMIT 50)',workspaceId,workspaceId);
  });
  return {task_id:taskId,status:'in_progress',phase,version:1,workspace_id:workspaceId,created_at:at,verified:false};
 }
@@ -72,6 +73,7 @@ export function linkTaskAgent(store,workspaceId,{taskId,conversationId,parentCon
  if(!['owner','worker','reviewer'].includes(role))throw Error('Invalid agent role');
  return store.transaction(()=>{
   if(!store.get('SELECT id FROM tasks WHERE id=? AND workspace_id=?',taskId,workspaceId))throw Error('Task not found in this workspace');
+  if(parentConversationId&&!store.get('SELECT conversation_id FROM task_agents WHERE task_id=? AND conversation_id=?',taskId,parentConversationId))throw Error('Parent conversation must already be explicitly linked to this task');
   const existing=store.get('SELECT task_id,parent_conversation_id,role FROM task_agents WHERE conversation_id=?',conversationId);
   if(existing&&existing.task_id!==taskId)throw Error('Conversation is already linked to another task');
   const at=now();
