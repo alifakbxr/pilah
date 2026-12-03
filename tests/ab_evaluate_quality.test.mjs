@@ -185,9 +185,10 @@ test('A/B evaluator returns matched activity deltas separately from token accept
  };
  const output=evaluateManifest(manifest(runs),name=>captures[name],{minRepetitions:1,readStderr:()=>'',verifyAcceptance:()=>true});
  assert.equal(output.runs[0].continuity_activity.repeated_file_read_events,1);
- assert.equal(output.runs[1].continuity_activity.repeated_file_read_events,null);
+ assert.equal(output.runs[1].continuity_activity.repeated_file_read_events,0);
  assert.equal(output.continuity_comparison.matched_pairs,1);
- assert.equal(output.continuity_comparison.paired_deltas.repeated_file_read_events.matched_pairs,0);
+ assert.equal(output.continuity_comparison.paired_deltas.repeated_file_read_events.matched_pairs,1);
+ assert.equal(output.continuity_comparison.paired_deltas.repeated_file_read_events.median_pilah_minus_native,-1);
  assert.equal(output.variants.native.continuity_activity.repeated_file_read_events.median,1);
  assert.equal(output.comparability.ready,false);
 });
