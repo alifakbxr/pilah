@@ -464,7 +464,7 @@ export class Engine {
     const wsId=s.wsId;
     if(operation==='task_context_capture')return captureTaskContext(this.store,wsId,s.root,{taskId:id,expectedVersion:v1,sourceRevision:s.revision,paths});
     if(operation==='task_context_restore')return restoreTaskContext(this.store,wsId,s.root,{taskId:id,currentRevision:s.revision});
-    if(operation==='task_loop_check')return analyzeTaskActivity(this.store,wsId,{taskId:id,windowMinutes:window_minutes||30});
+    if(operation==='task_loop_check')return analyzeTaskActivity(this.store,wsId,{taskId:id,windowMinutes:window_minutes});
     if(operation==='task_start')return startTask(this.store,wsId,{goal:task_summary,conversationId:conversation_id||null,phase:['planning','research','implementation','verification','handoff'].includes(status)?status:'planning',acceptanceCriteria:criteria.slice(0,12)});
     if(operation==='task_checkpoint')return checkpointTask(this.store,wsId,{taskId:id,expectedVersion:v1,sourceRevision:s.revision,phase:['planning','research','implementation','verification','handoff'].includes(status)?status:undefined,completed,pending:pending_tests,decisions,nextAction:next_steps?.[0],status:['in_progress','blocked','completed','cancelled'].includes(status)?status:undefined});
     if(operation==='task_status')return getTask(this.store,wsId,{taskId:id,conversationId:conversation_id||null});
