@@ -15,7 +15,7 @@ Persisted fields are limited to task/workspace/conversation IDs, event kind, bou
 
 ### Analysis operation
 
-`pilah_evidence(operation="task_loop_check")` requires explicit task `id` and accepts `window_minutes` from 1 to 120 (default 30). It compares retained events after the latest task checkpoint and may report:
+`pilah_evidence(operation="task_loop_check")` requires explicit task `id` and analyzes a fixed, bounded 30-minute window. It compares retained events after the latest task checkpoint and may report:
 
 | Signal | Trigger | Suggested response |
 | --- | --- | --- |
