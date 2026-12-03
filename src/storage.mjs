@@ -162,7 +162,7 @@ export class Store {
     const row=this.get('SELECT id FROM workspaces WHERE canonical_path=?',canonical);
     const tables=['revisions','files','nodes','edges','evidence','runs','incidents','hypotheses',
       'rca_experiments','telemetry','side_questions','artifact_versions','model_recovery_state',
-      'recovery_checkpoints','acceptance_plans','skill_usage','skill_recommendation_state'];
+      'recovery_checkpoints','acceptance_plans','skill_usage','skill_recommendation_state','tasks','task_agents','task_checkpoints'];
     const counts={};
     for(const table of tables)counts[table]=row?this.get(`SELECT COUNT(*) AS n FROM ${table} WHERE workspace_id=?`,row.id)?.n||0:0;
     return {registered:!!row,workspace_id:row?.id||null,counts,
@@ -175,7 +175,7 @@ export class Store {
     if(!pre.registered)return {...pre,purged:false,reason:'Workspace has no stored records'};
     const tableOrder=['acceptance_plans','revisions','files','nodes','edges','evidence',
       'runs','hypotheses','rca_experiments','incidents','telemetry','side_questions',
-      'artifact_versions','model_recovery_state','recovery_checkpoints','skill_usage','skill_recommendation_state'];
+      'artifact_versions','model_recovery_state','recovery_checkpoints','skill_usage','skill_recommendation_state','tasks'];
     this.transaction(()=>{
       for(const table of tableOrder)this.run(`DELETE FROM ${table} WHERE workspace_id=?`,pre.workspace_id);
       this.run('DELETE FROM workspaces WHERE id=?',pre.workspace_id);
