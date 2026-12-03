@@ -53,16 +53,16 @@ To keep the MCP prompt schema within the existing byte budget, these operations 
 
 Before treating Phase 1 as complete:
 
-- [x] CI passes on Linux, Windows and macOS with Node 24 (run #647).
-- [ ] SQLite migration is tested against an existing user database containing legacy recovery checkpoints.
-- [x] Task start, checkpoint, status, explicit handoff and stale-write conflict pass unit and MCP stdio tests (unit + real MCP stdio regression added).
-- [ ] Workspace isolation and deletion cascade are verified.
-- [ ] Concurrent checkpoint writes are stress-tested across independent SQLite connections.
-- [x] MCP schema byte budget and generated-schema drift checks pass in CI run #647.
+- [ ] Follow-up CI passes on Linux, Windows and macOS with Node 24 (run #660 queued; baseline run #647 passed before the latest regression tests).
+- [ ] SQLite migration against an existing database with legacy recovery checkpoints (test added; pending CI).
+- [ ] Task start, checkpoint, status, explicit handoff and stale-write conflict pass unit and MCP stdio tests (unit + real MCP stdio regression added; pending CI).
+- [ ] Workspace isolation and deletion cascade (test added; pending CI).
+- [ ] Concurrent checkpoint writes across independent SQLite connections (worker-thread test added; pending CI).
+- [x] MCP schema byte budget and generated-schema drift checks passed in baseline CI run #647; latest code does not change the MCP schema.
 
 Phase 1 is an initial implementation, not a release authorization. Package version remains unchanged.
 
 
 ## Follow-up validation update
 
-The follow-up patch adds a real MCP JSON-RPC/stdio task lifecycle test and makes checkpoint updates retain fields omitted by the caller (explicit empty arrays still clear them). CI run #647 is green on all three operating systems. Legacy-database migration, workspace isolation/deletion-cascade, and multi-process concurrency remain open; Phase 1 is therefore not declared complete.
+The follow-up patch adds a real MCP JSON-RPC/stdio task lifecycle test and makes checkpoint updates retain fields omitted by the caller (explicit empty arrays still clear them). Baseline CI run #647 was green on all three operating systems. Migration-preservation, workspace-isolation/cascade, and independent-connection concurrency regression tests have now been added. Follow-up CI run #660 is queued; Phase 1 remains incomplete until these tests pass.
