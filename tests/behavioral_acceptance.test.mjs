@@ -1,4 +1,5 @@
 import test from 'node:test';
+import {Worker} from 'node:worker_threads';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -253,4 +254,61 @@ test('task records are workspace-isolated and cascade on workspace deletion',()=
   assert.equal(f.engine.store.get('SELECT COUNT(*) AS n FROM task_agents WHERE conversation_id=?','isolated-owner-2026').n,0);
   assert.equal(f.engine.store.get('SELECT COUNT(*) AS n FROM task_checkpoints WHERE task_id=?',started.task_id).n,0);
  }finally{f.close()}
+});
+
+
+test('optimistic task checkpoints serialize concurrent writes from independent SQLite connections',async()=>{
+ const f=fixture();
+ const workers=[];
+ try{
+  const started=f.engine.evidence({workspace:f.work,operation:'task_start',task_summary:'Concurrent checkpoint test'});
+  const workspaceId=f.engine.store.register(f.work);
+  const workerSource=`
+   const {parentPort,workerData}=require('node:worker_threads');
+   (async()=>{
+    const {Store}=await import(workerData.storageUrl);
+    const {checkpointTask}=await import(workerData.taskUrl);
+    const store=new Store(workerData.db);
+    parentPort.postMessage({ready:true});
+    parentPort.once('message',()=>{
+     try{
+      const result=checkpointTask(store,workerData.workspaceId,{
+       taskId:workerData.taskId,expectedVersion:1,sourceRevision:'concurrency-test',
+       completed:[workerData.label]
+      });
+      parentPort.postMessage({ok:true,version:result.version});
+     }catch(error){parentPort.postMessage({ok:false,error:error.message})}
+     finally{store.close()}
+    });
+   })().catch(error=>parentPort.postMessage({fatal:error.message}));
+  `;
+  const workerData={
+   db:f.engine.store.base,workspaceId,taskId:started.task_id,
+   storageUrl:new URL('../src/storage.mjs',import.meta.url).href,
+   taskUrl:new URL('../src/task-continuity.mjs',import.meta.url).href
+  };
+  for(const label of ['worker-A','worker-B']){
+   const worker=new Worker(workerSource,{eval:true,workerData:{...workerData,label}});
+   workers.push(worker);
+  }
+  const ready=await Promise.all(workers.map(worker=>new Promise((resolve,reject)=>{
+   const timer=setTimeout(()=>reject(new Error('Worker did not become ready')),5000);
+   worker.once('message',message=>{clearTimeout(timer);if(message.fatal)reject(new Error(message.fatal));else resolve(message)});
+   worker.once('error',reject);
+  })));
+  assert.ok(ready.every(x=>x.ready));
+  const results=workers.map(worker=>new Promise((resolve,reject)=>{
+   worker.once('message',resolve);
+   worker.once('error',reject);
+  }));
+  for(const worker of workers)worker.postMessage('go');
+  const outcomes=await Promise.all(results);
+  assert.equal(outcomes.filter(x=>x.ok).length,1);
+  assert.equal(outcomes.filter(x=>!x.ok&&/version conflict/.test(x.error)).length,1);
+  const status=f.engine.evidence({workspace:f.work,operation:'task_status',id:started.task_id});
+  assert.equal(status.task.version,2);
+ }finally{
+  await Promise.all(workers.map(worker=>worker.terminate().catch(()=>{})));
+  f.close();
+ }
 });
