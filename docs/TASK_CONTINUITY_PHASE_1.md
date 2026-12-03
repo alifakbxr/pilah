@@ -1,6 +1,6 @@
 # PILAH Task Continuity — Phase 1 Implementation
 
-**Status:** Initial durable task-state implementation on `main`  
+**Status:** Phase 1 complete; validation passed on `main`  
 **Scope:** Explicit task identity, versioned checkpoints, explicit conversation handoff  
 **Not included:** Incremental file-context recovery, automatic lifecycle detection, loop detection, or Antigravity subagent orchestration.
 
@@ -47,25 +47,25 @@ To keep the MCP prompt schema within the existing byte budget, these operations 
 5. No incremental context invalidation or selective file revalidation exists yet.
 6. Completion remains unverified; task status is an operational state, not proof that acceptance criteria passed.
 7. No loop/repeated-work detector exists yet.
-8. Cross-process and multi-agent concurrency need stress tests beyond the optimistic version conflict unit test.
+8. Worker-thread stress coverage verifies optimistic writes across independent SQLite connections. Real Antigravity multi-agent lifecycle behavior remains a host-validation item.
 
 ## Validation gates
 
 Before treating Phase 1 as complete:
 
-- [ ] Follow-up CI passes on Linux, Windows and macOS with Node 24 (run #660 queued; baseline run #647 passed before the latest regression tests).
-- [x] SQLite migration preservation test added; awaiting follow-up CI result.
-- [x] Task start, checkpoint, status, explicit handoff and stale-write conflict regression tests added for unit + real MCP stdio; awaiting follow-up CI.
-- [x] Workspace isolation and deletion cascade regression test added; awaiting follow-up CI.
-- [x] Concurrent checkpoint writes across independent SQLite connections regression test added; awaiting follow-up CI.
-- [x] MCP schema byte budget and generated-schema drift checks passed in baseline CI run #647; latest code does not change the MCP schema.
+- [x] CI passes on Linux, Windows and macOS with Node 24 (run #679).
+- [x] SQLite migration preservation test passed.
+- [x] Task start, checkpoint, status, explicit handoff and stale-write conflict passed in unit + real MCP stdio tests.
+- [x] Workspace isolation and deletion cascade passed.
+- [x] Concurrent checkpoint writes across independent SQLite connections passed on all CI platforms.
+- [x] MCP schema byte budget and generated-schema drift checks passed in CI run #679.
 
-Phase 1 is an initial implementation, not a release authorization. Package version remains unchanged.
+Phase 1 completion is not a release authorization. Package version remains unchanged.
 
 
 ## Follow-up validation update
 
-The follow-up patch adds a real MCP JSON-RPC/stdio task lifecycle test and makes checkpoint updates retain fields omitted by the caller (explicit empty arrays still clear them). Baseline CI run #647 was green on all three operating systems. Migration-preservation, workspace-isolation/cascade, and independent-connection concurrency regression tests have now been added. Follow-up CI run #672 exposed one documentation-contract omission (the Phase 2 operations were not listed in `docs/CONTRACTS.md`); the runtime test suite passed 442/443 tests. The contract has now been corrected. Phase 1 is not declared validated until a clean follow-up CI passes.
+The follow-up patch adds a real MCP JSON-RPC/stdio task lifecycle test and makes checkpoint updates retain fields omitted by the caller (explicit empty arrays still clear them). Baseline CI run #647 was green on all three operating systems. Migration-preservation, workspace-isolation/cascade, and independent-connection concurrency regression tests have now been added. CI run #679 passed on Ubuntu, macOS and Windows with Node 24. Test suite: 443 tests, 0 failures on Linux/macOS; Windows: 442 passed, 1 skipped, 0 failures. Syntax, skill benchmark, generated MCP schema/release contracts and package tarball checks also passed.
 
 
 ## Phase 2 handoff
