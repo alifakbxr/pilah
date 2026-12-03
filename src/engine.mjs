@@ -16,6 +16,7 @@ import {assessRelease} from '../scripts/evaluate-acceptance.mjs';
 import {adviseOrchestration} from './orchestration-advisor.mjs';
 import {saveRecoveryCheckpoint,recoveryStatus} from './model-recovery.mjs';
 import {startTask,checkpointTask,getTask,linkTaskAgent} from './task-continuity.mjs';
+import {captureTaskContext,restoreTaskContext} from './task-context.mjs';
 import {classifyNativeToolFailure} from './native-tool-recovery.mjs';
 import {recordRcaIncident,addRcaHypothesis,assessRcaHypothesis,listRcaIncidents,listRcaHypotheses,deleteRcaIncident} from './rca.mjs';
 
@@ -453,13 +454,15 @@ export class Engine {
   }
   evidence({workspace,operation='list',id,limit=20,title,root_cause='',paths=[],criteria=[],evidence_ids=[],hypothesis,experiment,incident_id,conversation_id,parent_conversation_id,question,summary,status,artifact_name,artifact_path,v1,v2,task_summary,completed,next_steps,decisions,pending_tests,tool_family='other',error_hint='',error_class,retry_count=0,persist_rca=false,confirm_deletion=false,hypothesis_id,parent_hypothesis_id=null,predicted_observation,disconfirming_test,expected_criterion_id,plan_id=null,experiment_outcome,observation}={}){
     const compact=getCompactMode();
-    const isReadOnly=operation==='tool_recovery'||operation==='model_recovery'||operation==='task_start'||operation==='task_checkpoint'||operation==='task_status'||operation==='task_handoff'||operation==='list'||operation==='runs'||operation==='incidents'||operation==='hypotheses'||operation==='side_questions'||operation==='side-questions'||operation==='artifact_versions'||operation==='artifact-versions'||operation==='artifact_diff'||operation==='artifact-diff';
+    const isReadOnly=operation==='tool_recovery'||operation==='model_recovery'||operation==='task_start'||operation==='task_checkpoint'||operation==='task_status'||operation==='task_handoff'||operation==='task_context_restore'||operation==='list'||operation==='runs'||operation==='incidents'||operation==='hypotheses'||operation==='side_questions'||operation==='side-questions'||operation==='artifact_versions'||operation==='artifact-versions'||operation==='artifact_diff'||operation==='artifact-diff';
     // Freshness is a security-relevant claim: never reuse cached revision metadata
     // when presenting test evidence or historical run freshness.
-    const needsLiveRevision=['list','runs','model_recovery','save_checkpoint','incidents','record_incident','add_hypothesis','assess_hypothesis','hypotheses'].includes(operation);
+    const needsLiveRevision=['list','runs','model_recovery','save_checkpoint','incidents','record_incident','add_hypothesis','assess_hypothesis','hypotheses','task_context_capture'].includes(operation);
     const s=needsLiveRevision?this.sync(workspace,{verifyIntegrity:true}):(isReadOnly?this.resolveMeta(workspace):this.sync(workspace));
     if(needsLiveRevision&&s.source_integrity_complete===false)throw new Error('Source integrity incomplete; evidence freshness cannot be verified');
     const wsId=s.wsId;
+    if(operation==='task_context_capture')return captureTaskContext(this.store,wsId,s.root,{taskId:id,expectedVersion:v1,sourceRevision:s.revision,paths});
+    if(operation==='task_context_restore')return restoreTaskContext(this.store,wsId,s.root,{taskId:id,currentRevision:s.revision});
     if(operation==='task_start')return startTask(this.store,wsId,{goal:task_summary,conversationId:conversation_id||null,phase:['planning','research','implementation','verification','handoff'].includes(status)?status:'planning',acceptanceCriteria:criteria.slice(0,12)});
     if(operation==='task_checkpoint')return checkpointTask(this.store,wsId,{taskId:id,expectedVersion:v1,sourceRevision:s.revision,phase:['planning','research','implementation','verification','handoff'].includes(status)?status:undefined,completed,pending:pending_tests,decisions,nextAction:next_steps?.[0],status:['in_progress','blocked','completed','cancelled'].includes(status)?status:undefined});
     if(operation==='task_status')return getTask(this.store,wsId,{taskId:id,conversationId:conversation_id||null});
