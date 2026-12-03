@@ -107,6 +107,36 @@ test('failing sibling testcase stops passing subset from masking suite failure',
  }finally{f.close()}
 });
 
+test('task continuity: stable task identity, explicit handoff, optimistic checkpoint and bounded status',()=>{
+ const f=fixture();
+ try{
+  const owner='owner-session-2026';
+  const worker='worker-session-2026';
+  const started=f.engine.evidence({workspace:f.work,operation:'task_start',goal:'Implement billing webhook',conversation_id:owner,
+   phase:'research',acceptance_criteria:['Reject invalid signatures','Handle duplicate events']});
+  assert.match(started.task_id,/^[a-f0-9]{32}$/);
+  assert.equal(started.version,1);
+  const handoff=f.engine.evidence({workspace:f.work,operation:'task_handoff',task_id:started.task_id,
+   conversation_id:worker,parent_conversation_id:owner,role:'worker'});
+  assert.equal(handoff.linkage,'explicit');
+  const saved=f.engine.evidence({workspace:f.work,operation:'task_checkpoint',task_id:started.task_id,
+   expected_version:1,phase:'implementation',completed:['Billing service reviewed'],pending_tests:['Duplicate webhook test'],
+   decisions:['Verify signature before processing'],next_action:'Implement signature verification'});
+  assert.equal(saved.version,2);
+  assert.equal(saved.verified,false);
+  const status=f.engine.evidence({workspace:f.work,operation:'task_status',task_id:started.task_id});
+  assert.equal(status.status,'found');
+  assert.equal(status.task.latest_checkpoint.completed[0],'Billing service reviewed');
+  assert.equal(status.task.agents.length,2);
+  assert.throws(()=>f.engine.evidence({workspace:f.work,operation:'task_checkpoint',task_id:started.task_id,
+   expected_version:1,completed:['Stale write']}),/version conflict/);
+  assert.throws(()=>f.engine.evidence({workspace:f.work,operation:'task_checkpoint',task_id:started.task_id,
+   expected_version:2,decisions:['api_key=THIS_IS_PRIVATE']}),/credential/);
+  assert.throws(()=>f.engine.evidence({workspace:f.work,operation:'task_handoff',task_id:started.task_id,
+   conversation_id:'other-session-2026',parent_conversation_id:'unknown-parent-2026'}),/Parent conversation/);
+ }finally{f.close()}
+});
+
 test('decision checkpoint retains pending tests, becomes stale on source change and refuses secrets',()=>{
  const f=fixture();
  try{
