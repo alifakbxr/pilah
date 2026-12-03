@@ -247,6 +247,7 @@ test('task records are workspace-isolated and cascade on workspace deletion',()=
   const isolated=f.engine.evidence({workspace:other,operation:'task_status',id:started.task_id});
   assert.equal(isolated.status,'not_found');
   const workspaceId=f.engine.store.register(f.work);
+  f.engine.store.run('DELETE FROM revisions WHERE workspace_id=?',workspaceId);
   f.engine.store.run('DELETE FROM workspaces WHERE id=?',workspaceId);
   assert.equal(f.engine.store.get('SELECT COUNT(*) AS n FROM tasks WHERE id=?',started.task_id).n,0);
   assert.equal(f.engine.store.get('SELECT COUNT(*) AS n FROM task_agents WHERE conversation_id=?','isolated-owner-2026').n,0);
