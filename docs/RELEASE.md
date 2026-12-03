@@ -1,8 +1,8 @@
 # PILAH — release process
 
-**Current source: 1.2.0 (stable source baseline). Registry publication: NO-GO** until the independently signed release requirements below are met. The existing `v1.2.0` tag and GitHub Release are source-only references, **not** a published package, an authorization or proof of live Antigravity adoption.
+**Current source: 1.2.0 (stable source baseline). Independent authorization gate: NO-GO** until the independently signed release requirements below are met.
 
-The latest npmjs publication recorded by this project is `@aliip/pilah@1.1.0`. Publication of 1.2.0 to npmjs or GitHub Packages is not verified. Check the live registry before relying on package versions or distribution tags.
+`@aliip/pilah@1.2.0` (`latest`, `stable`) on npmjs and `@alifakbxr/pilah@1.2.0` on GitHub Packages were published manually. Manual registry publication and the `v1.2.0` Git tag / GitHub Release are **not** independent release authorization or proof of live Antigravity adoption.
 
 ## 1. Source quality checks
 
@@ -52,7 +52,7 @@ The approved package identities are:
 | npmjs | `@aliip/pilah@1.2.0` |
 | GitHub Packages | `@alifakbxr/pilah@1.2.0` |
 
-These are **targets, not verified registry listings**. Once all signed gates have passed, a maintainer may run the guarded workflows. Only confirmed registry 404 is treated as absent; authentication, rate-limit and network failures must fail closed.
+These are the published registry identities for `1.2.0` (manual publication; not independently authorized). Once all signed gates pass, a maintainer may run the guarded workflows. Only confirmed registry 404 is treated as absent; authentication, rate-limit and network failures must fail closed.
 
 Verify actual package availability after a successful upload:
 

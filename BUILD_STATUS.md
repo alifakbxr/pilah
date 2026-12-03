@@ -1,8 +1,8 @@
 # PILAH — source and release status
 
-**3 December 2026 — stable source baseline v1.2.0.** This describes the repository source, not a package publication.
+**3 December 2026 — stable source baseline v1.2.0.**
 
-**Registry status:** the latest npmjs publication recorded by this project is `@aliip/pilah@1.1.0`. Publication of `@aliip/pilah@1.2.0` or `@alifakbxr/pilah@1.2.0` is **not verified**. The existing `v1.1.1` and `v1.2.0` Git tags are source-only references; neither is package publication or release authorization. Verify live registry state before installing or announcing a package version.
+**Registry status:** `@aliip/pilah@1.2.0` (`latest`, `stable`) is manually published on npmjs, and `@alifakbxr/pilah@1.2.0` is manually published on GitHub Packages. Neither manual registry publication nor the `v1.2.0` Git tag / GitHub Release satisfies the independent external release authorization gate.
 
 ## Verified source scope
 
@@ -19,7 +19,7 @@ PILAH's runtime is based on Node >=22.13.0 and four local MCP tools. Routine mai
 
 ## Publication history and authorization
 
-The project records `@aliip/pilah@1.1.0` as manually published to npmjs. The visible repository Actions history does not contain a matching guarded publish-workflow run, and no signed approval artifact is linked from the repository. This audit cannot determine whether a separate out-of-band approval existed. Treat the 1.1.0 publication as a historical authorization-evidence gap; do not repeat the manual process.
+The project records `@aliip/pilah@1.1.0`, `@aliip/pilah@1.1.1`, and `@aliip/pilah@1.2.0` (plus `@alifakbxr/pilah@1.2.0` on GitHub Packages) as manually published. The visible repository Actions history does not contain a matching guarded publish-workflow run, and no signed approval artifact is linked from the repository. This audit cannot determine whether a separate out-of-band approval existed; treat manual publications as an authorization-evidence gap until signed F01–F18 acceptance is completed.
 
 The current checked-in npmjs and GitHub Packages publishing workflows are `workflow_dispatch` only. Both invoke the independent authorization validator before publication. A source tag, GitHub Release, green CI run or manual workflow dispatch is not approval.
 

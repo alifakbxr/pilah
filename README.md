@@ -4,7 +4,7 @@
 
 PILAH helps an agent understand a codebase, scope change impact and plan verification without replacing the host's native tools. It does not edit your project, execute tests or switch models on its own.
 
-**Version 1.2.0 — stable source baseline (source only).** CI on the exact source commit passed **3/3** Node 24 OS jobs ([run](https://github.com/alifakbxr/pilah/actions/runs/45945302975)). The latest npmjs publication recorded by this project is `@aliip/pilah@1.1.0`; publication of 1.2.0 is not verified. Source-only Git tags (`v1.1.1`, `v1.2.0`) and GitHub Releases are source-only, not package publication or authorization. Independent installed-host and F01–F18 acceptance remain **unverified**. See [status](BUILD_STATUS.md).
+**Version 1.2.0 — stable source baseline.** CI on the main branch passed **3/3** Node 24 OS jobs ([run](https://github.com/alifakbxr/pilah/actions/runs/47023195694)). `@aliip/pilah@1.2.0` (`latest`, `stable`) is manually published on npmjs and `@alifakbxr/pilah@1.2.0` on GitHub Packages. Independent installed-host and F01–F18 acceptance remain **unverified**, so registry publication is not a claim of measured token savings or signed external certification. See [status](BUILD_STATUS.md).
 
 [Getting started](#quick-start) · [Documentation](docs/README.md) · [Changelog](CHANGELOG.md) · [License](LICENSE)
 
@@ -12,11 +12,11 @@ PILAH helps an agent understand a codebase, scope change impact and plan verific
 
 ### 1. Install the CLI
 
-The latest npmjs publication recorded by this project is `@aliip/pilah@1.1.0`. Check the live registry version before installing:
+The latest npmjs publication is `@aliip/pilah@1.2.0`. Check the live registry version before installing:
 
 ```sh
 npm view @aliip/pilah version --registry=https://registry.npmjs.org/
-npm install -g @aliip/pilah@1.1.0
+npm install -g @aliip/pilah@1.2.0
 pilah doctor
 ```
 
@@ -52,7 +52,7 @@ node scripts/check-release.mjs
 
 Where supported by your Antigravity version, the plugin can also be added from **Settings → Customizations → Add Plugin** using `@aliip/pilah` or the repository URL. Menu labels and remote-source support can vary by host version.
 
-**Version distinction:** the npm registry install resolves the published package version (currently recorded as 1.1.0), while the GitHub source install uses the 1.2.0 source baseline. Source Git tags/Releases do not mean that 1.2.0 has been published to npm.
+**Version distinction:** both the npmjs registry (`@aliip/pilah@1.2.0`, `latest` / `stable`), GitHub Packages (`@alifakbxr/pilah@1.2.0`), and the GitHub `main` source baseline are at `1.2.0`. Registry availability does not replace independent installed-host or F01–F18 acceptance.
 
 An installed plugin or successful CLI preflight is not proof the IDE has loaded and selected its MCP tools; use the [host validation runbook](docs/HOST_VALIDATION.md).
 
