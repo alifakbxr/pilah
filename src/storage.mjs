@@ -165,6 +165,8 @@ export class Store {
       'recovery_checkpoints','acceptance_plans','skill_usage','skill_recommendation_state','tasks'];
     const counts={};
     for(const table of tables)counts[table]=row?this.get(`SELECT COUNT(*) AS n FROM ${table} WHERE workspace_id=?`,row.id)?.n||0:0;
+    counts.task_agents=row?this.get('SELECT COUNT(*) AS n FROM task_agents a JOIN tasks t ON t.id=a.task_id WHERE t.workspace_id=?',row.id)?.n||0:0;
+    counts.task_checkpoints=row?this.get('SELECT COUNT(*) AS n FROM task_checkpoints c JOIN tasks t ON t.id=c.task_id WHERE t.workspace_id=?',row.id)?.n||0:0;
     return {registered:!!row,workspace_id:row?.id||null,counts,
       total_rows:Object.values(counts).reduce((a,b)=>a+b,0),
       limits:'Only workspace-scoped SQLite rows; does not delete source files, evidence artifacts on disk, trust grants, or unscoped historical entries.'};
