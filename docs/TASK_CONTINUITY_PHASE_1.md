@@ -65,7 +65,7 @@ Phase 1 is an initial implementation, not a release authorization. Package versi
 
 ## Follow-up validation update
 
-The follow-up patch adds a real MCP JSON-RPC/stdio task lifecycle test and makes checkpoint updates retain fields omitted by the caller (explicit empty arrays still clear them). Baseline CI run #647 was green on all three operating systems. Migration-preservation, workspace-isolation/cascade, and independent-connection concurrency regression tests have now been added. Follow-up CI run #662 remains queued/pending in GitHub Actions; Phase 1 implementation gates have test coverage, but Phase 1 is not declared validated until CI passes.
+The follow-up patch adds a real MCP JSON-RPC/stdio task lifecycle test and makes checkpoint updates retain fields omitted by the caller (explicit empty arrays still clear them). Baseline CI run #647 was green on all three operating systems. Migration-preservation, workspace-isolation/cascade, and independent-connection concurrency regression tests have now been added. Follow-up CI run #672 exposed one documentation-contract omission (the Phase 2 operations were not listed in `docs/CONTRACTS.md`); the runtime test suite passed 442/443 tests. The contract has now been corrected. Phase 1 is not declared validated until a clean follow-up CI passes.
 
 
 ## Phase 2 handoff
