@@ -1,6 +1,6 @@
 # PILAH Task Continuity — Phase 4 Benchmark & Measurement
 
-**Status:** Evaluator instrumentation implemented; live host experiment not yet run.  
+**Status:** Evaluator instrumentation implemented and CI validated (run #47023195694); live host experiment not yet run.  
 **Purpose:** Measure continuity behavior separately from provider token usage and independent task quality.
 
 ## Existing benchmark foundation
@@ -98,6 +98,15 @@ node scripts/export-benchmark.mjs /private/benchmark/report.json > /private/benc
 ```
 
 Do not commit raw captures or manifests containing private paths. Inspect sanitized output before sharing.
+
+## Source validation
+
+GitHub Actions [run #47023195694](https://github.com/alifakbxr/pilah/actions/runs/47023195694) passed all three Node 24 operating-system jobs:
+- Ubuntu: 450 passed, 0 failed.
+- macOS: 450 passed, 0 failed.
+- Windows: 449 passed, 1 skipped, 0 failed.
+
+The suite covers repeated-read fingerprinting, path/command privacy, missing path metadata, serialized MCP arguments, matched activity deltas and sanitized export. Syntax, Skill Routing Benchmark, release/schema checks and package dry-run also passed.
 
 ## Metrics that remain unavailable
 
