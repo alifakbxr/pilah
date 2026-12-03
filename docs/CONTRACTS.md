@@ -200,7 +200,7 @@ Use a follow-up `pilah_impact` with the **same workspace, changed paths, and dep
 Paging retrieves more **static results**, not more runtime proof. `coverage.analysis_complete:false` and relevant uncertainty must remain visible; the returned graph may still have index or traversal limitations. Avoid extra MCP calls when the default page is already sufficient.
 
 
-### Incremental task context (Phase 2)
+### Incremental task context (Phase 2, validated in CI run #679)
 
 - `task_context_capture`: requires task `id`, expected version `v1`, and 1–12 relative `paths`. It performs a full integrity sync, then stores SHA-256 fingerprints for the selected files and their indexed direct imports. Capture appends a new task checkpoint and increments the task version.
 - `task_context_restore`: requires task `id`. It hashes only the latest retained context snapshot's files and returns `unchanged`, `changed`, and `unavailable` paths plus `reread_paths`. It can reuse a prior context snapshot even if newer progress-only checkpoints exist.
