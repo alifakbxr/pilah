@@ -319,3 +319,30 @@ test('task continuity through real MCP stdio: schema, explicit handoff, durable 
   assert.equal(invalidSchema.isError,true);
  }finally{await io.close()}
 });
+
+
+test('real MCP stdio: task context capture and selective invalidation',async()=>{
+ const io=start();
+ try{
+  await io.request('initialize',{protocolVersion:'2025-03-26',capabilities:{}});
+  const allowed=path.join(io.home,'.config','a2a');
+  fs.mkdirSync(allowed,{recursive:true});
+  fs.writeFileSync(path.join(allowed,'allowed-workspaces.json'),JSON.stringify({version:1,allowed:[fs.realpathSync(io.work)]}));
+  fs.writeFileSync(path.join(io.work,'src','service.js'),'export const charge = (amount) => amount;');
+  fs.writeFileSync(path.join(io.work,'src','checkin.js'),"import {charge} from './service.js'; export const run = () => charge(1);");
+  const started=await io.call('pilah_evidence',{workspace:io.work,operation:'task_start',task_summary:'Incremental MCP task'});
+  assert.equal(started.isError,false);
+  const captured=await io.call('pilah_evidence',{workspace:io.work,operation:'task_context_capture',
+   id:started.body.task_id,v1:1,paths:['src/checkin.js']});
+  assert.equal(captured.isError,false);
+  assert.equal(captured.body.captured_files,2);
+  const restored=await io.call('pilah_evidence',{workspace:io.work,operation:'task_context_restore',id:started.body.task_id});
+  assert.equal(restored.isError,false);
+  assert.equal(restored.body.captured_files_unchanged,true);
+  fs.writeFileSync(path.join(io.work,'src','service.js'),'export const charge = (amount) => amount * 2;');
+  const stale=await io.call('pilah_evidence',{workspace:io.work,operation:'task_context_restore',id:started.body.task_id});
+  assert.equal(stale.isError,false);
+  assert.equal(stale.body.requires_reread,true);
+  assert.deepEqual(stale.body.reread_paths,['src/service.js']);
+ }finally{await io.close()}
+});
