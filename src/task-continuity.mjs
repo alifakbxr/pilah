@@ -28,12 +28,15 @@ export function startTask(store,workspaceId,{goal,conversationId=null,phase='pla
  store.transaction(()=>{
   store.run('INSERT INTO tasks(id,workspace_id,goal,status,phase,version,created_at,updated_at) VALUES(?,?,? ,\'in_progress\',?,1,?,?)',taskId,workspaceId,goal,phase,at,at);
   store.run('INSERT INTO task_checkpoints(task_id,sequence,source_revision,completed_json,pending_json,decisions_json,acceptance_json,next_action,created_at) VALUES(?,1,NULL,\'[]\',\'[]\',\'[]\',?,?,?)',taskId,JSON.stringify(acceptanceCriteria),null,at);
-  if(conversationId)store.run('INSERT INTO task_agents(task_id,conversation_id,parent_conversation_id,role,status,linked_at) VALUES(?,?,NULL,\'owner\',\'active\',?)',taskId,conversationId,at);
-  store.run('DELETE FROM tasks WHERE workspace_id=? AND id NOT IN (SELECT id FROM tasks WHERE workspace_id=? ORDER BY updated_at DESC LIMIT 50)',workspaceId,workspaceId);
+  if(conversationId){
+   if(store.get('SELECT task_id FROM task_agents WHERE conversation_id=?',conversationId))throw Error('Conversation is already linked to another task');
+   store.run('INSERT INTO task_agents(task_id,conversation_id,parent_conversation_id,role,status,linked_at) VALUES(?,?,NULL,\'owner\',\'active\',?)',taskId,conversationId,at);
+  }
+  store.run('DELETE FROM tasks WHERE workspace_id=? AND id NOT IN (SELECT id FROM tasks WHERE workspace_id=? ORDER BY updated_at DESC,rowid DESC LIMIT 50)',workspaceId,workspaceId);
  });
  return {task_id:taskId,status:'in_progress',phase,version:1,workspace_id:workspaceId,created_at:at,verified:false};
 }
-export function checkpointTask(store,workspaceId,{taskId,expectedVersion,sourceRevision=null,phase,completed=[],pending=[],decisions=[],nextAction=null,status}={}){
+export function checkpointTask(store,workspaceId,{taskId,expectedVersion,sourceRevision=null,phase,completed,pending,decisions,nextAction=null,status}={}){
  if(typeof taskId!=='string'||!ID.test(taskId))throw Error('Invalid task_id');
  if(!Number.isInteger(expectedVersion)||expectedVersion<1)throw Error('expected_version is required');
  completed=notes('completed',completed);pending=notes('pending',pending);decisions=notes('decisions',decisions);
@@ -45,11 +48,15 @@ export function checkpointTask(store,workspaceId,{taskId,expectedVersion,sourceR
   const task=store.get('SELECT id,version,status,phase FROM tasks WHERE id=? AND workspace_id=?',taskId,workspaceId);
   if(!task)throw Error('Task not found in this workspace');
   if(task.version!==expectedVersion)throw Error('Task version conflict; reload current task before checkpointing');
+  const previous=store.get('SELECT * FROM task_checkpoints WHERE task_id=? ORDER BY sequence DESC LIMIT 1',taskId);
+  completed=completed===undefined?JSON.parse(previous?.completed_json||'[]'):notes('completed',completed);
+  pending=pending===undefined?JSON.parse(previous?.pending_json||'[]'):notes('pending',pending);
+  decisions=decisions===undefined?JSON.parse(previous?.decisions_json||'[]'):notes('decisions',decisions);
   const seq=store.get('SELECT COALESCE(MAX(sequence),0)+1 AS n FROM task_checkpoints WHERE task_id=?',taskId).n;
   const nextVersion=expectedVersion+1;
   store.run('INSERT INTO task_checkpoints(task_id,sequence,source_revision,completed_json,pending_json,decisions_json,acceptance_json,next_action,created_at) VALUES(?,?,?,?,?,?,?,?,?)',
    taskId,seq,sourceRevision,JSON.stringify(completed),JSON.stringify(pending),JSON.stringify(decisions),
-   store.get('SELECT acceptance_json FROM task_checkpoints WHERE task_id=? ORDER BY sequence DESC LIMIT 1',taskId)?.acceptance_json||'[]',nextAction,at);
+   previous?.acceptance_json||'[]',nextAction,at);
   store.run('UPDATE tasks SET version=?,phase=?,status=?,updated_at=? WHERE id=? AND workspace_id=? AND version=?',
    nextVersion,phase||task.phase,status||task.status,at,taskId,workspaceId,expectedVersion);
   store.run('DELETE FROM task_checkpoints WHERE task_id=? AND sequence NOT IN (SELECT sequence FROM task_checkpoints WHERE task_id=? ORDER BY sequence DESC LIMIT 20)',taskId,taskId);
