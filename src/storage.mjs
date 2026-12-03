@@ -162,7 +162,7 @@ export class Store {
     const row=this.get('SELECT id FROM workspaces WHERE canonical_path=?',canonical);
     const tables=['revisions','files','nodes','edges','evidence','runs','incidents','hypotheses',
       'rca_experiments','telemetry','side_questions','artifact_versions','model_recovery_state',
-      'recovery_checkpoints','acceptance_plans','skill_usage','skill_recommendation_state','tasks'];
+      'recovery_checkpoints','acceptance_plans','skill_usage','skill_recommendation_state','tasks','task_activity'];
     const counts={};
     for(const table of tables)counts[table]=row?this.get(`SELECT COUNT(*) AS n FROM ${table} WHERE workspace_id=?`,row.id)?.n||0:0;
     counts.task_agents=row?this.get('SELECT COUNT(*) AS n FROM task_agents a JOIN tasks t ON t.id=a.task_id WHERE t.workspace_id=?',row.id)?.n||0:0;
@@ -177,7 +177,7 @@ export class Store {
     if(!pre.registered)return {...pre,purged:false,reason:'Workspace has no stored records'};
     const tableOrder=['acceptance_plans','revisions','files','nodes','edges','evidence',
       'runs','hypotheses','rca_experiments','incidents','telemetry','side_questions',
-      'artifact_versions','model_recovery_state','recovery_checkpoints','skill_usage','skill_recommendation_state','tasks'];
+      'artifact_versions','model_recovery_state','recovery_checkpoints','skill_usage','skill_recommendation_state','tasks','task_activity'];
     this.transaction(()=>{
       for(const table of tableOrder)this.run(`DELETE FROM ${table} WHERE workspace_id=?`,pre.workspace_id);
       this.run('DELETE FROM workspaces WHERE id=?',pre.workspace_id);
@@ -229,6 +229,19 @@ export class Store {
       return {};
     const rows=this.all('SELECT skill_name,usage_count FROM skill_usage WHERE workspace_id=? ORDER BY last_used_at DESC LIMIT 200',workspaceId);
     return Object.fromEntries(rows.map(row=>[row.skill_name,Math.min(1000,row.usage_count)]));
+  }
+  recordTaskActivity({workspaceId,conversationId,kind,toolName,targetHash,outcome='completed',errorHash=null}={}) {
+    if(!['file_read','file_write','terminal_command'].includes(kind))throw new Error('Invalid task activity kind');
+    if(typeof conversationId!=='string'||! /^[A-Za-z0-9._:-]{4,128}$/.test(conversationId))return null;
+    if(typeof targetHash!=='string'||! /^[a-f0-9]{64}$/.test(targetHash))return null;
+    if(errorHash!==null&&(typeof errorHash!=='string'||! /^[a-f0-9]{64}$/.test(errorHash)))return null;
+    if(!['completed','failed'].includes(outcome))return null;
+    const linked=this.get('SELECT a.task_id FROM task_agents a JOIN tasks t ON t.id=a.task_id WHERE a.conversation_id=? AND t.workspace_id=? AND a.status=\'active\'',conversationId,workspaceId);
+    if(!linked)return null;
+    this.run('INSERT INTO task_activity(task_id,workspace_id,conversation_id,kind,tool_name,target_hash,outcome,error_hash,created_at) VALUES(?,?,?,?,?,?,?,?,?)',
+      linked.task_id,workspaceId,conversationId,kind,String(toolName||'unknown').slice(0,80),targetHash,outcome,errorHash,new Date().toISOString());
+    this.run('DELETE FROM task_activity WHERE task_id=? AND id NOT IN (SELECT id FROM task_activity WHERE task_id=? ORDER BY id DESC LIMIT 200)',linked.task_id,linked.task_id);
+    return {task_id:linked.task_id};
   }
   recordTelemetry(wsId,{toolName,action,rawScopeTokens=0,responseTokens=0,scanStats=null}){
     const raw=Math.max(0,Math.round(rawScopeTokens));
