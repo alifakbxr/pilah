@@ -39,7 +39,7 @@ const BASE_SPECS = [
   },
   {
     name:'evidence',
-    description:'Local evidence and task state.',
+    description:'Task state.',
     inputSchema:{
       type:'object',
       additionalProperties:false,
