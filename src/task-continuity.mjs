@@ -39,7 +39,7 @@ export function startTask(store,workspaceId,{goal,conversationId=null,phase='pla
 export function checkpointTask(store,workspaceId,{taskId,expectedVersion,sourceRevision=null,phase,completed,pending,decisions,nextAction,status}={}){
  if(typeof taskId!=='string'||!ID.test(taskId))throw Error('Invalid task_id');
  if(!Number.isInteger(expectedVersion)||expectedVersion<1)throw Error('expected_version is required');
- if(nextAction!==null)nextAction=summary(nextAction,'next_action',240);
+ if(nextAction!==undefined&&nextAction!==null)nextAction=summary(nextAction,'next_action',240);
  if(phase!==undefined&&!['planning','research','implementation','verification','handoff'].includes(phase))throw Error('Invalid task phase');
  if(status!==undefined&&!['in_progress','blocked','completed','cancelled'].includes(status))throw Error('Invalid task status');
  const at=now();
