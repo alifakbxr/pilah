@@ -105,3 +105,44 @@ CREATE TABLE IF NOT EXISTS skill_recommendation_state (
   FOREIGN KEY(workspace_id) REFERENCES workspaces(id) ON DELETE CASCADE
 );
 CREATE INDEX IF NOT EXISTS skill_recommendation_recent ON skill_recommendation_state(workspace_id,updated_at DESC);
+
+
+-- Durable task identity is independent of conversation/session identity.
+-- Task content is explicit bounded operational state, never transcript memory.
+CREATE TABLE IF NOT EXISTS tasks (
+  id TEXT PRIMARY KEY,
+  workspace_id TEXT NOT NULL,
+  goal TEXT NOT NULL,
+  status TEXT NOT NULL CHECK(status IN ('in_progress','blocked','completed','cancelled')),
+  phase TEXT NOT NULL CHECK(phase IN ('planning','research','implementation','verification','handoff')),
+  version INTEGER NOT NULL CHECK(version >= 1),
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL,
+  FOREIGN KEY(workspace_id) REFERENCES workspaces(id) ON DELETE CASCADE
+);
+CREATE INDEX IF NOT EXISTS tasks_workspace_recent ON tasks(workspace_id,updated_at DESC);
+CREATE TABLE IF NOT EXISTS task_agents (
+  task_id TEXT NOT NULL,
+  conversation_id TEXT NOT NULL UNIQUE,
+  parent_conversation_id TEXT,
+  role TEXT NOT NULL CHECK(role IN ('owner','worker','reviewer')),
+  status TEXT NOT NULL CHECK(status IN ('active','idle','ended')),
+  linked_at TEXT NOT NULL,
+  PRIMARY KEY(task_id,conversation_id),
+  FOREIGN KEY(task_id) REFERENCES tasks(id) ON DELETE CASCADE
+);
+CREATE INDEX IF NOT EXISTS task_agents_parent ON task_agents(parent_conversation_id);
+CREATE TABLE IF NOT EXISTS task_checkpoints (
+  task_id TEXT NOT NULL,
+  sequence INTEGER NOT NULL CHECK(sequence >= 1),
+  source_revision TEXT,
+  completed_json TEXT NOT NULL DEFAULT '[]',
+  pending_json TEXT NOT NULL DEFAULT '[]',
+  decisions_json TEXT NOT NULL DEFAULT '[]',
+  acceptance_json TEXT NOT NULL DEFAULT '[]',
+  next_action TEXT,
+  created_at TEXT NOT NULL,
+  PRIMARY KEY(task_id,sequence),
+  FOREIGN KEY(task_id) REFERENCES tasks(id) ON DELETE CASCADE
+);
+CREATE INDEX IF NOT EXISTS task_checkpoints_recent ON task_checkpoints(task_id,sequence DESC);
