@@ -84,6 +84,7 @@ export function evaluateManifest(manifest,readCapture,{minRepetitions=5,readStde
     runs.push({
       variant,repeat:item.repeat,status:p.status,official_usage_status:p.official_usage_status,
       capture_sha256:captureSha,usage:p.usage,duration_seconds:p.duration_seconds,
+      continuity_activity:p.continuity_activity,
       num_turns:p.num_turns,tool_calls:p.tool_calls,tool_errors:p.tool_errors,
       tool_error_steps:p.tool_error_steps,recovered_tool_errors:p.recovered_tool_errors,
       error_message_steps:p.error_message_steps,denied_actions_count:p.denied_actions_count,
@@ -117,7 +118,21 @@ export function evaluateManifest(manifest,readCapture,{minRepetitions=5,readStde
       // Legacy key now intentionally excludes failed/blocked/unaccepted runs.
       official_tokens:summary(acceptedStats,'tokens'),
       duration_seconds:summary(attempts,'seconds'),model_turns:summary(attempts,'turns'),
-      tool_calls:summary(attempts,'tools'),acceptance_passed:summary(attempts,'accepted')
+      tool_calls:summary(attempts,'tools'),acceptance_passed:summary(attempts,'accepted'),
+      continuity_activity:{
+        file_read_events:summary(items.map(r=>({value:r.continuity_activity.file_read_events})),'value'),
+        repeated_file_read_events:summary(items.map(r=>({value:r.continuity_activity.repeated_file_read_events})),'value'),
+        file_write_events:summary(items.map(r=>({value:r.continuity_activity.file_write_events})),'value'),
+        repeated_file_write_events:summary(items.map(r=>({value:r.continuity_activity.repeated_file_write_events})),'value'),
+        terminal_command_events:summary(items.map(r=>({value:r.continuity_activity.terminal_command_events})),'value'),
+        repeated_terminal_command_events:summary(items.map(r=>({value:r.continuity_activity.repeated_terminal_command_events})),'value'),
+        task_operation_events:summary(items.map(r=>({value:r.continuity_activity.task_operation_events})),'value'),
+        task_context_capture_calls:summary(items.map(r=>({value:r.continuity_activity.task_operations.task_context_capture})),'value'),
+        task_context_restore_calls:summary(items.map(r=>({value:r.continuity_activity.task_operations.task_context_restore})),'value'),
+        task_checkpoint_calls:summary(items.map(r=>({value:r.continuity_activity.task_operations.task_checkpoint})),'value'),
+        task_handoff_calls:summary(items.map(r=>({value:r.continuity_activity.task_operations.task_handoff})),'value'),
+        file_read_target_coverage:summary(items.map(r=>({value:r.continuity_activity.file_read_target_coverage})),'value')
+      }
     };
   }
   const repeated=Object.keys(grouped).length>=2&&Object.values(variants).every(x=>x.captured_repetitions_ready);
@@ -137,6 +152,22 @@ export function evaluateManifest(manifest,readCapture,{minRepetitions=5,readStde
   }
   const orderCounterbalanced=paired&&Math.abs(firstCounts[variantNames[0]]-firstCounts[variantNames[1]])<=1;
   const acceptedPairs=paired?repeats.filter(rep=>variantNames.every(v=>runs.some(r=>r.repeat===rep&&r.variant===v&&r.independently_accepted))).length:0;
+  const nativeVariant=variantNames.find(name=>name==='native'||name.startsWith('native-'));
+  const pilahVariant=variantNames.find(name=>name==='pilah-on-demand'||name.startsWith('pilah-'));
+  const activityPairs=[];
+  if(paired&&nativeVariant&&pilahVariant){
+    for(const repeat of repeats){
+      const nativeRun=runs.find(r=>r.variant===nativeVariant&&r.repeat===repeat);
+      const pilahRun=runs.find(r=>r.variant===pilahVariant&&r.repeat===repeat);
+      if(nativeRun&&pilahRun)activityPairs.push({repeat,native:nativeRun.continuity_activity,pilah:pilahRun.continuity_activity});
+    }
+  }
+  const pairedActivityDeltas={};
+  for(const metric of ['repeated_file_read_events','repeated_file_write_events','repeated_terminal_command_events','task_context_capture_calls','task_context_restore_calls','task_checkpoint_calls','task_handoff_calls']){
+    const deltas=activityPairs.map(pair=>({delta:pair.pilah[metric]!==null&&pair.native[metric]!==null?pair.pilah[metric]-pair.native[metric]:null}))
+      .filter(item=>item.delta!==null);
+    pairedActivityDeltas[metric]={matched_pairs:deltas.length,median_pilah_minus_native:median(deltas.map(x=>x.delta))};
+  }
   const qualityCounts={
     attempts:runs.length,
     mechanically_complete:runs.filter(x=>x.mechanically_complete).length,
@@ -149,6 +180,7 @@ export function evaluateManifest(manifest,readCapture,{minRepetitions=5,readStde
   return {
     schema:'pilah-ab-evaluation-v1',setup:manifest.setup,scenarios:manifest.scenarios,
     variants,runs,quality_counts:qualityCounts,
+    continuity_comparison:{native_variant:nativeVariant||null,pilah_variant:pilahVariant||null,matched_pairs:activityPairs.length,paired_deltas:pairedActivityDeltas,interpretation:'Observed supported tool-event counts only. Missing paths are unknown; lower repeated-event counts are not proof of lower tokens or better task quality.'},
     comparability:{
       ready:false,capture_repetitions_ready:repeated,
       accepted_repetitions_ready:acceptedRepetitions,
