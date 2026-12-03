@@ -28,7 +28,7 @@ Both operations reuse the existing `pilah_evidence` MCP tool. No fifth tool or i
 
 ### Restore contract
 
-- Restore does not trigger a full workspace scan.
+- Restore does not trigger a full workspace scan and selects the newest checkpoint that actually has a context snapshot, even if later progress-only checkpoints have been appended.
 - It reads only files in the latest context snapshot, re-hashes their bytes, and returns unchanged, changed, or unavailable paths.
 - A changed selected file or dependency is marked for reread; unrelated workspace changes do not invalidate the captured set.
 - The response explicitly distinguishes captured-file integrity from workspace-wide freshness. It is not a proof that all runtime or dynamic dependencies were captured.
