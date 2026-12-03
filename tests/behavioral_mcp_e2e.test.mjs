@@ -321,6 +321,28 @@ test('task continuity through real MCP stdio: schema, explicit handoff, durable 
 });
 
 
+test('real MCP stdio: task loop check is explicit, bounded and read-only',async()=>{
+ const io=start();
+ try{
+  await io.request('initialize',{protocolVersion:'2025-03-26',capabilities:{}});
+  const allowed=path.join(io.home,'.config','a2a');
+  fs.mkdirSync(allowed,{recursive:true});
+  fs.writeFileSync(path.join(allowed,'allowed-workspaces.json'),JSON.stringify({version:1,allowed:[fs.realpathSync(io.work)]}));
+  const started=await io.call('pilah_evidence',{workspace:io.work,operation:'task_start',
+   task_summary:'Check repeated tool activity',conversation_id:'mcp-loop-owner-session-2026'});
+  assert.equal(started.isError,false);
+  const result=await io.call('pilah_evidence',{workspace:io.work,operation:'task_loop_check',
+   id:started.body.task_id,window_minutes:30});
+  assert.equal(result.isError,false);
+  assert.equal(result.body.status,'analyzed');
+  assert.equal(result.body.events_since_checkpoint,0);
+  assert.equal(result.body.automatic_intervention,false);
+  const invalid=await io.call('pilah_evidence',{workspace:io.work,operation:'task_loop_check',
+   id:started.body.task_id,window_minutes:0});
+  assert.equal(invalid.isError,true);
+ }finally{await io.close()}
+});
+
 test('real MCP stdio: task context capture and selective invalidation',async()=>{
  const io=start();
  try{
