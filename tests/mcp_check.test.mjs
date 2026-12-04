@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import path from 'node:path';
 import {inspectMcpContract,runMcpCheck} from '../scripts/mcp-check.mjs';
 
 const config={mcpServers:{pilah:{command:'node',args:['${PLUGIN_ROOT}/src/mcp.mjs'],tools:{pilah_context:{eager:true}}}}};
@@ -72,7 +73,13 @@ test('local MCP process uses and removes an isolated data directory',()=>{
   isolated=options.env.A2A_DATA_DIR;
   assert.ok(isolated);
   assert.notEqual(isolated,options.env.HOME);
-  assert.ok(fs.existsSync(isolated));
+  assert.equal(options.env.HOME,options.env.USERPROFILE);
+  assert.equal(options.env.PILAH_DATA_DIR,isolated);
+  assert.ok(options.env.APPDATA.startsWith(options.env.HOME));
+  assert.ok(fs.existsSync(path.dirname(isolated)));
+  const requests=options.input.trim().split(/\r?\n/).map(line=>JSON.parse(line));
+  assert.deepEqual(requests.map(x=>x.method),['initialize','notifications/initialized','tools/list']);
+  assert.equal(requests[1].id,undefined);
   return {status:0,stdout:messages.map(x=>JSON.stringify(x)).join('\n')+'\n',stderr:''};
  }});
  assert.equal(report.status,'passed');
