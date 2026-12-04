@@ -384,6 +384,10 @@ export function handleHookEvent(payload, { baseDir = dataDir() } = {}) {
   const event = payload.hookEventName || payload.hook_event_name || '';
 
   if (event === 'PreInvocation') {
+    // Antigravity can continue an existing conversation without emitting a new
+    // SessionStart. Refresh the active conversation/workspace binding before
+    // skill guidance so MCP resources resolve the current continued session.
+    recordActiveSession(payload, baseDir);
     return recommendSkillGuidance(payload,baseDir);
   } else if (event === 'SessionStart') {
     recordActiveSession(payload, baseDir);
