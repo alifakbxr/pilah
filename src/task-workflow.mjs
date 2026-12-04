@@ -11,8 +11,8 @@ function inferType(task) {
   return 'maintenance';
 }
 function inferComplexity(task) {
-  if (/\\b(?:cross[- ]file|multi[- ]file|architecture|integration|migration|concurrent|distributed|monorepo|breaking change)\\b/i.test(task) || task.trim().split(/\\s+/).length > 18) return 'high';
-  if (task.trim().split(/\\s+/).length <= 7 && !/\\b(?:auth|permission|tenant|payment|billing|checkout|refund|security|delete)\\b/i.test(task)) return 'low';
+  if (/\b(?:cross[- ]file|multi[- ]file|architecture|integration|migration|concurrent|distributed|monorepo|breaking change)\b/i.test(task) || task.trim().split(/\s+/).length > 18) return 'high';
+  if (task.trim().split(/\s+/).length <= 7 && !/\b(?:auth|permission|tenant|payment|billing|checkout|refund|security|delete)\b/i.test(task)) return 'low';
   return 'medium';
 }
 function inferRisk(task) {
@@ -53,7 +53,7 @@ export function planTaskWorkflow({
       phase('handoff','Summarize the change and remaining uncertainty.','Changed files and actual verification are reported.','Diff and verification result.')
     );
   } else {
-    if (!requirements_clear) phases.push(phase('discovery','Resolve the intended outcome, constraints and acceptance conditions.','Expected behavior, exclusions and success criteria are explicit.','User-confirmed requirements.'));
+    if (!requirementsClear) phases.push(phase('discovery','Resolve the intended outcome, constraints and acceptance conditions.','Expected behavior, exclusions and success criteria are explicit.','User-confirmed requirements.'));
     if (!scope_known) phases.push(phase('exploration','Trace entry points, similar implementations, dependencies, configuration and project instructions.','Relevant files, callers, boundaries and test candidates are identified.','Source paths, symbol locations and graph evidence.'));
     if (selectedComplexity !== 'low' || selectedRisk !== 'low') phases.push(phase('design','Choose a minimal architecture that fits existing conventions; record meaningful alternatives and trade-offs.','Interfaces, data flow, failure modes and compatibility decisions are explicit.','Decision record tied to existing source.'));
     phases.push(phase('planning','Split the work into independently verifiable tasks with exact files and checks.','Each task has a deliverable, test and rollback or recovery consideration.','Task checklist and acceptance criteria.'));
@@ -67,11 +67,11 @@ export function planTaskWorkflow({
     );
   }
 
-  const approvalRequired = !simple && (!requirements_clear || !scope_known || selectedRisk === 'high' || selectedRisk === 'critical' || selectedComplexity === 'high');
+  const approvalRequired = !simple && (!requirementsClear || !scope_known || selectedRisk === 'high' || selectedRisk === 'critical' || selectedComplexity === 'high');
   return {
     action:'workflow',
     task_type:taskType,
-    complexity,
+    complexity:selectedComplexity,
     risk:selectedRisk,
     mode:simple?'minimal':'adaptive',
     phases,
