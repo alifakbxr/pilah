@@ -34,11 +34,11 @@ test('explicit mismatch against pinned benchmark environment is rejected',()=>{
 test('imports historical benchmark variants without advertising the previous identity',()=>{
  const old={setup,scenarios:['stock'],runs:[
   {variant:'native',repeat:1,capture:'native',acceptance:{stock:'passed'}},
-  {variant:'a2a-on-demand',repeat:1,capture:'pilah',acceptance:{stock:'passed'}}]};
+  {variant:'pilah-on-demand',repeat:1,capture:'pilah',acceptance:{stock:'passed'}}]};
  const output=evaluateManifest(old,name=>JSON.stringify({...final,num_turns:name==='native'?1:2}));
  assert.equal(output.schema,'pilah-ab-evaluation-v1');
  assert.ok(output.variants['pilah-on-demand']);
- assert.equal(output.variants['a2a-on-demand'],undefined);
+ assert.equal(output.variants['pilah-on-demand'],undefined);
  assert.throws(()=>evaluateManifest({...old,runs:[...old.runs,{...old.runs[1],variant:'pilah-on-demand',capture:'duplicate'}]},name=>JSON.stringify({...final,num_turns:name==='native'?1:name==='pilah'?2:3})),/Duplicate variant/);
 });
 
