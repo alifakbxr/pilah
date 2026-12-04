@@ -6,7 +6,7 @@ const paths={type:'array',items:{type:'string',maxLength:500},maxItems:200};
 const BASE_SPECS = [
   {
     name:'context',
-    description:'Static project graph.',
+    description:'Project graph.',
     inputSchema:{
       type:'object',
       additionalProperties:false,
@@ -18,7 +18,7 @@ const BASE_SPECS = [
         query:{type:'string',maxLength:4000},
         queries:{type:'array',items:{type:'string',maxLength:160},maxItems:6},
         limit:{type:'integer',minimum:1,maximum:40},
-        budget_tokens:{type:'integer',minimum:250,maximum:8000,description:'Approximate source-window context budget for action=plan; not provider token usage.'},
+        budget_tokens:{type:'integer',minimum:250,maximum:8000,},
         history_scope:{type:'string',enum:['current','all'],},
         history_limit:{type:'integer',minimum:1,maximum:10,},
         file:{type:'string',maxLength:500,},
@@ -28,7 +28,7 @@ const BASE_SPECS = [
   },
   {
     name:'impact',
-    description:'Static impact candidates.',
+    description:'Impact candidates.',
     inputSchema:{type:'object',additionalProperties:false,required:['workspace'],properties:{
       workspace:ws,changed:paths,depth:{type:'integer',minimum:1,maximum:4},summary:{type:'boolean'},
       cursor:{type:'string',maxLength:96},
@@ -36,8 +36,8 @@ const BASE_SPECS = [
   },
   {
     name:'verify',
-    description:'Local verification evidence.',
-    inputSchema:{type:'object',additionalProperties:false,required:['workspace','operation'],properties:{workspace:ws,operation:{type:'string',enum:['plan','review','assess','verify_handoff','assess_release','assess_semantic','assess_browser']},changed:paths,worker_name:{type:'string',maxLength:128,},artifact:{type:'string',maxLength:500,},allow_stale:{type:'boolean',description:'stale reports never pass.'},persist_plan:{type:'boolean'},plan_id:{type:'string',maxLength:120,},criteria:{type:'array',maxItems:40,items:{oneOf:[string,{type:'object',additionalProperties:false,required:['id'],properties:{id:{type:'string',maxLength:160},description:{type:'string',maxLength:160},given:{type:'string',maxLength:200},when:{type:'string',maxLength:200},then:{type:'string',maxLength:200},evidence_type:{type:'string',enum:['build','unit','integration','browser','visual','hardware','security','independent']},viewport:{type:'string',maxLength:160},ui_state:{type:'string',maxLength:160},reference:{type:'string',maxLength:160},negative:{type:'boolean'},source_revision:{type:'string',maxLength:160},artifact:{type:'string',maxLength:500},test_name:{type:'string',maxLength:160,description:'Exact test name.'},blocked:{type:'boolean'},reason:{type:'string',maxLength:240}}}]}}}}
+    description:'Verification evidence.',
+    inputSchema:{type:'object',additionalProperties:false,required:['workspace','operation'],properties:{workspace:ws,operation:{type:'string',enum:['plan','review','assess','verify_handoff','assess_release','assess_semantic','assess_browser']},changed:paths,worker_name:{type:'string',maxLength:128,},artifact:{type:'string',maxLength:500,},allow_stale:{type:'boolean',description:'Stale reports never pass.'},persist_plan:{type:'boolean'},plan_id:{type:'string',maxLength:120,},criteria:{type:'array',maxItems:40,items:{oneOf:[string,{type:'object',additionalProperties:false,required:['id'],properties:{id:{type:'string',maxLength:160},description:{type:'string',maxLength:160},given:{type:'string',maxLength:200},when:{type:'string',maxLength:200},then:{type:'string',maxLength:200},evidence_type:{type:'string',enum:['build','unit','integration','browser','visual','hardware','security','independent']},viewport:{type:'string',maxLength:160},ui_state:{type:'string',maxLength:160},reference:{type:'string',maxLength:160},negative:{type:'boolean'},source_revision:{type:'string',maxLength:160},artifact:{type:'string',maxLength:500},test_name:{type:'string',maxLength:160,description:'Exact test name.'},blocked:{type:'boolean'},reason:{type:'string',maxLength:240}}}]}}}}
   },
   {
     name:'evidence',
@@ -65,9 +65,9 @@ const BASE_SPECS = [
         parent_hypothesis_id:{type:'string',maxLength:128,},
         predicted_observation:{type:'string',maxLength:300,},
         disconfirming_test:{type:'string',maxLength:300,},
-        expected_criterion_id:{type:'string',maxLength:160,description:'Named test only, not causal proof.'},
+        expected_criterion_id:{type:'string',maxLength:160,description:'Named test; not causal proof.'},
         plan_id:{type:'string',maxLength:120,},
-        experiment_outcome:{type:'string',enum:['supports','refutes','inconclusive'],description:'Agent report; not independent proof.'},
+        experiment_outcome:{type:'string',enum:['supports','refutes','inconclusive'],description:'Agent report, not proof.'},
         observation:{type:'string',maxLength:400,},
         conversation_id:{type:'string',maxLength:128},
         parent_conversation_id:{type:'string',maxLength:128},
