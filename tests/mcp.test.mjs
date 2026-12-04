@@ -134,6 +134,8 @@ test('MCP stdio supports 2025-06-18 and 2025-11-25 core capabilities without cla
    assert.equal(init.result.capabilities.tasks,undefined);
    const listed=await ask({jsonrpc:'2.0',id:'list-'+protocolVersion,method:'tools/list'});
    assert.equal(listed.result.tools.length,4);
+  assert.equal(listed.result.ttlMs,300000);
+  assert.equal(listed.result.cacheScope,'public');
   }finally{await close()}
  }
 });
@@ -238,7 +240,7 @@ test('MCP modern 2026-07-28 discovery and stateless requests coexist with legacy
   assert.equal(discover.result.resultType,'complete');
   assert.ok(discover.result.supportedVersions.includes('2026-07-28'));
   assert.ok(discover.result.supportedVersions.includes('2025-11-25'));
-  assert.deepEqual(discover.result.capabilities,{tools:{},resources:{}});
+  assert.deepEqual(discover.result.capabilities,{tools:{},resources:{},prompts:{}});
   assert.deepEqual(discover.result._meta['io.modelcontextprotocol/serverInfo'],{name:'pilah',version:'1.3.0'});
   assert.equal(discover.result.cacheScope,'public');
   assert.equal(discover.result.ttlMs,3600000);
@@ -247,6 +249,19 @@ test('MCP modern 2026-07-28 discovery and stateless requests coexist with legacy
   assert.equal(listed.result.resultType,'complete');
   assert.deepEqual(listed.result._meta['io.modelcontextprotocol/serverInfo'],{name:'pilah',version:'1.3.0'});
   assert.equal(listed.result.tools.length,4);
+
+  const resourceList=await ask({jsonrpc:'2.0',id:'resources',method:'resources/list',params:{_meta:meta()}});
+  assert.equal(resourceList.result.resultType,'complete');
+  assert.equal(resourceList.result.cacheScope,'public');
+  assert.equal(resourceList.result.ttlMs,300000);
+  const resourceRead=await ask({jsonrpc:'2.0',id:'resource-read',method:'resources/read',params:{uri:'pilah://status',_meta:meta()}});
+  assert.equal(resourceRead.result.resultType,'complete');
+  assert.equal(resourceRead.result.cacheScope,'private');
+  assert.equal(resourceRead.result.ttlMs,0);
+  const promptList=await ask({jsonrpc:'2.0',id:'prompts',method:'prompts/list',params:{_meta:meta()}});
+  assert.equal(promptList.result.resultType,'complete');
+  assert.equal(promptList.result.cacheScope,'public');
+  assert.equal(promptList.result.ttlMs,300000);
 
   const denied=await ask({jsonrpc:'2.0',id:'call',method:'tools/call',params:{
    name:'pilah_context',arguments:{workspace:'/tmp'},_meta:meta()
