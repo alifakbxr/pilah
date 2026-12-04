@@ -6,7 +6,7 @@ const bounded=x=>typeof x==='string'&&x.length>0&&x.length<=160;
 const id=x=>bounded(x)&&/^[a-zA-Z0-9_.:-]+$/.test(x);
 const sha=x=>typeof x==='string'&&/^[a-f0-9]{64}$/i.test(x);
 export function assessBrowserEvidence(report,{expectedRevision,artifactChecks=[]}={}){
- if(!object(report)||report.schema!=='a2a-browser-evidence-v1')throw Error('Unsupported browser evidence schema');
+ if(!object(report)||report.schema!=='pilah-browser-evidence-v1')throw Error('Unsupported browser evidence schema');
  if(!id(report.scenario_id)||!object(report.source)||!object(report.build)||!object(report.environment)||!Array.isArray(report.assertions)||report.assertions.length>100)throw Error('Incomplete browser evidence');
  if(!bounded(expectedRevision))throw Error('Expected trusted source revision required');
  const problems=[];
@@ -36,5 +36,5 @@ export function assessBrowserEvidence(report,{expectedRevision,artifactChecks=[]
   if(!observed||observed.sha256!==art.sha256||observed.intact!==true)problems.push('artifact-not-intact');
  }
  const stale=problems.includes('source-revision-mismatch')||problems.includes('build-source-unbound');
- return {schema:'a2a-browser-assessment-v1',scenario_id:report.scenario_id,revision:expectedRevision,status:stale?'stale':problems.length?'inconclusive':'evidence-present-unattested',independently_verified:false,artifact_count:artifacts.length,assertions:cases,problem_codes:[...new Set(problems)],trust:'unattested-browser-report',limits:['Metadata and assertions originate from the supplied report; reporter identity is not authenticated','Same build digest in two report fields does not prove browser loaded the expected build','Only trusted external browser/backend harness execution can establish scenario correctness']};
+ return {schema:'pilah-browser-assessment-v1',scenario_id:report.scenario_id,revision:expectedRevision,status:stale?'stale':problems.length?'inconclusive':'evidence-present-unattested',independently_verified:false,artifact_count:artifacts.length,assertions:cases,problem_codes:[...new Set(problems)],trust:'unattested-browser-report',limits:['Metadata and assertions originate from the supplied report; reporter identity is not authenticated','Same build digest in two report fields does not prove browser loaded the expected build','Only trusted external browser/backend harness execution can establish scenario correctness']};
 }
