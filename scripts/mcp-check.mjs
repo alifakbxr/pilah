@@ -89,7 +89,7 @@ export function inspectMcpContract({config,initialize,listedTools,schemaProfile=
 
 export function inspectModernMcpContract({config,discover,listedTools,schemaProfile='standard'}={}){
   const result=discover?.result;
-  const report=inspectTools({config,listedTools,schemaProfile,protocol:MODERN_PROTOCOL,
+  const report=inspectTools({config,listedTools:Array.isArray(listedTools)?listedTools:listedTools?.tools,schemaProfile,protocol:MODERN_PROTOCOL,
     serverInfo:result?._meta?.['io.modelcontextprotocol/serverInfo']});
   const errors=report.errors;
   if(!result||discover?.error||result.resultType!=='complete')errors.push('mcp_discovery_failed');
@@ -118,7 +118,7 @@ function runLegacyProbe({root,config,exec,env,protocol}){
     const messages=parseJsonLines(result.stdout);
     if(!messages)return {protocol,status:'failed',errors:['invalid_jsonrpc_output']};
     const initialize=messages.find(x=>x.id===1),listed=messages.find(x=>x.id===2);
-    return {protocol,...inspectMcpContract({config,initialize,listedTools:listed?.result?.tools,schemaProfile:env.PILAH_MCP_SCHEMA_PROFILE,expectedProtocol:protocol})};
+    return {...inspectMcpContract({config,initialize,listedTools:listed?.result?.tools,schemaProfile:env.PILAH_MCP_SCHEMA_PROFILE,expectedProtocol:protocol}),protocol_version:protocol};
   }catch{return {protocol,status:'blocked',errors:['mcp_process_unavailable']}}
   finally{if(isolated)try{fs.rmSync(isolated.home,{recursive:true,force:true})}catch{}}
 }
@@ -142,7 +142,7 @@ function runModernProbe({root,config,exec,env}){
     const messages=parseJsonLines(result.stdout);
     if(!messages)return {protocol:MODERN_PROTOCOL,status:'failed',errors:['invalid_jsonrpc_output']};
     const discover=messages.find(x=>x.id===1),listed=messages.find(x=>x.id===2);
-    return {protocol:MODERN_PROTOCOL,...inspectModernMcpContract({config,discover,listedTools:listed?.result,schemaProfile:env.PILAH_MCP_SCHEMA_PROFILE})};
+    return {...inspectModernMcpContract({config,discover,listedTools:listed?.result,schemaProfile:env.PILAH_MCP_SCHEMA_PROFILE}),protocol_version:MODERN_PROTOCOL};
   }catch{return {protocol:MODERN_PROTOCOL,status:'blocked',errors:['mcp_process_unavailable']}}
   finally{if(isolated)try{fs.rmSync(isolated.home,{recursive:true,force:true})}catch{}}
 }
@@ -164,7 +164,7 @@ export function runMcpCheck({root=ROOT,exec=spawnSync,env=process.env}={}){
   return {
     ...modern,
     status:failures.length?'failed':'passed',
-    protocol_matrix:probes.map(x=>({protocol:x.protocol,era:x.protocol_era||'legacy',status:x.status,errors:x.errors||[]})),
+    protocol_matrix:probes.map(x=>({protocol:x.protocol_version,era:x.protocol_era||'legacy',status:x.status,errors:x.errors||[]})),
     supported_protocols:[MODERN_PROTOCOL,...SUPPORTED_PROTOCOLS],
     protocol_matrix_passed:probes.length-failures.length,
     protocol_matrix_total:probes.length,
