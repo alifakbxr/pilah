@@ -23,7 +23,7 @@ export function inspectMcpContract({config,initialize,listedTools}={}){
   const errors=[];
   const server=config?.mcpServers?.pilah;
   if(!server||server.command!=='node'||!Array.isArray(server.args)||
-     !server.args.some(x=>typeof x==='string'&&x.endsWith('/src/mcp.mjs')||x==='src/mcp.mjs')){
+     !server.args.some(x=>x==='${PLUGIN_ROOT}/src/mcp.mjs'||x==='src/mcp.mjs')){
     errors.push('plugin_mcp_config_invalid');
   }
   const advertised=Array.isArray(listedTools)?listedTools:[];
