@@ -101,15 +101,31 @@ const MINIMAL_SCHEMA_OMIT = new Set([
   'minLength','maxLength','minItems','maxItems','pattern','default'
 ]);
 
-// Optional host-compatibility projection. This changes only advertised JSON
-// Schema hints; validateArgs() continues enforcing the complete source schema.
+// Optional host-compatibility projection. Recurse only through JSON Schema
+// subschema positions so ordinary property names like "default" or "minimum"
+// are never mistaken for schema keywords.
+const SCHEMA_MAP_KEYS = new Set(['properties','patternProperties','$defs','definitions','dependentSchemas']);
+const SCHEMA_ARRAY_KEYS = new Set(['oneOf','anyOf','allOf','prefixItems']);
+const SCHEMA_SINGLE_KEYS = new Set([
+  'items','additionalProperties','not','if','then','else','contains',
+  'propertyNames','unevaluatedProperties','unevaluatedItems'
+]);
+
 export function sanitizeSchemaForHost(schema) {
   if (Array.isArray(schema)) return schema.map(sanitizeSchemaForHost);
   if (!schema || typeof schema !== 'object') return schema;
   const out = {};
   for (const [key, value] of Object.entries(schema)) {
     if (MINIMAL_SCHEMA_OMIT.has(key)) continue;
-    out[key] = sanitizeSchemaForHost(value);
+    if (SCHEMA_MAP_KEYS.has(key) && value && typeof value === 'object' && !Array.isArray(value)) {
+      out[key] = Object.fromEntries(Object.entries(value).map(([name, child]) => [name, sanitizeSchemaForHost(child)]));
+    } else if (SCHEMA_ARRAY_KEYS.has(key) && Array.isArray(value)) {
+      out[key] = value.map(sanitizeSchemaForHost);
+    } else if (SCHEMA_SINGLE_KEYS.has(key)) {
+      out[key] = sanitizeSchemaForHost(value);
+    } else {
+      out[key] = value;
+    }
   }
   return out;
 }
