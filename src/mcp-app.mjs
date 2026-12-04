@@ -126,8 +126,8 @@ const tag=(label,kind='')=>'<span class="tag '+kind+'">'+esc(label)+'</span>';
 const stat=(label,value,note='')=>'<div class="stat"><label>'+esc(label)+'</label><strong>'+esc(value)+'</strong><small>'+esc(note)+'</small></div>';
 const activity=Array.isArray(DATA.activity)?DATA.activity:[];
 const graph=DATA.graph||{nodes:[],edges:[],counts:{}};
-const nodes=Array.isArray(graph.nodes)?graph.nodes:[];
-const edges=Array.isArray(graph.edges)?graph.edges:[];
+let nodes=Array.isArray(graph.nodes)?graph.nodes:[];
+let edges=Array.isArray(graph.edges)?graph.edges:[];
 const setView=id=>{
  document.querySelectorAll('.view').forEach(x=>x.classList.toggle('active',x.id==='view-'+id));
  document.querySelectorAll('.nav button[data-view]').forEach(x=>{if(x.dataset.view===id)x.setAttribute('aria-current','page');else x.removeAttribute('aria-current')});
@@ -198,6 +198,7 @@ function renderCapabilities(){
   return '<article class="cap"><div class="cap-top"><strong>'+esc(name)+'</strong>'+tag('Available')+'</div><p>'+esc(desc)+'</p><small>Usage: '+esc(evidence)+'</small></article>';
  }).join('');
 }
+let activeGraph='source';
 function renderGraph(){
  activeGraph=$('graph-source').value;
  const selectedGraph=activeGraph==='work'?(DATA.workGraph||{nodes:[],edges:[]}):(DATA.graph||{nodes:[],edges:[]});
@@ -271,7 +272,7 @@ function renderPrivacy(){
  $('limits').innerHTML+='<li>The dashboard cannot independently verify whether the host has disabled or unloaded the plugin. No unsupported composer injection is used.</li>';
 }
 renderOverview();renderCapabilities();renderGraph();renderActivity();renderVerification();renderTasks();renderPrivacy();
-$('graph-kind').addEventListener('change',renderGraph);$('graph-search').addEventListener('input',renderGraph);
+$('graph-kind').addEventListener('change',renderGraph);$('graph-search').addEventListener('input',renderGraph);$('graph-source').addEventListener('change',()=>{ $('graph-kind').value='all'; $('node-detail').innerHTML='<h3>Node details</h3><p class="muted">Select a node to inspect its source metadata and connected relations.</p>'; renderGraph(); });
 </script>
 </body>
 </html>`;
