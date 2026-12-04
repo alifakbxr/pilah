@@ -15,7 +15,7 @@ export const SUPPORTED_PROTOCOLS=['2024-10-07','2024-11-05','2025-03-26','2025-0
 
 function parseJsonLines(raw){
   const rows=[];
-  for(const line of String(raw||'').split(/\\r?\\n/)){
+  for(const line of String(raw||'').split(/\r?\n/)){
     if(!line.trim())continue;
     try{rows.push(JSON.parse(line))}catch{return null}
   }
@@ -112,7 +112,7 @@ function runLegacyProbe({root,config,exec,env,protocol}){
       JSON.stringify({jsonrpc:'2.0',id:1,method:'initialize',params:{protocolVersion:protocol,capabilities:{},clientInfo:{name:'pilah-local-contract-check',version:'1'}}}),
       JSON.stringify({jsonrpc:'2.0',method:'notifications/initialized'}),
       JSON.stringify({jsonrpc:'2.0',id:2,method:'tools/list',params:{}})
-    ].join('\\n')+'\\n';
+    ].join('\n')+'\n';
     const result=exec(process.execPath,[mcpPath],{cwd:root,input,encoding:'utf8',env:isolated.env,windowsHide:true,timeout:15000,maxBuffer:256*1024});
     if(result.error||result.status!==0)return {protocol,status:'failed',errors:[result.error?.code==='ETIMEDOUT'?'mcp_process_timeout':'mcp_process_failed']};
     const messages=parseJsonLines(result.stdout);
@@ -136,7 +136,7 @@ function runModernProbe({root,config,exec,env}){
     const input=[
       JSON.stringify({jsonrpc:'2.0',id:1,method:'server/discover',params:{_meta:meta}}),
       JSON.stringify({jsonrpc:'2.0',id:2,method:'tools/list',params:{_meta:meta}})
-    ].join('\\n')+'\\n';
+    ].join('\n')+'\n';
     const result=exec(process.execPath,[mcpPath],{cwd:root,input,encoding:'utf8',env:isolated.env,windowsHide:true,timeout:15000,maxBuffer:256*1024});
     if(result.error||result.status!==0)return {protocol:MODERN_PROTOCOL,status:'failed',errors:[result.error?.code==='ETIMEDOUT'?'mcp_process_timeout':'mcp_process_failed']};
     const messages=parseJsonLines(result.stdout);
@@ -175,7 +175,7 @@ export function runMcpCheck({root=ROOT,exec=spawnSync,env=process.env}={}){
 
 if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.url)){
   const report=runMcpCheck();
-  process.stdout.write(JSON.stringify(report,null,2)+'\\n');
+  process.stdout.write(JSON.stringify(report,null,2)+'\n');
   if(report.status==='failed')process.exitCode=1;
   if(report.status==='blocked')process.exitCode=2;
 }
