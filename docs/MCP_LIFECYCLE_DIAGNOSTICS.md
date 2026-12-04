@@ -1,6 +1,6 @@
 # MCP lifecycle diagnostics
 
-PILAH now includes a local, read-only probe for the plugin's MCP stdio contract.
+PILAH now includes a local, isolated probe for the plugin's MCP stdio contract.
 
 ## Run
 
@@ -13,7 +13,9 @@ node scripts/mcp-check.mjs
 ```
 
 The probe starts the repository's own `src/mcp.mjs` process, sends an MCP
-`initialize` request and `tools/list`, then checks:
+`initialize` request and `tools/list`, then checks. It creates a private
+throwaway data directory for SQLite startup and removes it after the child
+process exits; it does not read or modify the user's existing PILAH database.
 
 - `mcp_config.json` points to the expected plugin-local MCP entrypoint;
 - the server negotiates the pinned compatibility protocol;
