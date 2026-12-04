@@ -97,6 +97,7 @@ export function inspectModernMcpContract({config,discover,listedTools,schemaProf
   if(!result?.capabilities?.tools||!result?.capabilities?.resources)errors.push('modern_capabilities_incomplete');
   if(!result?._meta?.['io.modelcontextprotocol/serverInfo'])errors.push('modern_server_identity_missing');
   if(!Number.isSafeInteger(result?.ttlMs)||result.ttlMs<0||!['public','private'].includes(result?.cacheScope))errors.push('modern_discovery_cache_hints_invalid');
+  if(!Number.isSafeInteger(listedTools?.ttlMs)||listedTools.ttlMs<0||!['public','private'].includes(listedTools?.cacheScope))errors.push('modern_list_cache_hints_invalid');
   if(discover?.result?.resultType!=='complete'||listedTools?.resultType!=='complete')errors.push('modern_result_type_missing');
   report.errors=[...new Set(errors)];
   report.status=report.errors.length?'failed':'passed';
