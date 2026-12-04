@@ -11,10 +11,10 @@ test('workspace privacy purge is explicit, scoped, and does not delete other pro
  const base=fs.mkdtempSync(path.join(os.tmpdir(),'pilah-privacy-'));
  const home=path.join(base,'home'),one=path.join(base,'one'),two=path.join(base,'two');
  for(const dir of [home,one,two])fs.mkdirSync(dir);
- const previous={HOME:process.env.HOME,USERPROFILE:process.env.USERPROFILE,A2A_DATA_DIR:process.env.A2A_DATA_DIR,VERIFYKIT_DATA_DIR:process.env.VERIFYKIT_DATA_DIR};
+ const previous={HOME:process.env.HOME,USERPROFILE:process.env.USERPROFILE,PILAH_DATA_DIR:process.env.PILAH_DATA_DIR,PLUGIN_DATA:process.env.PLUGIN_DATA};
  let store;
  try{
-  process.env.HOME=home;process.env.USERPROFILE=home;process.env.A2A_DATA_DIR=path.join(base,'data');delete process.env.VERIFYKIT_DATA_DIR;
+  process.env.HOME=home;process.env.USERPROFILE=home;process.env.PILAH_DATA_DIR=path.join(base,'data');delete process.env.PLUGIN_DATA;
   invalidateWorkspaceCache();
   authorizeWorkspace(one);authorizeWorkspace(two);
   store=new Store();
