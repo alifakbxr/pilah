@@ -82,11 +82,11 @@ export class Engine {
   context({workspace,action='inspect',query='',queries=[],limit=12,history_scope='current',history_limit=10,file=null,files=[],task={},task_description='',budget_tokens=2500,path:targetPath=null}={}){
     const compact=getCompactMode();
     if(action==='orchestration'){requireAuthorizedWorkspace(workspace);return adviseOrchestration(task)}
-    if(action==='workflow'){requireAuthorizedWorkspace(workspace);return planTaskWorkflow({task:task_description,...task})}
     if(action==='plan'){
       const s=this.sync(workspace,{verifyIntegrity:true});
       const planned=planContext(this.store,s.wsId,{task:task_description||query,seedFiles:files,budgetTokens:budget_tokens,compact});
-      return {workspace_id:s.wsId,revision:s.revision,git_head:s.git,read_only:true,...planned};
+      const workflow=planTaskWorkflow({task:task_description||query,...task,scope_known:files.length>0});
+      return {workspace_id:s.wsId,revision:s.revision,git_head:s.git,read_only:true,...planned,workflow};
     }
     if(action==='tokens'&&history_scope==='all'){
       // This must be an explicit tokens action. Do not walk private transcripts
