@@ -3,6 +3,7 @@
 // registries, permissions, plugin settings, or live IDE sessions.
 import fs from 'node:fs';
 import path from 'node:path';
+import os from 'node:os';
 import {fileURLToPath} from 'node:url';
 import {spawnSync} from 'node:child_process';
 
@@ -80,12 +81,18 @@ export function runMcpCheck({root=ROOT,exec=spawnSync,env=process.env}={}){
     JSON.stringify({jsonrpc:'2.0',id:1,method:'initialize',params:{protocolVersion:PROTOCOL,capabilities:{},clientInfo:{name:'pilah-local-contract-check',version:'1'}}}),
     JSON.stringify({jsonrpc:'2.0',id:2,method:'tools/list',params:{}})
   ].join('\n')+'\n';
-  let result;
+  let result,isolatedHome;
   try{
-    result=exec(process.execPath,[mcpPath],{cwd:root,input,encoding:'utf8',env,windowsHide:true,timeout:15000,maxBuffer:256*1024});
+    // Engine startup opens SQLite. Isolate its data and HOME so this diagnostic
+    // cannot create or mutate the user's existing PILAH/legacy plugin state.
+    isolatedHome=fs.mkdtempSync(path.join(os.tmpdir(),'pilah-mcp-check-'));
+    const isolatedEnv={...env,A2A_DATA_DIR:isolatedHome,HOME:isolatedHome,USERPROFILE:isolatedHome};
+    result=exec(process.execPath,[mcpPath],{cwd:root,input,encoding:'utf8',env:isolatedEnv,windowsHide:true,timeout:15000,maxBuffer:256*1024});
   }catch{
     return {schema:'pilah-local-mcp-contract-v1',status:'blocked',scope:'local_stdio_contract_only',
       errors:['mcp_process_unavailable'],host_registry:'not_tested',live_agent_selection:'not_tested'};
+  }finally{
+    if(isolatedHome)try{fs.rmSync(isolatedHome,{recursive:true,force:true})}catch{}
   }
   if(result.error||result.status!==0){
     return {schema:'pilah-local-mcp-contract-v1',status:'failed',scope:'local_stdio_contract_only',
