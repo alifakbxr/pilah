@@ -31,10 +31,10 @@ function candidates(root){
 function normalize(line){
  return line.toLowerCase().replace(/\[([^\]]+)\]\([^)]*\)/g,'$1').replaceAll(String.fromCharCode(96),'').replace(/[^a-z0-9]+/g,' ').trim().replace(/\s+/g,' ');
 }
-function parseDirectives(text,rel){
+function parseDirectives(text,rel,remaining=MAX_DIRECTIVES){
  const out=[];let fenced=false;
  const lines=text.split(/\r?\n/);
- for(let i=0;i<lines.length&&out.length<MAX_DIRECTIVES;i++){
+ for(let i=0;i<lines.length&&out.length<remaining;i++){
   let line=lines[i].trim();
   if(/^\`\`\`|^~~~/.test(line)){fenced=!fenced;continue}
   if(fenced||!line||/^#{1,6}\s/.test(line)||/^<!--/.test(line))continue;
@@ -43,7 +43,8 @@ function parseDirectives(text,rel){
   if(!/^(?:always|never|must|should|prefer|avoid|do not|don't|use|run|keep|ensure|only|no)\b/i.test(line))continue;
   const key=normalize(line);
   if(key.length<20)continue;
-  out.push({path:rel,line:i+1,key,text:SECRET.test(line)?'[redacted possible secret-bearing instruction]':line.slice(0,180)});
+  const redacted=SECRET.test(line);
+  out.push({path:rel,line:i+1,key,redacted,text:redacted?'[redacted possible secret-bearing instruction]':line.slice(0,180)});
  }
  return out;
 }
@@ -70,7 +71,7 @@ export function inspectInstructionDrift(root){
    totalBytes+=bytes.length;
    const digest=sha256(bytes);
    files.push({path:rel,bytes:bytes.length,sha256:digest,git_state:head?(changed.has(rel)?'changed_since_head':'clean_at_head'):'unknown'});
-   directives.push(...parseDirectives(content,rel));
+   if(directives.length<MAX_DIRECTIVES)directives.push(...parseDirectives(content,rel,MAX_DIRECTIVES-directives.length));
   }catch{}
  }
  const duplicateGroups=new Map();
@@ -82,6 +83,7 @@ export function inspectInstructionDrift(root){
   .map(group=>({directive:group[0].text,occurrences:group.map(({path,line})=>({path,line}))}));
  const conflictGroups=new Map();
  for(const item of directives){
+  if(item.redacted)continue;
   const parsed=conflictKey(item.key);
   if(!parsed||!parsed.subject)continue;
   if(!conflictGroups.has(parsed.subject))conflictGroups.set(parsed.subject,{positive:[],negative:[]});
