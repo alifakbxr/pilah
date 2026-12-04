@@ -13,8 +13,8 @@ const BASE_SPECS = [
       required:['workspace'],
       properties:{
         workspace:ws,
-        action:{type:'string',enum:['inspect','query','batch_query','instructions','plan','workflow','freshness','tokens','skeleton','orchestration'],default:'inspect'},
-        task:{type:'object',additionalProperties:false,properties:{tier:{type:'string',enum:['free','pro','ultra','paid-other','unknown']},available_commands:{type:'array',items:{type:'string',enum:['/swarm','/teamwork','/boost','@subagent']},maxItems:4},workstreams:{type:'array',items:{type:'string',maxLength:120},maxItems:30},dependencies:{type:'string',enum:['low','high','unknown']},milestones:{type:'integer',minimum:0,maximum:100},long_horizon:{type:'boolean'},hard_reasoning:{type:'boolean'},file_ownership:{type:'string',enum:['independent','shared','unknown']},complexity:{type:'string',enum:['low','medium','high']},risk:{type:'string',enum:['low','medium','high','critical']},scope_known:{type:'boolean'},requirements_clear:{type:'boolean'},has_tests:{type:'boolean'},independent_workstreams:{type:'integer',minimum:0,maximum:20}}},
+        action:{type:'string',enum:['inspect','query','batch_query','instructions','plan','freshness','tokens','skeleton','orchestration'],default:'inspect'},
+        task:{type:'object',additionalProperties:false,properties:{tier:{type:'string',enum:['free','pro','ultra','paid-other','unknown']},available_commands:{type:'array',items:{type:'string',enum:['/swarm','/teamwork','/boost','@subagent']},maxItems:4},workstreams:{type:'array',items:{type:'string',maxLength:120},maxItems:30},dependencies:{type:'string',enum:['low','high','unknown']},milestones:{type:'integer',minimum:0,maximum:100},long_horizon:{type:'boolean'},hard_reasoning:{type:'boolean'},file_ownership:{type:'string',enum:['independent','shared','unknown']},complexity:{type:'string',enum:['low','medium','high']},risk:{type:'string',enum:['low','medium','high','critical']},requirements_clear:{type:'boolean'}}},
         query:{type:'string',maxLength:160},
         task_description:{type:'string',maxLength:4000},
         budget_tokens:{type:'integer',minimum:250,maximum:8000},
