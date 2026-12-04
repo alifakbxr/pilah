@@ -13,12 +13,12 @@ import {classifyNativeToolFailure} from '../src/native-tool-recovery.mjs';
 import {observeTaskToolEvent} from '../src/task-activity.mjs';
 
 function fixture(){
- const base=fs.mkdtempSync(path.join(os.tmpdir(),'a2a-ba-'));
- const env=Object.fromEntries(['HOME','USERPROFILE','A2A_DATA_DIR','PLUGIN_DATA','VERIFYKIT_DATA_DIR'].map(k=>[k,process.env[k]]));
+ const base=fs.mkdtempSync(path.join(os.tmpdir(),'pilah-ba-'));
+ const env=Object.fromEntries(['HOME','USERPROFILE','PILAH_DATA_DIR','PLUGIN_DATA','PLUGIN_DATA'].map(k=>[k,process.env[k]]));
  const home=path.join(base,'home'),work=path.join(base,'app');
  fs.mkdirSync(home);fs.mkdirSync(path.join(work,'src'),{recursive:true});
- process.env.HOME=home;process.env.USERPROFILE=home;process.env.A2A_DATA_DIR=path.join(base,'a2a-store');
- delete process.env.PLUGIN_DATA;delete process.env.VERIFYKIT_DATA_DIR;
+ process.env.HOME=home;process.env.USERPROFILE=home;process.env.PILAH_DATA_DIR=path.join(base,'pilah-store');
+ delete process.env.PLUGIN_DATA;delete process.env.PLUGIN_DATA;
  fs.writeFileSync(path.join(work,'package.json'),'{"name":"behavioral-regression"}');
  fs.writeFileSync(path.join(work,'src','checkin.js'),'export const allowSecondPrint = false;');
  authorizeWorkspace(work);
@@ -63,7 +63,7 @@ test('false completion negative controls: build and backend testcase cannot prov
   const revision=f.engine.context({workspace:f.work}).revision;
   fs.mkdirSync(path.join(f.work,'reports'));
   fs.writeFileSync(path.join(f.work,'reports','local.json'),JSON.stringify({
-   format:'a2a-test-report-v1',completed:true,
+   format:'pilah-test-report-v1',completed:true,
    cases:[{name:'production build',state:'passed'},{name:'second QR checkin',state:'passed'}]
   }));
   const data=f.engine.verify({workspace:f.work,operation:'assess',criteria:[
@@ -99,7 +99,7 @@ test('failing sibling testcase stops passing subset from masking suite failure',
  try{
   fs.mkdirSync(path.join(f.work,'reports'));
   fs.writeFileSync(path.join(f.work,'reports','suite.json'),JSON.stringify({
-   format:'a2a-test-report-v1',completed:true,
+   format:'pilah-test-report-v1',completed:true,
    cases:[{name:'second QR checkin',state:'passed'},{name:'refund doubles stock',state:'failed'}]
   }));
   const data=f.engine.verify({workspace:f.work,operation:'assess',criteria:[
@@ -241,9 +241,9 @@ test('teamwork only suggested for explicitly independent file ownership with use
 test('four-tool contract accepts typed scenarios and remains bounded',()=>{
  const tools=TOOLS.map(x=>x.name);
  assert.deepEqual(tools,['pilah_context','pilah_impact','pilah_verify','pilah_evidence']);
- assert.doesNotThrow(()=>validateArgs('a2a_verify',{workspace:'/tmp/not-authorized',operation:'plan',criteria:[visual]}));
- assert.doesNotThrow(()=>validateArgs('a2a_evidence',{workspace:'/tmp/not-authorized',operation:'tool_recovery',tool_family:'browser',error_hint:'context destroyed',retry_count:2}));
- assert.throws(()=>validateArgs('a2a_evidence',{workspace:'/tmp',operation:'tool_recovery',error_hint:'x'.repeat(500)}),/too long/i);
+ assert.doesNotThrow(()=>validateArgs('pilah_verify',{workspace:'/tmp/not-authorized',operation:'plan',criteria:[visual]}));
+ assert.doesNotThrow(()=>validateArgs('pilah_evidence',{workspace:'/tmp/not-authorized',operation:'tool_recovery',tool_family:'browser',error_hint:'context destroyed',retry_count:2}));
+ assert.throws(()=>validateArgs('pilah_evidence',{workspace:'/tmp',operation:'tool_recovery',error_hint:'x'.repeat(500)}),/too long/i);
 });
 
 
