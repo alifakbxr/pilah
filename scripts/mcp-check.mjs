@@ -19,7 +19,7 @@ function parseJsonLines(raw){
   return rows;
 }
 
-export function inspectMcpContract({config,initialize,listedTools}={}){
+export function inspectMcpContract({config,initialize,listedTools,schemaProfile='standard'}={}){
   const errors=[];
   const server=config?.mcpServers?.pilah;
   if(!server||server.command!=='node'||!Array.isArray(server.args)||
@@ -45,6 +45,7 @@ export function inspectMcpContract({config,initialize,listedTools}={}){
     schema:'pilah-local-mcp-contract-v1',
     status:errors.length?'failed':'passed',
     scope:'local_stdio_contract_only',
+    schema_profile:schemaProfile==='minimal'?'minimal':'standard',
     server_configured:!!server,
     protocol:{requested:PROTOCOL,negotiated:initialize?.result?.protocolVersion||null},
     server_info:initialize?.result?.serverInfo||null,
@@ -64,7 +65,7 @@ export function inspectMcpContract({config,initialize,listedTools}={}){
   };
 }
 
-export function runMcpCheck({root=ROOT,exec=spawnSync}={}){
+export function runMcpCheck({root=ROOT,exec=spawnSync,env=process.env}={}){
   let config;
   try{
     const file=path.join(root,'mcp_config.json'),stat=fs.lstatSync(file);
@@ -81,7 +82,7 @@ export function runMcpCheck({root=ROOT,exec=spawnSync}={}){
   ].join('\n')+'\n';
   let result;
   try{
-    result=exec(process.execPath,[mcpPath],{cwd:root,input,encoding:'utf8',windowsHide:true,timeout:15000,maxBuffer:256*1024});
+    result=exec(process.execPath,[mcpPath],{cwd:root,input,encoding:'utf8',env,windowsHide:true,timeout:15000,maxBuffer:256*1024});
   }catch{
     return {schema:'pilah-local-mcp-contract-v1',status:'blocked',scope:'local_stdio_contract_only',
       errors:['mcp_process_unavailable'],host_registry:'not_tested',live_agent_selection:'not_tested'};
@@ -96,7 +97,7 @@ export function runMcpCheck({root=ROOT,exec=spawnSync}={}){
     errors:['invalid_jsonrpc_output'],host_registry:'not_tested',live_agent_selection:'not_tested'};
   const initialize=messages.find(x=>x.id===1);
   const listed=messages.find(x=>x.id===2);
-  return inspectMcpContract({config,initialize,listedTools:listed?.result?.tools});
+  return inspectMcpContract({config,initialize,listedTools:listed?.result?.tools,schemaProfile:env.PILAH_MCP_SCHEMA_PROFILE});
 }
 
 if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.url)){
