@@ -28,7 +28,7 @@ function fixture(){
 }
 // Mirrors the documented Antigravity PostToolUse payload: no hookEventName.
 function event(skillFile,overrides={}){
- return{conversationId:'conv-skill-read-1',workspacePaths:[overrides.workspace],toolCall:{name:'view_file',args:{AbsolutePath:skillFile,IsSkillFile:true,...overrides.args}},error:overrides.error||''};
+ return{conversationId:'conv-skill-read-1',workspacePaths:[overrides.workspace],toolCall:{name:overrides.toolName||'view_file',args:{AbsolutePath:skillFile,IsSkillFile:true,...overrides.args}},error:overrides.error||''};
 }
 
 test('records documented PostToolUse payloads without a synthetic hookEventName',()=>{
@@ -47,7 +47,7 @@ test('records documented PostToolUse payloads without a synthetic hookEventName'
  }finally{f.restore()}
 });
 
-test('rejects an explicitly mismatched event name',()=>{
+test('records modern read_file Skill reads',()=>{\n const f=fixture();\n try{\n  const payload=event(f.skillFile,{workspace:f.workspace,toolName:'read_file'});\n  assert.equal(recordObservedSkillUse(payload,f.baseDir),true);\n  const store=new Store(f.baseDir);\n  try{assert.deepEqual(store.getSkillUsage(store.register(f.workspace)),{'laravel-api':1})}finally{store.close()}\n }finally{f.restore()}\n});\n\ntest('rejects an explicitly mismatched event name',()=>{
  const f=fixture();
  try{
   const payload={...event(f.skillFile,{workspace:f.workspace}),hookEventName:'PreToolUse'};
