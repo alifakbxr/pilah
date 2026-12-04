@@ -18,7 +18,7 @@ import {saveRecoveryCheckpoint,recoveryStatus} from './model-recovery.mjs';
 import {startTask,checkpointTask,getTask,linkTaskAgent} from './task-continuity.mjs';
 import {captureTaskContext,restoreTaskContext} from './task-context.mjs';
 import {analyzeTaskActivity} from './task-activity.mjs';
-import {inspectInstructionDrift} from './instruction-drift.mjs';
+import {inspectInstructionDrift,collectInstructionLearnings} from './instruction-drift.mjs';
 import {planContext} from './context-planner.mjs';
 import {planTaskWorkflow} from './task-workflow.mjs';
 import {collectReviewDiff} from './review-context.mjs';
@@ -210,7 +210,8 @@ export class Engine {
     }
     if(action==='instructions'){
       const report=inspectInstructionDrift(s.root);
-      return {...base,...report,...(compact?{compact:true}:{})};
+      const learnings=collectInstructionLearnings(this.store,s.wsId,s.revision);
+      return {...base,...report,learning_candidates:learnings,...(compact?{compact:true}:{})};
     }
     if(action==='freshness'){
       return {...base,evidence:freshness(this.store,s.wsId,s.root,s.revision),...(compact?{compact:true}:{})};
