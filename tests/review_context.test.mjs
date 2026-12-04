@@ -41,6 +41,20 @@ test('review diff parser handles empty and truncated input explicitly',()=>{
  assert.equal(result.truncated,true);
 });
 
+test('review diff parser retains deleted tracked files in the review scope',()=>{
+ const diff=`diff --git a/src/legacy.js b/src/legacy.js
+deleted file mode 100644
+--- a/src/legacy.js
++++ /dev/null
+@@ -1,1 +0,0 @@
+-export const legacy = true;
+`;
+ const result=parseReviewDiff(diff);
+ assert.deepEqual(result.changed_files,['src/legacy.js']);
+ assert.equal(result.summary.deletions,1);
+ assert.equal(result.files[0].hunks[0].changes[0].kind,'removed');
+});
+
 test('review collector uses read-only git diff flags and returns parsed context',()=>{
  let observed=null;
  const result=collectReviewDiff('/workspace',{exec:(command,args,options)=>{
