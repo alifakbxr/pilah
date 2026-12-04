@@ -118,17 +118,18 @@ export function detectSideQuestionInfo(payload, transcriptPath) {
 
 function recordActiveSession(payload, baseDir) {
   const convId = sanitizeConversationId(payload?.conversationId);
-  const transcriptPath = vettedTranscript(payload?.transcriptPath,convId)?.logFile||null;
-  const workspacePaths = Array.isArray(payload?.workspacePaths)
-    ? payload.workspacePaths.filter(w => typeof w === 'string' && w.length<=1024 && path.isAbsolute(w)).slice(0,32)
-    : [];
-  const cwd = typeof payload?.cwd === 'string' && payload.cwd.length<=1024 && path.isAbsolute(payload.cwd) ? payload.cwd : null;
   if (!convId) return;
-
   const sessionFile = path.join(baseDir, 'active-session.json');
   const existing=safeLocalJson(sessionFile)||{};
-
   const prev = existing.latest || {};
+  const continuing=prev.conversationId===convId;
+  const transcriptPath = vettedTranscript(payload?.transcriptPath,convId)?.logFile||(continuing?prev.transcriptPath:null);
+  const providedWorkspaces=Array.isArray(payload?.workspacePaths)
+    ? payload.workspacePaths.filter(w => typeof w === 'string' && w.length<=1024 && path.isAbsolute(w)).slice(0,32)
+    : [];
+  const workspacePaths=providedWorkspaces.length?providedWorkspaces:(continuing&&Array.isArray(prev.workspacePaths)?prev.workspacePaths:[]);
+  const providedCwd=typeof payload?.cwd === 'string' && payload.cwd.length<=1024 && path.isAbsolute(payload.cwd) ? payload.cwd : null;
+  const cwd=providedCwd||(continuing&&typeof prev.cwd==='string'?prev.cwd:null);
   const prevWs = Array.isArray(prev.workspacePaths) ? prev.workspacePaths.join('|') : '';
   const nextWs = workspacePaths.join('|');
   if (prev.conversationId === convId && prev.transcriptPath === transcriptPath && prevWs === nextWs && prev.cwd === cwd) {
