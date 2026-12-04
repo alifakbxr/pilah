@@ -157,7 +157,7 @@ export function collectInstructionLearnings(store,workspaceId,revision){
  if(!row.source_revision||row.source_revision!==revision)return {status:'stale',candidates:[],reason:'The saved learning belongs to a different or unpinned source revision.'};
  let decisions=[];
  try{decisions=JSON.parse(row.decisions_json||'[]')}catch{return {status:'invalid',candidates:[],reason:'The saved task decisions could not be parsed.'}}
- const candidates=decisions.filter(value=>typeof value==='string'&&value.length<=240&&/(?:\\b(?:always|never|must|should|prefer|avoid|do not|use|keep|ensure)\\b|\\b(?:jangan|harus|selalu|hindari|gunakan|pastikan)\\b)/i.test(value)).slice(0,8);
+ const candidates=decisions.filter(value=>typeof value==='string'&&value.length<=240&&/(?:\b(?:always|never|must|should|prefer|avoid|do not|use|keep|ensure)\b|\b(?:jangan|harus|selalu|hindari|gunakan|pastikan)\b)/i.test(value)).slice(0,8);
  return {
   status:candidates.length?'available':'none',
   source_revision:row.source_revision,
