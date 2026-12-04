@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Standalone entrypoint for the same conservative engine offered via a2a_verify.
+// Standalone entrypoint for the same conservative engine offered via pilah_verify.
 import fs from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
