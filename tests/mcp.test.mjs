@@ -92,6 +92,10 @@ test('MCP handshake, default 4-tool listing, legacy alias routing, resources, an
 
     const resUnknown=await ask({jsonrpc:'2.0',id:7,method:'resources/read',params:{uri:'pilah://missing'}});
     assert.equal(resUnknown.error.code,-32002);
+    for(const uri of ['a2a://status','a2a://side-questions','a2a://workspace/summary']){
+      const retired=await ask({jsonrpc:'2.0',id:'retired-'+uri,method:'resources/read',params:{uri}});
+      assert.equal(retired.error.code,-32002,uri);
+    }
 
     const unknown=await ask({jsonrpc:'2.0',id:8,method:'method/unknown',params:{}});
     assert.equal(unknown.error.code,-32601);
