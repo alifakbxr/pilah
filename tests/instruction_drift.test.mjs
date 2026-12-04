@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import {inspectInstructionDrift} from '../src/instruction-drift.mjs';
+import {inspectInstructionDrift,collectInstructionLearnings} from '../src/instruction-drift.mjs';
 
 function fixture(){
  const root=fs.mkdtempSync(path.join(os.tmpdir(),'pilah-instruction-drift-'));
@@ -66,6 +66,18 @@ test('instruction audit scores quality and proposes changes without modifying fi
   assert.ok(report.proposed_updates.every(x=>x.requires_user_approval===true));
   assert.equal(fs.readFileSync(path.join(f.root,'AGENTS.md'),'utf8'),before);
  }finally{f.close()}
+});
+
+test('instruction audit surfaces only completed, revision-matched task decisions as approval-gated learning candidates',()=>{
+ const row={id:'task-123456789012',status:'completed',phase:'handoff',sequence:3,source_revision:'rev-current',decisions_json:JSON.stringify(['Always add a regression test for tenant access.','Use the existing service layer for payment changes.','The investigation took two hours.'])};
+ const store={get:()=>row};
+ const result=collectInstructionLearnings(store,'workspace-1','rev-current');
+ assert.equal(result.status,'available');
+ assert.equal(result.candidates.length,2);
+ assert.ok(result.candidates.every(x=>x.requires_user_approval===true&&x.apply_automatically===false));
+ assert.equal(collectInstructionLearnings(store,'workspace-1','rev-old').status,'stale');
+ assert.equal(collectInstructionLearnings({get:()=>null},'workspace-1','rev-current').status,'none');
+ assert.equal(collectInstructionLearnings({get:()=>({...row,status:'in_progress'})},'workspace-1','rev-current').status,'not_ready');
 });
 
 test('instruction audit skips oversized, binary and symlinked instruction files',()=>{
