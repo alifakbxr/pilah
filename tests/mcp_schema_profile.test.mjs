@@ -19,8 +19,11 @@ test('minimal MCP schema profile strips only optional compatibility constraints'
   for(const key of ['type','properties','required','enum','items','oneOf','additionalProperties']){
    if(fullKeys.has(key))assert.ok(keys.has(key),'preserve '+key);
   }
-  for(const key of ['minimum','maximum','exclusiveMinimum','exclusiveMaximum','multipleOf','minLength','maxLength','minItems','maxItems','pattern','default']){
+  for(const key of ['minimum','maximum','maxLength','maxItems','default']){
    assert.equal(keys.has(key),false,'omit '+key);
+  }
+  for(const key of ['exclusiveMinimum','exclusiveMaximum','multipleOf','minLength','minItems','pattern']){
+   if(fullKeys.has(key))assert.ok(keys.has(key),'retain unenforced '+key);
   }
   assert.equal(minimal[i].name,standard[i].name);
   assert.equal(minimal[i].description,standard[i].description);
