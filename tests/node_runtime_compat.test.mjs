@@ -51,7 +51,7 @@ test('SQLite synchronous store creates persistent WAL data and commits/rolls bac
 test('Legacy A2A database migrates into the canonical PILAH database with VACUUM INTO',()=>withTemp(root=>{
   const data=path.join(root,'private-migration');
   fs.mkdirSync(data,{recursive:true,mode:0o700});
-  const legacyFile=path.join(data,'pilah.sqlite');
+  const legacyFile=path.join(data,'a2a.sqlite');
   const oldDb=new Database(legacyFile);
   try{
     oldDb.exec("CREATE TABLE migration_probe (id TEXT PRIMARY KEY, value TEXT NOT NULL)");
@@ -61,7 +61,7 @@ test('Legacy A2A database migrates into the canonical PILAH database with VACUUM
   try{
     assert.equal(store.get("SELECT value FROM migration_probe WHERE id='retained'").value,'legacy-row');
     assert.equal(store.get("SELECT value FROM meta WHERE key='schema_version'").value,'1');
-    assert.ok(fs.existsSync(path.join(data,'a2a.sqlite')));
+    assert.ok(fs.existsSync(path.join(data,'pilah.sqlite')));
   }finally{store.close()}
   assert.ok(fs.existsSync(legacyFile),'Original legacy DB must not be deleted');
 }));
