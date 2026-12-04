@@ -173,7 +173,7 @@ This is a transport/context-efficiency improvement, not a semantic index:
 matches are based on names and paths, not compiler-resolved references.
 Candidate counts are bounded observations, not total project match counts.
 Use ordinary `query` when one precise lookup is sufficient; do not batch
-unrelated terms merely because the operation exists. The operation runs a
+unrelated terms merely because the operation exists. The operation `batch_query` runs a
 fresh integrity sync and reports the same source revision for the batch.
 
 ## Adaptive RCA / 5 Whys contract (issue #48)
