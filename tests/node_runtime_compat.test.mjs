@@ -8,6 +8,7 @@ import {spawnSync} from 'node:child_process';
 import * as sqlite from 'node:sqlite';
 import {Database,sqliteApiName} from '../src/sqlite-compat.mjs';
 import {Store} from '../src/storage.mjs';
+import {dataDir} from '../src/security.mjs';
 
 function withTemp(fn){
   const root=fs.mkdtempSync(path.join(os.tmpdir(),'pilah-node-runtime-'));
@@ -65,6 +66,36 @@ test('Legacy A2A database migrates into the canonical PILAH database with VACUUM
   }finally{store.close()}
   assert.ok(fs.existsSync(legacyFile),'Original legacy DB must not be deleted');
 }));
+
+test('custom legacy data override is migration-only and never becomes the new PILAH path',()=>{
+ withTemp(root=>{
+  const home=path.join(root,'home'),legacy=path.join(root,'legacy-store');
+  fs.mkdirSync(home);fs.mkdirSync(legacy,{recursive:true,mode:0o700});
+  const legacyFile=path.join(legacy,'a2a.sqlite');
+  const oldDb=new Database(legacyFile);
+  try{
+   oldDb.exec('CREATE TABLE migration_probe (id TEXT PRIMARY KEY, value TEXT NOT NULL)');
+   oldDb.prepare('INSERT INTO migration_probe(id,value) VALUES(?,?)').run('custom','preserved');
+  }finally{oldDb.close()}
+  const keys=['HOME','USERPROFILE','PILAH_DATA_DIR','PLUGIN_DATA','A2A_DATA_DIR','VERIFYKIT_DATA_DIR'];
+  const saved=Object.fromEntries(keys.map(key=>[key,process.env[key]]));
+  try{
+   process.env.HOME=home;process.env.USERPROFILE=home;
+   process.env.A2A_DATA_DIR=legacy;
+   delete process.env.PILAH_DATA_DIR;delete process.env.PLUGIN_DATA;delete process.env.VERIFYKIT_DATA_DIR;
+   const target=path.join(home,'.config','pilah','data');
+   assert.equal(dataDir(),target);
+   const store=new Store();
+   try{
+    assert.equal(store.file,path.join(target,'pilah.sqlite'));
+    assert.equal(store.get("SELECT value FROM migration_probe WHERE id='custom'").value,'preserved');
+   }finally{store.close()}
+   assert.ok(fs.existsSync(legacyFile),'Legacy source remains untouched');
+  }finally{
+   for(const key of keys)if(saved[key]===undefined)delete process.env[key];else process.env[key]=saved[key];
+  }
+ });
+});
 
 test('CLI doctor reports running Node version on all supported runtimes',()=>withTemp(root=>{
   const data=path.join(root,'doctor-store');
