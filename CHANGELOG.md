@@ -1,4 +1,5 @@
-- **PILAH-only identity:** removed the retired `a2a` and `verifykit` executables, tool aliases, MCP URI aliases, telemetry labels, and benchmark/evidence schema aliases. The package exposes only `pilah`; MCP accepts only `pilah_*` tools. Existing settings, workspace grants, release trust files, and databases remain readable as migration inputs, while new writes use PILAH config paths and `pilah.sqlite`. Legacy source data is preserved rather than deleted.\n# Changelog
+- **PILAH-only identity:** removed the retired `a2a` and `verifykit` executables, tool aliases, MCP URI aliases, telemetry labels, and benchmark/evidence schema aliases. The package exposes only `pilah`; MCP accepts only `pilah_*` tools. Existing settings, workspace grants, release trust files, and databases remain readable as migration inputs, while new writes use PILAH config paths and `pilah.sqlite`. Legacy source data is preserved rather than deleted.
+# Changelog
 
 All notable PILAH source changes are documented here. Versions in this file describe source manifests; a version bump or Git merge alone does **not** establish a published package, installed-host validation, or independent release approval.
 
