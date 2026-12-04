@@ -52,6 +52,8 @@ Review output must distinguish:
 
 A finding should identify the changed location, explain the failure mechanism, cite the relevant project rule or invariant, and describe a discriminating check. Do not report pre-existing issues as regressions introduced by the current change.
 
+Unverified results remain pending and cannot be described as complete.
+
 Verification records must remain bound to the source revision and the exact test evidence. Missing, skipped, stale, incomplete or unattested results remain unresolved. No score, plan, screenshot, local artifact or agent handoff can silently promote itself into independent release proof.
 
 ## Lean evaluation loop
