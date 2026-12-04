@@ -10,6 +10,21 @@ For performance, `pilah_context(action="tokens")` defaults to the latest availab
 
 Scanning is local and read-only; single transcripts are limited to 128 MiB, with scans capped at 3,000 conversation directories and 1 GiB total files to prevent unbounded memory usage.
 
+## One-call batch symbol retrieval
+
+For tasks that genuinely require several independent symbol lookups, use
+`pilah_context(action="batch_query", queries=[...])` rather than making one
+MCP call per term. The operation accepts at most six distinct terms, performs
+one integrity sync, deduplicates shared graph nodes/relations and returns a
+single revision-bound result. Standard mode caps each term at eight nodes and
+the aggregate at 24 nodes / 48 relations; Compact caps these at 4, 16 and 24.
+Truncation is explicit. A single exact lookup should continue using
+`action="query"`; batch mode is not a reason to broaden the scope.
+
+This reduces request overhead when multiple lookups are independently needed.
+It does not establish provider token savings. Compare actual provider-reported
+usage in matched runs before making any efficiency claim.
+
 ## What PILAH can and cannot measure
 
 **Without a provider usage record:** `pilah tokens` reports only an **estimated workspace source inventory** and **estimated tool payload sizes**. These numbers are **not** consumed context, billable tokens, savings, or the Gemini context window. Net savings, percentages, and USD estimates are intentionally `null`. Existing legacy telemetry rows cannot retroactively prove savings.
