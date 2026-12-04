@@ -1,5 +1,4 @@
-import fs from 'node:fs';
-import {safeFile,shouldIgnore} from './security.mjs';
+import {safeFile,shouldIgnore,readSafeBytesFile} from './security.mjs';
 
 const MAX_SLICE_LINES=80;
 const MAX_TOTAL_LINES=200;
@@ -24,10 +23,9 @@ export function readContextSlices(root,queries,{compact=false}={}){
   if(totalLines+requestedEnd-start+1>totalLimit)throw new Error('Aggregate slice line limit exceeded');
   if(shouldIgnore(rel))throw new Error('Sensitive or ignored paths cannot be sliced');
   const file=safeFile(root,rel);
-  const stat=fs.statSync(file);
-  if(!stat.isFile())throw new Error('Slice target must be a regular file');
-  if(stat.size>MAX_FILE_BYTES)throw new Error('Slice target exceeds the bounded file size');
-  const buffer=fs.readFileSync(file);
+  const read=readSafeBytesFile(file,{maxBytes:MAX_FILE_BYTES});
+  if(!read.ok)throw new Error('Slice target could not be safely read: '+read.reason);
+  const buffer=read.bytes;
   if(buffer.includes(0))throw new Error('Binary files cannot be sliced');
   const lines=buffer.toString('utf8').split(/\r?\n/);
   const end=Math.min(requestedEnd,lines.length);
