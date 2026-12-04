@@ -5,6 +5,7 @@ All notable PILAH source changes are documented here. Versions in this file desc
 ## Unreleased — v1.3 upgrade track
 
 ### Added
+- **Bounded multi-file source slices:** pilah_context action=slices reads up to six explicit relative path:line-range excerpts with numbered lines, secret-like line redaction, sensitive-path and symlink guards, and aggregate byte/line budgets.
 - **Budgeted graph-ranked context planning:** pilah_context action=plan selects relevant files and symbols from task intent in query, explicit seed paths and direct dependency/test relationships and bounded graph ranking. It provides approximate line windows, explainable graph evidence, deferred candidates and explicit context-budget uncertainty.
 - **Adaptive task workflow:** pilah_context action=plan now includes a risk- and complexity-aware lifecycle from discovery through handoff, with approval gates and verification requirements. It does not execute phases or launch workers.
 - **Instruction quality audit:** pilah_context action=instructions fingerprints bounded instruction files, identifies drift, duplicates and possible conflicts, scores quality signals and surfaces revision-matched decisions from completed task handoffs as approval-gated proposals without editing project rules.
