@@ -84,7 +84,7 @@ test('missing eager entrypoint or unknown configured tools fails local preflight
 test('local MCP process probes modern and legacy eras in isolated data directories',()=>{
  const seen=[];
  const report=runMcpCheck({exec:(_command,_args,options)=>{
-  const isolated=options.env.A2A_DATA_DIR;
+  const isolated=options.env.PILAH_DATA_DIR;
   assert.ok(isolated);
   assert.notEqual(isolated,options.env.HOME);
   assert.equal(options.env.HOME,options.env.USERPROFILE);
