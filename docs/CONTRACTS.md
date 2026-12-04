@@ -166,7 +166,7 @@ project instruction files: root `AGENTS.md`, `CLAUDE.md`, `GEMINI.md`,
 common editor/agent rule files, selected `.github` / `.cursor` / `.claude`
 rule directories, and direct-child `AGENTS.md` files. It returns per-file
 SHA-256 fingerprints, a separate `instruction_revision`, Git worktree state,
-exact duplicate directive candidates, and narrowly matched positive/negative
+separate `instruction_coverage`, exact duplicate directive candidates, and narrowly matched positive/negative
 polarity conflicts.
 
 The `instructions` action is read-only and non-persistent. It never edits, merges, deletes or
