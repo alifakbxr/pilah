@@ -93,6 +93,8 @@ export function getHomeDir() {
 export function legacyDataDirs(){
   const home=getHomeDir();
   const envLegacy=[process.env.A2A_DATA_DIR,process.env.VERIFYKIT_DATA_DIR].filter(value=>typeof value==='string'&&value.trim()).map(value=>path.resolve(value));
+  const pluginData=process.env.PLUGIN_DATA?.trim();
+  if(pluginData&&(['a2a','verifykit'].includes(path.basename(path.resolve(pluginData)).toLowerCase())||[path.join(home,'.gemini','antigravity','plugin_data','a2a'),path.join(home,'.config','a2a','data'),path.join(home,'.config','verifykit','data')].some(dir=>path.resolve(dir)===path.resolve(pluginData))))envLegacy.push(path.resolve(pluginData));
   return [...envLegacy,
     path.join(home,'.gemini','antigravity','plugin_data','a2a'),
     path.join(home,'.config','a2a','data'),
@@ -101,7 +103,11 @@ export function legacyDataDirs(){
 }
 export const dataDir=()=>{
   if(process.env.PILAH_DATA_DIR?.trim())return path.resolve(process.env.PILAH_DATA_DIR);
-  if(process.env.PLUGIN_DATA?.trim())return path.resolve(process.env.PLUGIN_DATA);
+  if(process.env.PLUGIN_DATA?.trim()){
+    const candidate=path.resolve(process.env.PLUGIN_DATA);
+    const retired=['a2a','verifykit'].includes(path.basename(candidate).toLowerCase())||legacyDataDirs().includes(candidate);
+    if(!retired)return candidate;
+  }
   return path.join(getHomeDir(),'.config','pilah','data');
 };
 export const allowlistPath = () => {
