@@ -6,7 +6,7 @@ const MAX_OUTPUT_CHARS = 24000;
 const MAX_FILES = 40;
 const MAX_HUNKS = 60;
 const MAX_CHANGED_LINES = 400;
-const SECRET_LINE = /(?:password|passwd|api[ _-]?key|token|cookie|authorization|private[_-]?key|secret)\\s*[:=]|\\bBearer\\s+[A-Za-z0-9._~-]{8,}|\\bgh[pousr]_[A-Za-z0-9]{10,}|\\bsk-[A-Za-z0-9_-]{12,}|\\bAKIA[0-9A-Z]{16}\\b|\\bnpm_[A-Za-z0-9]{10,}|-----BEGIN [A-Z ]*PRIVATE KEY-----/i;
+const SECRET_LINE = /(?:password|passwd|api[ _-]?key|token|cookie|authorization|private[_-]?key|secret)\s*[:=]|\bBearer\s+[A-Za-z0-9._~-]{8,}|\bgh[pousr]_[A-Za-z0-9]{10,}|\bsk-[A-Za-z0-9_-]{12,}|\bAKIA[0-9A-Z]{16}\b|\bnpm_[A-Za-z0-9]{10,}|-----BEGIN [A-Z ]*PRIVATE KEY-----/i;
 
 function safeText(line) {
   return SECRET_LINE.test(line) ? '[redacted possible secret-bearing diff line]' : line.slice(0, 500);
@@ -33,7 +33,7 @@ export function parseReviewDiff(diff, {maxOutputChars=MAX_OUTPUT_CHARS}={}) {
     current = null;
   };
 
-  for (const line of diff.slice(0, MAX_DIFF_BYTES).split(/\\r?\\n/)) {
+  for (const line of diff.slice(0, MAX_DIFF_BYTES).split(/\r?\n/)) {
     if (line.startsWith('diff --git ')) {
       finishFile();
       current = {path:null,allowed:false,additions:0,deletions:0,hunks:[]};
@@ -49,7 +49,7 @@ export function parseReviewDiff(diff, {maxOutputChars=MAX_OUTPUT_CHARS}={}) {
     }
     if (line.startsWith('@@ ')) {
       finishHunk();
-      const match = line.match(/^@@ -(\\d+)(?:,(\\d+))? \\+(\\d+)(?:,(\\d+))? @@/);
+      const match = line.match(/^@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@/);
       if (!match) continue;
       oldLine = Number(match[1]);
       newLine = Number(match[3]);
