@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Read-only local MCP contract probe. It does not inspect or mutate Antigravity
+// Isolated local MCP contract probe. It does not inspect or mutate Antigravity
 // registries, permissions, plugin settings, or live IDE sessions.
 import fs from 'node:fs';
 import path from 'node:path';
