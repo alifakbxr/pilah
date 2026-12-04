@@ -12,11 +12,11 @@ function withProject(fn){
  const base=fs.mkdtempSync(path.join(os.tmpdir(),'pilah-cache-freshness-'));
  const root=path.join(base,'project'),home=path.join(base,'home');
  fs.mkdirSync(root);fs.mkdirSync(home);
- const saved=Object.fromEntries(['HOME','USERPROFILE','A2A_DATA_DIR','VERIFYKIT_DATA_DIR'].map(k=>[k,process.env[k]]));
+ const saved=Object.fromEntries(['HOME','USERPROFILE','PILAH_DATA_DIR','PLUGIN_DATA'].map(k=>[k,process.env[k]]));
  let engine;
  try{
-   process.env.HOME=home;process.env.USERPROFILE=home;process.env.A2A_DATA_DIR=path.join(base,'data');
-   delete process.env.VERIFYKIT_DATA_DIR;invalidateWorkspaceCache();
+   process.env.HOME=home;process.env.USERPROFILE=home;process.env.PILAH_DATA_DIR=path.join(base,'data');
+   delete process.env.PLUGIN_DATA;invalidateWorkspaceCache();
    fs.writeFileSync(path.join(root,'package.json'),'{"name":"cache-fixture"}');
    const write=(rel,body)=>{const full=path.join(root,rel);fs.mkdirSync(path.dirname(full),{recursive:true});fs.writeFileSync(full,body);return full};
    authorizeWorkspace(root);
@@ -79,7 +79,7 @@ test('unreadable directory scan is incomplete rather than silently asserting fre
 test('legacy saved token counters stay excluded from actual savings and graph row provenance is not freshness',()=>withProject(({engine,root,write})=>{
   write('src/a.js','export const a=1;\n');
   const initial=engine.sync(root),ws=initial.wsId;
-  engine.store.run("INSERT INTO telemetry(workspace_id,tool_name,action,raw_scope_tokens,response_tokens,tokens_saved,created_at) VALUES(?,?,?,?,?,?,?)",ws,'a2a_context','inspect',1000000,200,999800,new Date().toISOString());
+  engine.store.run("INSERT INTO telemetry(workspace_id,tool_name,action,raw_scope_tokens,response_tokens,tokens_saved,created_at) VALUES(?,?,?,?,?,?,?)",ws,'pilah_context','inspect',1000000,200,999800,new Date().toISOString());
   write('src/b.js','export const b=1;\n');
   const updated=engine.sync(root);
   assert.notEqual(updated.revision,initial.revision);
