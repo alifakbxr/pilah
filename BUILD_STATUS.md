@@ -2,7 +2,7 @@
 
 **4 December 2026 — source baseline v1.3.0 (source-only).**
 
-**Source merge:** PR [#154](https://github.com/alifakbxr/pilah/pull/154) merged into `main` as `faa941ddbc3b1062fcf965a7b20ee6b04bb184b2`. The follow-up source version bump and release documentation are being prepared separately.
+**Source implementation merge:** PR [#154](https://github.com/alifakbxr/pilah/pull/154) merged as `faa941ddbc3b1062fcf965a7b20ee6b04bb184b2`. **Version/release metadata merge:** PR [#155](https://github.com/alifakbxr/pilah/pull/155) merged as `af7fdb512d7054f5a3bfdab7c84cacc162c78981`. `main` now declares source version 1.3.0.
 
 **Automated CI:** the merged implementation passed the full **9/9** matrix across Ubuntu, macOS and Windows on Node 22, 24 and 26.13.1 ([run #917](https://github.com/alifakbxr/pilah/actions/runs/47314379483)). Ubuntu / Node 22 reported **497 tests passed, 0 failed**. Every matrix job completed successfully, including syntax validation, tests, skill-routing benchmark, context-retrieval benchmark, release-contract/schema checks and package tarball inspection.
 
@@ -33,7 +33,7 @@
 | Release contracts and schema drift | **Passed across matrix** | Source manifests and generated MCP schema |
 | Package tarball inspection | **Passed across matrix** | Dry-run package content validation |
 
-The exact CI evidence is [workflow run #917](https://github.com/alifakbxr/pilah/actions/runs/47314379483).
+The exact implementation CI evidence is [workflow run #917](https://github.com/alifakbxr/pilah/actions/runs/47314379483). The version-bump release PR passed **8/9** matrix jobs; its macOS / Node 22 job remained queued when PR #155 was merged. The post-merge `main` workflow is [run #921](https://github.com/alifakbxr/pilah/actions/runs/47315996552) and is the final source-manifest confirmation.
 
 ## Remaining independent acceptance — NO-GO
 
