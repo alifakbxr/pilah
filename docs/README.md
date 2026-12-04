@@ -27,7 +27,7 @@ Official repository: [alifakbxr/pilah](https://github.com/alifakbxr/pilah). Stab
 
 ## 2. Testing, Efficiency & Releases
 
-- [MCP Lifecycle Diagnostics](MCP_LIFECYCLE_DIAGNOSTICS.md): Local MCP handshake, tool inventory and eager/lazy contract checks.
+- [MCP Lifecycle Diagnostics](MCP_LIFECYCLE_DIAGNOSTICS.md): Complete local initialize/initialized/tools-list handshake, isolated runtime preflight, and eager/lazy contract checks.
 - [Host Validation](HOST_VALIDATION.md): Local preflight procedures for verifying plugin registration on `agy` CLI.
 - [Headless Capture Audit](HEADLESS_CAPTURE_AUDIT.md): Offline metadata-only analysis of CLI token captures, quota errors and permission-denied runs.
 - [CI Efficiency & Runner Budget](CI_EFFICIENCY.md): GitHub Actions runner configuration for fast and resource-efficient testing.
@@ -35,8 +35,6 @@ Official repository: [alifakbxr/pilah](https://github.com/alifakbxr/pilah). Stab
 - [Release Authorization](RELEASE_AUTHORIZATION.md): Independent release verification contract and commit integrity.
 - [Validation Backlog](MAIN_VALIDATION_BACKLOG.md): Status of functional testing and deferred/superseded items.
 - [Token Efficiency](TOKEN_EFFICIENCY.md): Prompt optimization guidelines, transcript diagnostics, context budgets, and token-saving boundaries.
-- [MCP Lifecycle Diagnostics](MCP_LIFECYCLE_DIAGNOSTICS.md): Complete local initialize/initialized/tools-list handshake and isolated runtime preflight.
-- [Host Validation](HOST_VALIDATION.md): Installed Antigravity acceptance and matched benchmark runbook.
 
 ---
 
