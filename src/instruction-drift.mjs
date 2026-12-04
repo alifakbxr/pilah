@@ -147,3 +147,28 @@ export function inspectInstructionDrift(root){
   ]
  };
 }
+export function collectInstructionLearnings(store,workspaceId,revision){
+ const row=store.get(
+  "SELECT t.id,t.status,t.phase,c.sequence,c.source_revision,c.decisions_json FROM tasks t JOIN task_checkpoints c ON c.task_id=t.id WHERE t.workspace_id=? AND c.sequence=(SELECT MAX(c2.sequence) FROM task_checkpoints c2 WHERE c2.task_id=t.id) ORDER BY t.updated_at DESC LIMIT 1",
+  workspaceId
+ );
+ if(!row)return {status:'none',candidates:[],reason:'No saved task checkpoint exists for this workspace.'};
+ if(row.status!=='completed'||row.phase!=='handoff')return {status:'not_ready',candidates:[],reason:'The latest task has not reached a completed handoff.'};
+ if(!row.source_revision||row.source_revision!==revision)return {status:'stale',candidates:[],reason:'The saved learning belongs to a different or unpinned source revision.'};
+ let decisions=[];
+ try{decisions=JSON.parse(row.decisions_json||'[]')}catch{return {status:'invalid',candidates:[],reason:'The saved task decisions could not be parsed.'}}
+ const candidates=decisions.filter(value=>typeof value==='string'&&value.length<=240&&/(?:\\b(?:always|never|must|should|prefer|avoid|do not|use|keep|ensure)\\b|\\b(?:jangan|harus|selalu|hindari|gunakan|pastikan)\\b)/i.test(value)).slice(0,8);
+ return {
+  status:candidates.length?'available':'none',
+  source_revision:row.source_revision,
+  candidates:candidates.map((decision,index)=>({
+   index:index+1,
+   decision,
+   suggested_target:'project-instructions',
+   requires_user_approval:true,
+   apply_automatically:false
+  })),
+  reason:candidates.length?'User-saved decisions are candidates for project guidance only.':'No imperative project-rule decisions were saved in the latest completed task.'
+ };
+}
+
