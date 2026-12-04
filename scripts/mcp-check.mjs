@@ -86,7 +86,7 @@ export function runMcpCheck({root=ROOT,exec=spawnSync,env=process.env}={}){
     // Engine startup opens SQLite. Isolate its data and HOME so this diagnostic
     // cannot create or mutate the user's existing PILAH/legacy plugin state.
     isolatedHome=fs.mkdtempSync(path.join(os.tmpdir(),'pilah-mcp-check-'));
-    const isolatedEnv={...env,A2A_DATA_DIR:isolatedHome,HOME:isolatedHome,USERPROFILE:isolatedHome};
+    const isolatedEnv={...env,A2A_DATA_DIR:isolatedHome};
     result=exec(process.execPath,[mcpPath],{cwd:root,input,encoding:'utf8',env:isolatedEnv,windowsHide:true,timeout:15000,maxBuffer:256*1024});
   }catch{
     return {schema:'pilah-local-mcp-contract-v1',status:'blocked',scope:'local_stdio_contract_only',
