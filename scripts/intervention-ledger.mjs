@@ -5,33 +5,33 @@ import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 const check=(v,m)=>{if(!v)throw new Error(m)};
 function plain(v){return String(v||'').replace(/^["']|["']$/g,'').slice(0,120)}
-const KNOWN=new Set(['pilah_context','pilah_impact','pilah_verify','pilah_evidence','a2a_context','a2a_impact','a2a_verify','a2a_evidence','verifykit_context','verifykit_impact','verifykit_verify','verifykit_evidence']);
-export function isA2AInvocation(call){
+const KNOWN=new Set(['pilah_context','pilah_impact','pilah_verify','pilah_evidence','pilah_context','pilah_impact','pilah_verify','pilah_evidence','pilah_context','pilah_impact','pilah_verify','pilah_evidence']);
+export function isPilahInvocation(call){
  const name=plain(call?.name);
  const explicitServer=plain(call?.args?.ServerName??call?.args?.server_name??call?.serverName??call?.server_name);
- if(KNOWN.has(name))return !explicitServer||['pilah','pilah_pilah','a2a','a2a_a2a','verifykit','verifykit_verifykit'].includes(explicitServer)?name:null;
+ if(KNOWN.has(name))return !explicitServer||['pilah','pilah_pilah','pilah','pilah_pilah','pilah','pilah_verifykit'].includes(explicitServer)?name:null;
  // Match exact known tool names before parsing server prefixes: pilah + pilah_context
  // would otherwise be misread as pilah_pilah + context.
- for(const server of ['pilah','pilah_pilah','a2a','a2a_a2a','verifykit','verifykit_verifykit']){
+ for(const server of ['pilah','pilah_pilah','pilah','pilah_pilah','pilah','pilah_verifykit']){
   for(const tool of KNOWN){
    if(name===`mcp_${server}_${tool}`||name===`mcp__${server}__${tool}`||
       name===`${server}/${tool}`||name===`${server}.${tool}`||name===`${server}:${tool}`)return tool;
   }
  }
  // Antigravity surfaces MCP calls as both a nested call_mcp_tool event and
- // namespaced direct invocation strings. Normalize only known A2A namespaces.
- const scoped=name.match(/^(?:pilah_pilah|pilah|a2a_a2a|a2a|verifykit_verifykit|verifykit)[/.:]([a-z0-9_]+)$/);
- const encoded=name.match(/^mcp__(?:pilah_pilah|pilah|a2a_a2a|a2a|verifykit_verifykit|verifykit)__([a-z0-9_]+)$/);
- const eager=name.match(/^mcp_(?:pilah_pilah|pilah|a2a_a2a|a2a|verifykit_verifykit|verifykit)_([a-z0-9_]+)$/);
+ // namespaced direct invocation strings. Normalize only known PILAH namespaces.
+ const scoped=name.match(/^(?:pilah_pilah|pilah|pilah_pilah|a2a|pilah_verifykit|verifykit)[/.:]([a-z0-9_]+)$/);
+ const encoded=name.match(/^mcp__(?:pilah_pilah|pilah|pilah_pilah|a2a|pilah_verifykit|verifykit)__([a-z0-9_]+)$/);
+ const eager=name.match(/^mcp_(?:pilah_pilah|pilah|pilah_pilah|a2a|pilah_verifykit|verifykit)_([a-z0-9_]+)$/);
  if(scoped||encoded||eager){
    const tool=(scoped||encoded||eager)[1];
-   return KNOWN.has(tool)?tool:'unknown-a2a-tool';
+   return KNOWN.has(tool)?tool:'unknown-pilah-tool';
  }
- if(name.startsWith('pilah_')||name.startsWith('a2a_')||name.startsWith('verifykit_'))return 'unknown-a2a-tool';
+ if(name.startsWith('pilah_')||name.startsWith('a2a_')||name.startsWith('verifykit_'))return 'unknown-pilah-tool';
  if(name!=='call_mcp_tool')return null;
  const tool=plain(call?.args?.ToolName??call?.args?.tool_name),server=plain(call?.args?.ServerName??call?.args?.server_name);
- if(!['pilah','pilah_pilah','a2a','a2a_a2a','verifykit','verifykit_verifykit'].includes(server))return null;
- return KNOWN.has(tool)?tool:'unknown-a2a-tool';
+ if(!['pilah','pilah_pilah','pilah','pilah_pilah','pilah','pilah_verifykit'].includes(server))return null;
+ return KNOWN.has(tool)?tool:'unknown-pilah-tool';
 }
 function resultOf(e){
  if(!e)return 'no-result';
@@ -74,7 +74,7 @@ export function buildInterventionLedger(records){
   const e=events[i];if(e.type!=='PLANNER_RESPONSE')continue;
   const calls=Array.isArray(e.tool_calls)?e.tool_calls:[];
   for(const call of calls){
-   const name=isA2AInvocation(call);if(!name)continue;
+   const name=isPilahInvocation(call);if(!name)continue;
    // A single planner turn can call multiple tools. Without a call ID, matching is ambiguous.
    const resultIndex=nextGenericIndex[i],plannerIndex=nextPlannerIndex[i];
    const generic=resultIndex!==-1&&resultIndex<=i+5&&(plannerIndex===-1||resultIndex<plannerIndex)?events[resultIndex]:null;
@@ -85,7 +85,7 @@ export function buildInterventionLedger(records){
    ledger.push({step_index:e.step_index,tool:name,outcome,result_step_index:generic?.step_index??null,next_model_step_index:nextPlanner?.step_index??null,timestamp:Number.isFinite(ts)?new Date(ts).toISOString():null,observable_result_bytes:generic?.content?Buffer.byteLength(String(generic.content),'utf8'):null,attributed_model_tokens:null,attributed_token_savings:null,caused_quality_improvement:null});
   }
  }
- return {schema:'a2a-intervention-ledger-v1',total_invocations:ledger.length,counts,interventions:ledger,caveats:['A completed tool invocation does not prove a downstream quality improvement','Result association is heuristic if more than one tool was used in a planner step','No raw prompts, commands, arguments, paths, thinking or result bodies are exported','Model tokens caused by plugin calls are not separately attributable from these records']};
+ return {schema:'pilah-intervention-ledger-v1',total_invocations:ledger.length,counts,interventions:ledger,caveats:['A completed tool invocation does not prove a downstream quality improvement','Result association is heuristic if more than one tool was used in a planner step','No raw prompts, commands, arguments, paths, thinking or result bodies are exported','Model tokens caused by plugin calls are not separately attributable from these records']};
 }
 function read(file){const st=fs.statSync(file);check(st.isFile()&&st.size<=128*1024*1024,'Expected JSONL transcript <=128 MiB');return fs.readFileSync(file,'utf8').split(/\r?\n/).filter(Boolean).map(l=>JSON.parse(l))}
 if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.url)){
