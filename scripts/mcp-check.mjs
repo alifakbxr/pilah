@@ -28,7 +28,7 @@ function isolatedEnvironment(env){
     home,data,
     env:{...env,HOME:home,USERPROFILE:home,APPDATA:path.join(home,'AppData','Roaming'),
       XDG_CONFIG_HOME:path.join(home,'.config'),XDG_DATA_HOME:path.join(home,'.local','share'),
-      PILAH_DATA_DIR:data,A2A_DATA_DIR:data,VERIFYKIT_DATA_DIR:data,PLUGIN_DATA:data,
+      PILAH_DATA_DIR:data,PLUGIN_DATA:data,
       ANTIGRAVITY_APP_DATA_DIR:path.join(home,'.antigravity'),ANTIGRAVITY_CONVERSATION_ID:undefined}
   };
 }
