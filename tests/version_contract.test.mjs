@@ -12,14 +12,14 @@ const pkg=JSON.parse(fs.readFileSync(path.join(root,'package.json'),'utf8'));
 const plugin=JSON.parse(fs.readFileSync(path.join(root,'plugin.json'),'utf8'));
 
 test('package, plugin, doctor and MCP initialize expose the same version',()=>{
- const base=fs.mkdtempSync(path.join(os.tmpdir(),'a2a-version-contract-'));
+ const base=fs.mkdtempSync(path.join(os.tmpdir(),'pilah-version-contract-'));
  try{
   const home=path.join(base,'home');fs.mkdirSync(home);
-  const env={...process.env,HOME:home,USERPROFILE:home,A2A_DATA_DIR:path.join(base,'data')};
+  const env={...process.env,HOME:home,USERPROFILE:home,PILAH_DATA_DIR:path.join(base,'data')};
   assert.equal(pkg.version,plugin.version);
   assert.match(getMcpAppHtml(),new RegExp('>v'+pkg.version.replaceAll('.',String.raw`\.`)+'<'));
   assert.ok(getMcpAppHtml().includes('Status not verified'),'Dashboard cannot claim live validation');
-  const doctor=spawnSync(process.execPath,['scripts/a2a.mjs','doctor'],{cwd:root,env,encoding:'utf8',timeout:10000});
+  const doctor=spawnSync(process.execPath,['scripts/pilah.mjs','doctor'],{cwd:root,env,encoding:'utf8',timeout:10000});
   assert.equal(doctor.status,0,doctor.stderr);
   assert.equal(JSON.parse(doctor.stdout).version,pkg.version);
   const request={jsonrpc:'2.0',id:1,method:'initialize',params:{protocolVersion:'2025-03-26'}};
