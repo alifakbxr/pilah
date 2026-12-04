@@ -34,7 +34,7 @@ test('official CLI usage rejects missing, inconsistent or fabricated totals',()=
 });
 
 test('official usage imports both JSON and stream-json final result (not step totals)',t=>{
-  const dir=fs.mkdtempSync(path.join(os.tmpdir(),'a2a-token-usage-'));
+  const dir=fs.mkdtempSync(path.join(os.tmpdir(),'pilah-token-usage-'));
   t.after(()=>fs.rmSync(dir,{recursive:true,force:true}));
   const jsonFile=path.join(dir,'agy.json');
   fs.writeFileSync(jsonFile,JSON.stringify(CLI_USAGE));
@@ -66,14 +66,14 @@ test('legacy telemetry cannot make a source inventory claim token savings',()=>{
 });
 
 test('internal transcript data is diagnostic only and cannot be labeled actual Gemini usage',()=>{
-  const root=fs.mkdtempSync(path.join(os.tmpdir(),'a2a-internal-usage-'));
+  const root=fs.mkdtempSync(path.join(os.tmpdir(),'pilah-internal-usage-'));
   try{
     const brain=path.join(root,'brain');
     const target=path.join(brain,'conv-token-diagnostics','.system_generated','logs');
     fs.mkdirSync(target,{recursive:true});
     fs.writeFileSync(path.join(target,'transcript.jsonl'),JSON.stringify({
       type:'PLANNER_RESPONSE',input_tokens:100000000,output_tokens:3000,cache_read_tokens:900000000,
-      tool_calls:[{name:'call_mcp_tool',args:{ServerName:'a2a_a2a',ToolName:'a2a_impact'}}]
+      tool_calls:[{name:'call_mcp_tool',args:{ServerName:'pilah_pilah',ToolName:'pilah_impact'}}]
     })+'\n');
     const old=process.env.ANTIGRAVITY_APP_DATA_DIR;
     try{
@@ -83,7 +83,7 @@ test('internal transcript data is diagnostic only and cannot be labeled actual G
       assert.equal(output.usage,null);
       assert.equal(output.total_tokens_consumed,null);
       assert.equal(output.cost_estimate,null);
-      assert.equal(output.tool_calls.a2a_calls,1);
+      assert.equal(output.tool_calls.pilah_calls,1);
       assert.equal(JSON.stringify(output).includes('900000000'),false);
     }finally{
       if(old===undefined)delete process.env.ANTIGRAVITY_APP_DATA_DIR;
