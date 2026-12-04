@@ -49,12 +49,12 @@ function parseDirectives(text,rel,remaining=MAX_DIRECTIVES){
  return out;
 }
 function qualityScore(content,gitState,mtimeMs){
- const lines=content.split(/\\r?\\n/);
+ const lines=content.split(/\r?\n/);
  const nonEmpty=lines.filter(line=>line.trim());
- const commandSignal=/(?:\\b(?:npm|pnpm|yarn|bun|composer|php artisan|pytest|python -m|go test|cargo test|make|docker compose|agy)\\b|\\b(?:test|build|lint|check|dev|start)\\s+command\\b)/i.test(content);
- const architectureSignal=/(?:architecture|project structure|directory structure|\\bsrc\\/|\\bapp\\/|\\broutes\\/|module boundaries|data flow)/i.test(content);
+ const commandSignal=/(?:\b(?:npm|pnpm|yarn|bun|composer|php artisan|pytest|python -m|go test|cargo test|make|docker compose|agy)\b|\b(?:test|build|lint|check|dev|start)\s+command\b)/i.test(content);
+ const architectureSignal=/(?:architecture|project structure|directory structure|\bsrc\/|\bapp\/|\broutes\/|module boundaries|data flow)/i.test(content);
  const gotchaSignal=/(?:gotcha|pitfall|quirk|known issue|caveat|failure mode|avoid|do not|never)/i.test(content);
- const actionable=nonEmpty.filter(line=>/^(?:\\s*(?:[-*+]\\s+|\\d+[.)]\\s+))?(?:always|never|must|should|prefer|avoid|do not|don't|use|run|keep|ensure|only|no)\\b/i.test(line.trim()));
+ const actionable=nonEmpty.filter(line=>/^(?:\s*(?:[-*+]\s+|\d+[.)]\s+))?(?:always|never|must|should|prefer|avoid|do not|don't|use|run|keep|ensure|only|no)\b/i.test(line.trim()));
  const commandScore=commandSignal?20:0;
  const architectureScore=architectureSignal?20:0;
  const conciseScore=nonEmpty.length<=80?15:nonEmpty.length<=160?12:nonEmpty.length<=260?8:4;
