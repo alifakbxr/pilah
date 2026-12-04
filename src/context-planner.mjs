@@ -142,7 +142,7 @@ export function planContext(store, workspaceId, {
   }
 
   for (const file of fileMap.values()) {
-    const hub = Math.min(1.2, Math.log1p(degree.get(file.path) || 0) * 0.25);
+    const hub = file.score > 0 ? Math.min(1.2, Math.log1p(degree.get(file.path) || 0) * 0.25) : 0;
     if (hub) {
       file.score += hub;
       addReason(file, 'graph_connectivity');
