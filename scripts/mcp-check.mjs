@@ -96,6 +96,8 @@ export function runMcpCheck({root=ROOT,exec=spawnSync,env=process.env}={}){
   }
   if(result.error||result.status!==0){
     return {schema:'pilah-local-mcp-contract-v1',status:'failed',scope:'local_stdio_contract_only',
+      process_status:Number.isInteger(result.status)?result.status:null,
+      spawn_error_code:typeof result.error?.code==='string'?result.error.code:null,
       errors:[result.error?.code==='ETIMEDOUT'?'mcp_process_timeout':'mcp_process_failed'],
       host_registry:'not_tested',live_agent_selection:'not_tested'};
   }
