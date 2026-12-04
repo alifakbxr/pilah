@@ -187,7 +187,6 @@ export function scanConversationHistory({brainRoots=localBrainRoots(),dataDirPat
     safe_to_combine_worker_and_parent_totals:subagentSessions.length===0,
     missing_or_partial_records:skipped+partial,
     pilah_calls_detected:sessions.reduce((n,r)=>n+r.totals.pilah,0),
-    pilah_calls_detected:sessions.reduce((n,r)=>n+r.totals.pilah,0),
     pilah_attributable_model_tokens:null,
     current_in_progress_step_tokens:null,
     weekly_quota_consumption:null,
@@ -212,7 +211,6 @@ export function scanConversationHistory({brainRoots=localBrainRoots(),dataDirPat
     latest_conversation:last?view(last):null,
     recent_conversations:sessions.slice(0,Math.min(30,Math.max(1,limit))).map(view),
     pilah_calls_seen:sessions.reduce((n,r)=>n+r.totals.pilah,0),
-    pilah_calls_seen:sessions.reduce((n,r)=>n+r.totals.pilah,0), // compatibility
     conversations_without_counts:noCounts,
     usage_accounting:usageAccounting,
     self_report:{current_invocation:1,response_bytes:null,estimated_text_tokens:null,
