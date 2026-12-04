@@ -96,8 +96,28 @@ export const A2A_COMPAT_TOOLS = BASE_SPECS.map(s => ({name: `a2a_${s.name}`, des
 export const LEGACY_TOOLS = BASE_SPECS.map(s => ({name: `verifykit_${s.name}`, description: s.description, inputSchema: s.inputSchema}));
 export const ALL_TOOLS = [...TOOLS, ...A2A_COMPAT_TOOLS, ...LEGACY_TOOLS];
 export const TOOL_NAMES = new Set(ALL_TOOLS.map(x=>x.name));
-export function getListedTools() {
-  return process.env.A2A_LEGACY_TOOL_ALIASES === '1' ? ALL_TOOLS : TOOLS;
+const MINIMAL_SCHEMA_OMIT = new Set([
+  'minimum','maximum','exclusiveMinimum','exclusiveMaximum','multipleOf',
+  'minLength','maxLength','minItems','maxItems','pattern','default'
+]);
+
+// Optional host-compatibility projection. This changes only advertised JSON
+// Schema hints; validateArgs() continues enforcing the complete source schema.
+export function sanitizeSchemaForHost(schema) {
+  if (Array.isArray(schema)) return schema.map(sanitizeSchemaForHost);
+  if (!schema || typeof schema !== 'object') return schema;
+  const out = {};
+  for (const [key, value] of Object.entries(schema)) {
+    if (MINIMAL_SCHEMA_OMIT.has(key)) continue;
+    out[key] = sanitizeSchemaForHost(value);
+  }
+  return out;
+}
+
+export function getListedTools({schemaProfile=process.env.PILAH_MCP_SCHEMA_PROFILE}={}) {
+  const listed = process.env.A2A_LEGACY_TOOL_ALIASES === '1' ? ALL_TOOLS : TOOLS;
+  if (schemaProfile !== 'minimal') return listed;
+  return listed.map(tool => ({...tool,inputSchema:sanitizeSchemaForHost(tool.inputSchema)}));
 }
 
 function validateValue(spec, value, key) {

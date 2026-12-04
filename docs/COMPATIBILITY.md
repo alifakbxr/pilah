@@ -94,3 +94,22 @@ Current PILAH MCP transport is local stdio. Its tools/resources subset negotiate
 Separate host runbooks exercise IDE backend restart, parent/subagent tool discovery, permission denial, single-file zero-call control, cross-file invocation, remote workspace identity and two-window switching. CLI inventory alone cannot approve release readiness.
 
 Official references: https://antigravity.google/docs/changelog?tab=ide ; https://antigravity.google/docs/plugins/ ; https://antigravity.google/docs/mcp/ ; https://antigravity.google/docs/hooks/
+
+### Optional minimal MCP schema profile (compatibility experiment)
+
+The stdio server supports an opt-in advertised-schema projection for hosts that
+mis-handle selected JSON Schema constraint keywords. Set
+`PILAH_MCP_SCHEMA_PROFILE=minimal` in the MCP server process environment to
+omit only advisory constraints such as length/item bounds, numeric bounds,
+patterns and defaults from `tools/list`. Structural contracts (types,
+properties, required fields, enums, `oneOf`, items and
+`additionalProperties`) remain advertised. The server's full
+`validateArgs()` validation is unchanged, so this profile does **not** relax
+runtime limits or workspace security.
+
+Default remains `standard`; unknown profile values also fall back to standard.
+This is a diagnostic compatibility option, not a default optimization and
+not evidence that a specific Antigravity host needs it. Compare both profiles
+on the same installed host and record schema discovery, tool invocation and
+argument rejection before recommending a change. See
+`tests/mcp_schema_profile.test.mjs`.
