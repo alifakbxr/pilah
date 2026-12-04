@@ -63,6 +63,8 @@ test('context plan enforces context budget and exposes deferred files',()=>{
   });
   assert.ok(result.selected_files.length<=1);
   assert.ok(result.deferred_files.length>0);
+  assert.ok(result.context_budget.estimated_selected_tokens<=250);
+  assert.ok(['budget_exhausted','planned'].includes(result.status));
   assert.ok(result.context_budget.estimated_selected_tokens<=result.context_budget.requested_tokens);
   assert.equal(result.context_budget.estimate_basis.includes('not tokenizer output'),true);
 });
