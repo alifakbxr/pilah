@@ -13,7 +13,7 @@ import {getSessionTokenUsage} from '../src/tokens.mjs';
 
 function fixture(){
   const base=fs.mkdtempSync(path.join(os.tmpdir(),'pilah-hardening-'));
-  const keys=['HOME','USERPROFILE','APPDATA','PILAH_DATA_DIR','VERIFYKIT_DATA_DIR','PLUGIN_DATA','ANTIGRAVITY_APP_DATA_DIR'];
+  const keys=['HOME','USERPROFILE','APPDATA','PILAH_DATA_DIR','PLUGIN_DATA','PLUGIN_DATA','ANTIGRAVITY_APP_DATA_DIR'];
   const backup=Object.fromEntries(keys.map(k=>[k,process.env[k]]));
   const home=path.join(base,'home');
   const ws1=path.join(base,'ws1'),ws2=path.join(base,'ws2');
@@ -21,7 +21,7 @@ function fixture(){
   process.env.HOME=home;process.env.USERPROFILE=home;
   process.env.APPDATA=path.join(home,'AppData','Roaming');
   process.env.PILAH_DATA_DIR=path.join(base,'data');
-  delete process.env.VERIFYKIT_DATA_DIR;delete process.env.PLUGIN_DATA;
+  delete process.env.PLUGIN_DATA;
   delete process.env.ANTIGRAVITY_APP_DATA_DIR;
   invalidateWorkspaceCache();
   authorizeWorkspace(ws1);authorizeWorkspace(ws2);
