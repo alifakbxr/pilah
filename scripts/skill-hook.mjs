@@ -12,8 +12,8 @@ try{
  const raw=Buffer.concat(chunks).toString('utf8');
  payload=raw.trim()?JSON.parse(raw):{};
  const result=recommendSkillGuidance(payload,base,{onStatus:status=>writeSkillGuidanceStatus(base,status)});
- process.stdout.write(JSON.stringify(result)+'\\n');
+ process.stdout.write(JSON.stringify(result)+'\n');
 }catch{
  try{writeSkillGuidanceStatus(base,{status:'error',conversationId:payload?.conversationId})}catch{}
- process.stdout.write('{}\\n');
+ process.stdout.write('{}\n');
 }
