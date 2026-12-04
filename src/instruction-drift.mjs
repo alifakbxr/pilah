@@ -10,8 +10,9 @@ const MAX_DIRECTIVES=400;
 const SECRET=/(?:password|passwd|api[ _-]?key|token|cookie|authorization|private[_-]?key|secret)\s*[:=]|\bBearer\s+[A-Za-z0-9._~-]{8,}|\bgh[pousr]_[A-Za-z0-9]{10,}|\bsk-[A-Za-z0-9_-]{12,}|-----BEGIN [A-Z ]*PRIVATE KEY-----/i;
 
 function candidates(root){
- const found=new Set(['AGENTS.md','CLAUDE.md','GEMINI.md','CONVENTIONS.md','.windsurfrules','.clinerules','.cursorrules',
-  '.github/copilot-instructions.md','.claude/CLAUDE.md']);
+ const priority=['AGENTS.md','CLAUDE.md','GEMINI.md','CONVENTIONS.md','.windsurfrules','.clinerules','.cursorrules',
+  '.github/copilot-instructions.md','.claude/CLAUDE.md'];
+ const found=new Set(priority);
  const directories=['.github/instructions','.cursor/rules','.claude/rules','.agents'];
  for(const dir of directories){
   let entries;try{entries=fs.readdirSync(path.join(root,dir),{withFileTypes:true})}catch{continue}
@@ -24,7 +25,8 @@ function candidates(root){
   if(!entry.isDirectory()||entry.isSymbolicLink()||shouldIgnore(entry.name))continue;
   found.add(path.posix.join(entry.name,'AGENTS.md'));
  }
- return [...found].sort().slice(0,MAX_FILES);
+ const rest=[...found].filter(rel=>!priority.includes(rel)).sort();
+ return [...priority.filter(rel=>found.has(rel)),...rest];
 }
 function normalize(line){
  return line.toLowerCase().replace(/\[[^\]]+\]\([^)]*\)/g,'$1')
@@ -56,8 +58,9 @@ function conflictKey(line){
 
 export function inspectInstructionDrift(root){
  const head=gitHead(root),changed=new Set(gitChanges(root));
+ const discovered=candidates(root),selected=discovered.slice(0,MAX_FILES);
  const files=[];const directives=[];let totalBytes=0;
- for(const rel of candidates(root)){
+ for(const rel of selected){
   let full,stat;
   try{
    full=safeFile(root,rel);stat=fs.lstatSync(full);
@@ -101,7 +104,7 @@ export function inspectInstructionDrift(root){
   worktree_drift:drift,
   duplicate_directives:duplicates,
   possible_conflicts:conflicts,
-  coverage:{files:files.length,bytes:totalBytes,directives_analyzed:Math.min(directives.length,MAX_DIRECTIVES),candidate_paths_capped:candidates(root).length===MAX_FILES},
+  coverage:{files:files.length,bytes:totalBytes,directives_analyzed:Math.min(directives.length,MAX_DIRECTIVES),candidate_paths_capped:discovered.length>MAX_FILES},
   limits:{max_files:MAX_FILES,max_file_bytes:MAX_FILE_BYTES,max_total_bytes:MAX_TOTAL_BYTES,max_directives:MAX_DIRECTIVES},
   read_only:true,
   persisted:false,
