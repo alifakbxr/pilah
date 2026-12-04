@@ -78,7 +78,7 @@ ul.clean{padding-left:18px;color:var(--muted);font-size:11px}ul.clean li{margin:
 </section>
 
 <section class="view" id="view-graph">
-  <div class="section-head" style="margin-top:0"><div><h2>Source memory graph</h2><p>Indexed files, symbols, features and test candidates. Edges retain their source basis.</p></div><div class="toolbar"><select id="graph-kind"><option value="all">All node types</option><option value="file">Files</option><option value="symbol">Symbols</option><option value="feature">Features</option><option value="test">Tests</option></select><input id="graph-search" placeholder="Filter nodes…" aria-label="Filter graph nodes"></div></div>
+  <div class="section-head" style="margin-top:0"><div><h2>Source memory graph</h2><p>Indexed files, symbols, features and test candidates. Edges retain their source basis.</p></div><div class="toolbar"><select id="graph-source" aria-label="Graph layer"><option value="source">Source graph</option><option value="work">Task memory graph</option></select><select id="graph-kind"><option value="all">All node types</option><option value="file">Files</option><option value="symbol">Symbols</option><option value="feature">Features</option><option value="test">Tests</option></select><input id="graph-search" placeholder="Filter nodes…" aria-label="Filter graph nodes"></div></div>
   <div class="graph-layout"><div class="graph-stage" id="graph-stage"></div><div class="detail" id="node-detail"><h3>Node details</h3><p class="muted">Select a node to inspect its source metadata and connected relations.</p></aside></div>
   <div class="legend"><span><i style="color:var(--accent)"></i>File</span><span><i style="color:#8c65c7"></i>Symbol</span><span><i style="color:var(--green)"></i>Feature</span><span><i style="color:var(--amber)"></i>Test</span><span>— Observed relation</span><span style="border-bottom:1px dashed var(--amber)">Derived / heuristic relation</span></div>
   <div class="notice">This graph is a bounded view (up to 240 nodes and 480 relations). Import relationships are static source evidence. Derived and MAY_TEST relations are candidates, not proof of runtime behavior or test coverage.</div>
@@ -189,11 +189,15 @@ function renderCapabilities(){
  }).join('');
 }
 function renderGraph(){
+ activeGraph=$('graph-source').value;
+ const selectedGraph=activeGraph==='work'?(DATA.workGraph||{nodes:[],edges:[]}):(DATA.graph||{nodes:[],edges:[]});
+ nodes=Array.isArray(selectedGraph.nodes)?selectedGraph.nodes:[];
+ edges=Array.isArray(selectedGraph.edges)?selectedGraph.edges:[];
  const kind=$('graph-kind').value,query=$('graph-search').value.toLowerCase();
  const filtered=nodes.filter(n=>(kind==='all'||n.kind===kind)&&(!query||String(n.label+' '+n.path).toLowerCase().includes(query))).slice(0,100);
- const width=1000,height=470;
+ const width=1200,height=470;
  if(!filtered.length){$('graph-stage').innerHTML='<div class="empty"><strong>No graph nodes to display</strong>Open an authorized workspace and run PILAH context indexing first.</div>';return}
- const lanes=['file','feature','symbol','test'];
+ const lanes=activeGraph==='work'?['task','checkpoint','file','incident','hypothesis']:['file','feature','symbol','test'];
  const positions=new Map();
  const laneCounts=Object.fromEntries(lanes.map(k=>[k,filtered.filter(n=>n.kind===k).length]));
  const laneIndex={};
@@ -211,7 +215,7 @@ function renderGraph(){
   const p=positions.get(n.id),r=n.kind==='file'?7:5;
   return '<g class="node" data-node="'+esc(n.id)+'" tabindex="0" role="button" aria-label="'+esc(n.kind+' '+n.label)+'"><circle class="'+esc(n.kind)+'" cx="'+p.x+'" cy="'+p.y+'" r="'+r+'"></circle><text x="'+(p.x+12)+'" y="'+(p.y+3)+'">'+esc(String(n.label||n.path||n.id).slice(0,34))+'</text></g>';
  }).join('');
- $('graph-stage').innerHTML='<svg viewBox="0 0 '+width+' '+height+'" role="img" aria-label="Workspace source dependency graph">'+lines+circles+'</svg>';
+ $('graph-stage').innerHTML='<svg viewBox="0 0 '+width+' '+height+'" role="img" aria-label="'+(activeGraph==='work'?'Recorded task memory graph':'Workspace source dependency graph')+'">'+lines+circles+'</svg>';
  $('graph-stage').querySelectorAll('.node').forEach(el=>{
   const select=()=>showNode(el.dataset.node,el);
   el.addEventListener('click',select);el.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();select()}});
