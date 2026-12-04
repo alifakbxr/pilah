@@ -24,8 +24,8 @@ test('legacy local preferences and workspace grants are read but new writes use 
  const keys=['HOME','USERPROFILE','PILAH_DATA_DIR','PLUGIN_DATA'];
  const saved=Object.fromEntries(keys.map(key=>[key,process.env[key]]));
  try{
-  const home=path.join(base,'home'),workspace=path.join(base,'project');
-  fs.mkdirSync(home);fs.mkdirSync(workspace);fs.writeFileSync(path.join(workspace,'package.json'),'{"name":"migration-fixture"}');
+  const home=path.join(base,'home'),workspace=path.join(base,'project'),newWorkspace=path.join(base,'new-project');
+  fs.mkdirSync(home);fs.mkdirSync(workspace);fs.mkdirSync(newWorkspace);fs.writeFileSync(path.join(workspace,'package.json'),'{"name":"migration-fixture"}');fs.writeFileSync(path.join(newWorkspace,'package.json'),'{"name":"new-migration-fixture"}');
   process.env.HOME=home;process.env.USERPROFILE=home;
   process.env.PILAH_DATA_DIR=path.join(base,'data');delete process.env.PLUGIN_DATA;
   const legacy=path.join(home,'.config','a2a');
@@ -36,6 +36,7 @@ test('legacy local preferences and workspace grants are read but new writes use 
   assert.equal(getCompactMode(),false);
   assert.equal(loadAllowlist().length,1);
   assert.equal(isWorkspaceAuthorized(workspace),true);
+  authorizeWorkspace(newWorkspace);
   setPilahMode('on-demand');
   assert.equal(JSON.parse(fs.readFileSync(path.join(home,'.config','pilah','settings.json'),'utf8')).mode,'on-demand');
   assert.equal(JSON.parse(fs.readFileSync(path.join(legacy,'settings.json'),'utf8')).mode,'always-on');
