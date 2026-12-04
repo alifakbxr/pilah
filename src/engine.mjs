@@ -241,8 +241,8 @@ export class Engine {
       base.coverage.estimated_workspace_source_tokens=wsTokens.total_estimated_tokens;
       base.coverage.source_token_estimate_only=true;
       const trimmedWsTokens=compact?{...wsTokens,top_consumers:wsTokens.top_consumers.slice(0,5)}:wsTokens;
-      // Current conversation is selected from A2A's SessionStart hook when
-      // present. This still works for conversations created before installing A2A.
+      // Current conversation is selected from PILAH SessionStart hook when
+      // present. This still works for conversations created before installing PILAH.
       const latest=scanConversationHistory({
         dataDirPath:this.store.base,limit:1,onlyLatest:true
       });
@@ -494,16 +494,16 @@ export class Engine {
           read.reason==='invalid_json'?'invalid JSON':'unreadable or invalid';
         diagnostics.push('Local '+kind+' config rejected ('+help+').');
       };
-      const trustFile=path.join(getHomeDir(),'.config','a2a','trusted-evaluators.json');
+      const trustFile=path.join(getHomeDir(),'.config','pilah','trusted-evaluators.json');
       const trustRead=readSafeJsonFile(trustFile,{maxBytes:65536,checkParentDir:true,requirePrivateMode:true});
       describe('trusted-evaluators',trustRead);
       const trustKeys=trustRead.ok?trustRead.value:{};
       // Frozen user-controlled scope; never read acceptance definitions from generated app.
-      const scopeFile=path.join(getHomeDir(),'.config','a2a','acceptance-registry.json');
+      const scopeFile=path.join(getHomeDir(),'.config','pilah','acceptance-registry.json');
       const scopeRead=readSafeJsonFile(scopeFile,{maxBytes:65536,checkParentDir:true,requirePrivateMode:true});
       describe('acceptance-registry',scopeRead);
       const pinned=scopeRead.ok?scopeRead.value:null;
-      const requiredScenarios=pinned?.schema==='a2a-acceptance-registry-v1'&&Array.isArray(pinned.scenarios)?pinned.scenarios:null;
+      const requiredScenarios=pinned?.schema==='pilah-acceptance-registry-v1'&&Array.isArray(pinned.scenarios)?pinned.scenarios:null;
       if(scopeRead.ok&&!requiredScenarios)diagnostics.push('Local acceptance-registry config rejected (invalid schema).');
       const evaluation=assessRelease(document,{trustKeys,requiredScenarios});
       if(diagnostics.length)evaluation.limits.push(...diagnostics);
@@ -516,7 +516,7 @@ export class Engine {
         evaluation.release_ready?'passed':'inconclusive','signed-release-evaluation',artifact,sha256(bytes),
         JSON.stringify({trust:'public-key-verified-issuer-claim',release_ready:evaluation.release_ready,signature_evidence:evaluation.scenarios.results.reduce((n,x)=>n+x.signature_verified_evidence,0)}),new Date().toISOString());
       return {revision:s.revision,evidence_id:evidenceId,...evaluation,
-        limitations:[...evaluation.limits,'User-pinned public key is read only from local A2A config; the plugin does not create or trust keys from project source']};
+        limitations:[...evaluation.limits,'User-pinned public key is read only from local PILAH config; the plugin does not create or trust keys from project source']};
     }
     if(operation==='verify_handoff'||operation==='handoff'){
       validateChangedPaths(changed);
