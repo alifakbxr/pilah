@@ -1,0 +1,50 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {getListedTools,validateArgs,sanitizeSchemaForHost} from '../src/tools.mjs';
+
+test('minimal profile preserves tool surface and structural schema',()=>{
+ const standard=getListedTools({schemaProfile:'standard'});
+ const minimal=getListedTools({schemaProfile:'minimal'});
+ assert.deepEqual(minimal.map(x=>x.name),standard.map(x=>x.name));
+ assert.equal(minimal.length,4);
+ const full=standard.find(x=>x.name==='pilah_context').inputSchema;
+ const projected=minimal.find(x=>x.name==='pilah_context').inputSchema;
+ assert.deepEqual(projected.required,full.required);
+ assert.deepEqual(Object.keys(projected.properties),Object.keys(full.properties));
+ assert.equal(projected.properties.workspace.maxLength,undefined);
+ assert.equal(projected.properties.action.default,undefined);
+ assert.deepEqual(projected.properties.action.enum,full.properties.action.enum);
+});
+
+test('minimal profile retains constraints not enforced by runtime validator',()=>{
+ const schema={type:'object',properties:{value:{type:'string',pattern:'^[a-z]+$',minLength:2,maxLength:12},count:{type:'integer',exclusiveMinimum:0,multipleOf:2,minimum:1,maximum:9}}};
+ const projected=sanitizeSchemaForHost(schema);
+ assert.equal(projected.properties.value.pattern,'^[a-z]+$');
+ assert.equal(projected.properties.value.minLength,2);
+ assert.equal(projected.properties.value.maxLength,undefined);
+ assert.equal(projected.properties.count.exclusiveMinimum,0);
+ assert.equal(projected.properties.count.multipleOf,2);
+ assert.equal(projected.properties.count.minimum,undefined);
+ assert.equal(projected.properties.count.maximum,undefined);
+});
+
+test('keyword-like ordinary property names are preserved',()=>{
+ const projected=sanitizeSchemaForHost({type:'object',properties:{
+  default:{type:'string',maxLength:12},
+  minimum:{type:'integer',minimum:1,maximum:9},
+  nested:{type:'object',properties:{pattern:{type:'string',pattern:'^[a-z]+$'}}}
+ }});
+ assert.deepEqual(Object.keys(projected.properties),['default','minimum','nested']);
+ assert.equal(projected.properties.default.type,'string');
+ assert.equal(projected.properties.minimum.type,'integer');
+ assert.equal(projected.properties.nested.properties.pattern.pattern,'^[a-z]+$');
+});
+
+test('unknown schema profile falls back to standard',()=>{
+ assert.deepEqual(getListedTools({schemaProfile:'unknown'}),getListedTools({schemaProfile:'standard'}));
+});
+
+test('runtime validation remains strict in minimal advertised mode',()=>{
+ assert.throws(()=>validateArgs('pilah_context',{workspace:'x'.repeat(1025)}),/Value too long/);
+ assert.throws(()=>validateArgs('pilah_context',{workspace:'/tmp/project',action:'invalid-action'}),/Invalid value/);
+});
