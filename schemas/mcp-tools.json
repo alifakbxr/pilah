@@ -30,39 +30,6 @@
             ],
             "default": "inspect"
           },
-          "query": {
-            "type": "string",
-            "maxLength": 160
-          },
-          "limit": {
-            "type": "integer",
-            "minimum": 1,
-            "maximum": 40
-          },
-          "file": {
-            "type": "string",
-            "maxLength": 500
-          },
-          "files": {
-            "type": "array",
-            "items": {
-              "type": "string",
-              "maxLength": 500
-            },
-            "maxItems": 20
-          },
-          "history_scope": {
-            "type": "string",
-            "enum": [
-              "current",
-              "all"
-            ]
-          },
-          "history_limit": {
-            "type": "integer",
-            "minimum": 1,
-            "maximum": 10
-          },
           "task": {
             "type": "object",
             "additionalProperties": false,
@@ -127,13 +94,9 @@
               }
             }
           },
-          "queries": {
-            "type": "array",
-            "items": {
-              "type": "string",
-              "maxLength": 160
-            },
-            "maxItems": 6
+          "query": {
+            "type": "string",
+            "maxLength": 160
           },
           "task_description": {
             "type": "string",
@@ -143,6 +106,43 @@
             "type": "integer",
             "minimum": 250,
             "maximum": 8000
+          },
+          "queries": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "maxLength": 160
+            },
+            "maxItems": 6
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 40
+          },
+          "history_scope": {
+            "type": "string",
+            "enum": [
+              "current",
+              "all"
+            ]
+          },
+          "history_limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 10
+          },
+          "file": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "files": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "maxLength": 500
+            },
+            "maxItems": 20
           }
         }
       }
