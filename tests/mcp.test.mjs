@@ -40,6 +40,7 @@ test('MCP handshake, default 4-tool listing, legacy alias routing, resources, an
     assert.ok(tools.result.tools.every(t=>t.name.startsWith('pilah_')));
     const ctxTool=tools.result.tools.find(t=>t.name==='pilah_context');
     assert.equal(ctxTool?._meta?.ui?.resourceUri,'ui://pilah/app.html');
+    assert.deepEqual(ctxTool?._meta?.['com.google.antigravity/ui']?.entrypoints?.map(x=>x.type),['global','aux_pane']);
 
     for(const retiredName of ['a2a_context','verifykit_context']){
       const retired=await ask({jsonrpc:'2.0',id:'retired-'+retiredName,method:'tools/call',params:{name:retiredName,arguments:{workspace:'/tmp'}}});
