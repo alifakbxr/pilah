@@ -106,6 +106,8 @@ test('instruction drift action is revision-bound, read-only and does not rewrite
   assert.equal(result.action,'instructions');
   assert.equal(result.status,'review_required');
   assert.equal(typeof result.instruction_revision,'string');
+  assert.ok(result.coverage.files>0);
+  assert.ok(result.instruction_coverage.files>=2);
   assert.ok(result.possible_conflicts.some(x=>x.subject==='use pnpm for project commands'));
   assert.equal(result.persisted,false);
   assert.equal(fs.readFileSync(path.join(root,'AGENTS.md'),'utf8'),before);
