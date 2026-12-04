@@ -105,7 +105,7 @@ export function inspectInstructionDrift(root){
   worktree_drift:drift,
   duplicate_directives:duplicates,
   possible_conflicts:conflicts,
-  coverage:{files:files.length,bytes:totalBytes,directives_analyzed:Math.min(directives.length,MAX_DIRECTIVES),candidate_paths_capped:discovered.length>MAX_FILES},
+  instruction_coverage:{files:files.length,bytes:totalBytes,directives_analyzed:Math.min(directives.length,MAX_DIRECTIVES),candidate_paths_capped:discovered.length>MAX_FILES},
   limits:{max_files:MAX_FILES,max_file_bytes:MAX_FILE_BYTES,max_total_bytes:MAX_TOTAL_BYTES,max_directives:MAX_DIRECTIVES},
   read_only:true,
   persisted:false,
