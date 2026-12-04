@@ -7,7 +7,7 @@ import {spawnSync} from 'node:child_process';
 import {detectSideQuestionInfo,handleHookEvent} from '../scripts/hook.mjs';
 
 test('untrusted hook transcript path cannot be used to read other local files',()=>{
-  const root=fs.mkdtempSync(path.join(os.tmpdir(),'a2a-hook-private-'));
+  const root=fs.mkdtempSync(path.join(os.tmpdir(),'pilah-hook-private-'));
   const backup=process.env.HOME,oldApp=process.env.ANTIGRAVITY_APP_DATA_DIR;
   try{
     process.env.HOME=root;process.env.ANTIGRAVITY_APP_DATA_DIR=path.join(root,'app');
@@ -36,11 +36,11 @@ test('untrusted hook transcript path cannot be used to read other local files',(
 });
 
 test('large hook event fails open without storing private payload',()=>{
-  const root=fs.mkdtempSync(path.join(os.tmpdir(),'a2a-hook-limit-'));
+  const root=fs.mkdtempSync(path.join(os.tmpdir(),'pilah-hook-limit-'));
   try{
     const p=spawnSync(process.execPath,['scripts/hook.mjs'],{
       cwd:path.resolve('.'),
-      env:{...process.env,HOME:root,USERPROFILE:root,A2A_DATA_DIR:path.join(root,'state')},
+      env:{...process.env,HOME:root,USERPROFILE:root,PILAH_DATA_DIR:path.join(root,'state')},
       input:JSON.stringify({hookEventName:'SessionStart',conversationId:'conv-huge-event',modelName:'X'.repeat(300000)}),
       encoding:'utf8',timeout:10000
     });
