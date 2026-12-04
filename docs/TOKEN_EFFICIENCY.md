@@ -31,7 +31,7 @@ For genuinely cross-file tasks, pilah_context action=plan ranks indexed files an
 
 The default budget is 2,500 estimated tokens and the maximum is 8,000. Compact mode caps the requested budget at 1,600. These are planning estimates based on bounded line windows, not tokenizer output, active context occupancy, provider usage or measured savings. The planner does not return whole source files. The agent should read selected paths and exact ranges with native tools, then verify important call paths against source.
 
-Use a single precise query for one symbol. Use batch_query for several distinct lookups. Use plan when the task needs a ranked multi-file retrieval set; do not invoke both without a new unresolved question.
+Use a single precise query for one symbol. Use batch_query for several distinct lookups. Use plan when the task needs a ranked multi-file retrieval set; do not invoke both without a new unresolved question. Use slices only after the relevant paths and line ranges are known; it returns up to six bounded excerpts without dumping whole files.
 
 ## What PILAH can and cannot measure
 
