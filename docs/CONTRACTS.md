@@ -159,6 +159,24 @@ In Compact, `pilah_context(action="skeleton")` limits previews to 4,800 characte
 
 Only local payload bytes/characters and heuristic estimates are measurable by these APIs; neither the skill nor the `pilah tokens` CLI can prove provider billing or net token savings. Tool outputs that are truncated must not be presented as complete analysis. See [token efficiency](TOKEN_EFFICIENCY.md).
 
+## Read-only project instruction audit
+
+`pilah_context(action="instructions")` inventories a bounded set of known
+project instruction files: root `AGENTS.md`, `CLAUDE.md`, `GEMINI.md`,
+common editor/agent rule files, selected `.github` / `.cursor` / `.claude`
+rule directories, and direct-child `AGENTS.md` files. It returns per-file
+SHA-256 fingerprints, a separate `instruction_revision`, Git worktree state,
+exact duplicate directive candidates, and narrowly matched positive/negative
+polarity conflicts.
+
+The audit is read-only and non-persistent. It never edits, merges, deletes or
+copies project instructions. Limits are 32 files, 64 KiB per file, 512 KiB
+total, and 400 analyzed directives. Possible conflicts are deterministic
+text-pattern candidates, not semantic policy verdicts. `clean` means no
+supported signal was detected, not that the instruction set is complete or
+correct. No source-code revision or verification claim is inferred from the
+instruction fingerprint.
+
 ## Bounded batch symbol query
 
 `pilah_context(action="batch_query")` accepts 1–6 distinct, non-empty `queries`
