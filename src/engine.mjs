@@ -494,16 +494,19 @@ export class Engine {
           read.reason==='invalid_json'?'invalid JSON':'unreadable or invalid';
         diagnostics.push('Local '+kind+' config rejected ('+help+').');
       };
-      const trustFile=path.join(getHomeDir(),'.config','pilah','trusted-evaluators.json');
+      const configDir=path.join(getHomeDir(),'.config','pilah');
+      const trustCandidates=[path.join(configDir,'trusted-evaluators.json'),path.join(getHomeDir(),'.config','a2a','trusted-evaluators.json'),path.join(getHomeDir(),'.config','verifykit','trusted-evaluators.json')];
+      const trustFile=trustCandidates.find(file=>fs.existsSync(file))||trustCandidates[0];
       const trustRead=readSafeJsonFile(trustFile,{maxBytes:65536,checkParentDir:true,requirePrivateMode:true});
       describe('trusted-evaluators',trustRead);
       const trustKeys=trustRead.ok?trustRead.value:{};
       // Frozen user-controlled scope; never read acceptance definitions from generated app.
-      const scopeFile=path.join(getHomeDir(),'.config','pilah','acceptance-registry.json');
+      const scopeCandidates=[path.join(configDir,'acceptance-registry.json'),path.join(getHomeDir(),'.config','a2a','acceptance-registry.json'),path.join(getHomeDir(),'.config','verifykit','acceptance-registry.json')];
+      const scopeFile=scopeCandidates.find(file=>fs.existsSync(file))||scopeCandidates[0];
       const scopeRead=readSafeJsonFile(scopeFile,{maxBytes:65536,checkParentDir:true,requirePrivateMode:true});
       describe('acceptance-registry',scopeRead);
       const pinned=scopeRead.ok?scopeRead.value:null;
-      const requiredScenarios=pinned?.schema==='pilah-acceptance-registry-v1'&&Array.isArray(pinned.scenarios)?pinned.scenarios:null;
+      const requiredScenarios=['pilah-acceptance-registry-v1','a2a-acceptance-registry-v1'].includes(pinned?.schema)&&Array.isArray(pinned.scenarios)?pinned.scenarios:null;
       if(scopeRead.ok&&!requiredScenarios)diagnostics.push('Local acceptance-registry config rejected (invalid schema).');
       const evaluation=assessRelease(document,{trustKeys,requiredScenarios});
       if(diagnostics.length)evaluation.limits.push(...diagnostics);
