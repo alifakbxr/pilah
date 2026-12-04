@@ -100,9 +100,11 @@ Official references: https://antigravity.google/docs/changelog?tab=ide ; https:/
 The stdio server supports an opt-in advertised-schema projection for hosts that
 mis-handle selected JSON Schema constraint keywords. Set
 `PILAH_MCP_SCHEMA_PROFILE=minimal` in the MCP server process environment to
-omit only advisory constraints such as length/item bounds, numeric bounds,
-patterns and defaults from `tools/list`. Structural contracts (types,
-properties, required fields, enums, `oneOf`, items and
+omit only selected bounds that the server independently enforces
+(`minimum`, `maximum`, `maxLength`, `maxItems`) and the non-validating
+`default` annotation from `tools/list`. Constraints that the runtime
+validator does not independently enforce remain advertised. Structural
+contracts (types, properties, required fields, enums, `oneOf`, items and
 `additionalProperties`) remain advertised. The server's full
 `validateArgs()` validation is unchanged, so this profile does **not** relax
 runtime limits or workspace security.
