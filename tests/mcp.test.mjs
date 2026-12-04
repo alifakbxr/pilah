@@ -224,3 +224,70 @@ test('stdio MCP impact cursor retrieves bounded pages, preserves source revision
   assert.ok(!JSON.stringify(stale).includes(temp),'Stale cursor must not leak workspace path');
  }finally{await close()}
 });
+
+
+test('MCP modern 2026-07-28 discovery and stateless requests coexist with legacy protocol support',async()=>{
+ const {ask,close}=spawnServer();
+ const meta=(protocolVersion='2026-07-28')=>({
+  'io.modelcontextprotocol/protocolVersion':protocolVersion,
+  'io.modelcontextprotocol/clientInfo':{name:'modern-fixture',version:'1.0.0'},
+  'io.modelcontextprotocol/clientCapabilities':{}
+ });
+ try{
+  const discover=await ask({jsonrpc:'2.0',id:'discover',method:'server/discover',params:{_meta:meta()}});
+  assert.equal(discover.result.resultType,'complete');
+  assert.ok(discover.result.supportedVersions.includes('2026-07-28'));
+  assert.ok(discover.result.supportedVersions.includes('2025-11-25'));
+  assert.deepEqual(discover.result.capabilities,{tools:{},resources:{},prompts:{}});
+  assert.deepEqual(discover.result._meta['io.modelcontextprotocol/serverInfo'],{name:'pilah',version:'1.3.0'});
+  assert.equal(discover.result.cacheScope,'public');
+  assert.equal(discover.result.ttlMs,3600000);
+
+  const listed=await ask({jsonrpc:'2.0',id:'list',method:'tools/list',params:{_meta:meta()}});
+  assert.equal(listed.result.resultType,'complete');
+  assert.deepEqual(listed.result._meta['io.modelcontextprotocol/serverInfo'],{name:'pilah',version:'1.3.0'});
+  assert.equal(listed.result.tools.length,4);
+  assert.equal(listed.result.ttlMs,300000);
+  assert.equal(listed.result.cacheScope,'public');
+
+  const resourceList=await ask({jsonrpc:'2.0',id:'resources',method:'resources/list',params:{_meta:meta()}});
+  assert.equal(resourceList.result.resultType,'complete');
+  assert.equal(resourceList.result.cacheScope,'public');
+  assert.equal(resourceList.result.ttlMs,300000);
+  const resourceRead=await ask({jsonrpc:'2.0',id:'resource-read',method:'resources/read',params:{uri:'pilah://status',_meta:meta()}});
+  assert.equal(resourceRead.result.resultType,'complete');
+  assert.equal(resourceRead.result.cacheScope,'private');
+  assert.equal(resourceRead.result.ttlMs,0);
+  const promptList=await ask({jsonrpc:'2.0',id:'prompts',method:'prompts/list',params:{_meta:meta()}});
+  assert.equal(promptList.result.resultType,'complete');
+  assert.equal(promptList.result.cacheScope,'public');
+  assert.equal(promptList.result.ttlMs,300000);
+
+  const denied=await ask({jsonrpc:'2.0',id:'call',method:'tools/call',params:{
+   name:'pilah_context',arguments:{workspace:'/tmp'},_meta:meta()
+  }});
+  assert.equal(denied.result.resultType,'complete');
+  assert.equal(denied.result.isError,true);
+
+  const missingMeta=await ask({jsonrpc:'2.0',id:'missing',method:'tools/list',params:{}});
+  assert.equal(missingMeta.error.code,-32602);
+  const unsupported=await ask({jsonrpc:'2.0',id:'unsupported',method:'tools/list',params:{_meta:meta('2099-01-01')}});
+  assert.equal(unsupported.error.code,-32022);
+  assert.ok(unsupported.error.data.supported.includes('2026-07-28'));
+
+  const legacyHandshake=await ask({jsonrpc:'2.0',id:'legacy-after-modern',method:'initialize',params:{protocolVersion:'2025-11-25',capabilities:{},clientInfo:{name:'legacy',version:'1'}}});
+  assert.equal(legacyHandshake.error.code,-32600);
+ }finally{await close()}
+});
+
+test('legacy MCP results retain the pre-2026 wire shape without resultType',async()=>{
+ const {ask,close}=spawnServer();
+ try{
+  const init=await ask({jsonrpc:'2.0',id:'legacy-init',method:'initialize',params:{protocolVersion:'2025-11-25',capabilities:{},clientInfo:{name:'legacy',version:'1'}}});
+  assert.equal(init.result.protocolVersion,'2025-11-25');
+  const listed=await ask({jsonrpc:'2.0',id:'legacy-list',method:'tools/list',params:{}});
+  assert.equal(listed.result.tools.length,4);
+  assert.equal(listed.result.resultType,undefined);
+  assert.equal(listed.result._meta,undefined);
+ }finally{await close()}
+});

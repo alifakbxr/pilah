@@ -12,14 +12,33 @@ import {getMcpAppHtml} from './mcp-app.mjs';
 import {readSkillGuidanceStatus} from './hook-status.mjs';
 
 const server={name:'pilah',version:pkg.version}, engine=new Engine();
-// Preserve earlier IDE handshakes while supporting the shared stdio
-// tools/resources subset through 2025-11-25. Older draft 2024-10-07 stays
-// supported for existing installations; no tasks, HTTP or 2026 discovery.
-const MCP_PROTOCOL='2024-11-05';
-const MCP_PROTOCOLS=new Set(['2024-10-07','2024-11-05','2025-03-26','2025-06-18','2025-11-25']);
+const LEGACY_PROTOCOL='2024-11-05';
+const LEGACY_PROTOCOLS=['2024-10-07','2024-11-05','2025-03-26','2025-06-18','2025-11-25'];
+const MODERN_PROTOCOL='2026-07-28';
+const SUPPORTED_PROTOCOLS=[MODERN_PROTOCOL,...LEGACY_PROTOCOLS];
+const META_PROTOCOL='io.modelcontextprotocol/protocolVersion';
+const META_CLIENT_INFO='io.modelcontextprotocol/clientInfo';
+const META_CLIENT_CAPABILITIES='io.modelcontextprotocol/clientCapabilities';
+const META_SERVER_INFO='io.modelcontextprotocol/serverInfo';
+// One stdio process represents one client connection. The opening request pins
+// the connection to a protocol era; modern requests remain stateless per-call.
+let connectionEra=null;
+let legacyProtocolVersion=null;
 const io=readline.createInterface({input:process.stdin,crlfDelay:Infinity,terminal:false});
-const answer=(id,result,error)=>{
-  const message={jsonrpc:'2.0',id,...(error?{error:{code:error.code||-32603,message:String(error.message||error).slice(0,300),...(error.data?{data:error.data}:{})}}:{result})};
+const answer=(id,result,error,method)=>{
+  const modern=connectionEra==='modern'&&!error;
+  const cacheable=modern&&['tools/list','prompts/list','resources/list','resources/read'].includes(method);
+  const cacheHints=cacheable?{
+    ttlMs:method==='resources/read'?0:300000,
+    cacheScope:method==='resources/read'?'private':'public'
+  }:{};
+  const payload=modern?{
+    ...result,
+    ...cacheHints,
+    resultType:'complete',
+    _meta:{...(result?._meta||{}),[META_SERVER_INFO]:server}
+  }:result;
+  const message={jsonrpc:'2.0',id,...(error?{error:{code:error.code||-32603,message:String(error.message||error).slice(0,300),...(error.data?{data:error.data}:{})}}:{result:payload})};
   process.stdout.write(JSON.stringify(message)+'\n');
 };
 
@@ -37,8 +56,6 @@ function getActiveSession(){
     const stat=fs.lstatSync(file);
     if(!stat.isFile()||stat.size>128*1024)return null;
     const data=JSON.parse(fs.readFileSync(file,'utf8'));
-    // This stdio server is shared across sessions. Never infer a calling client's
-    // session when recent parent/subagent or other project IDs coexist.
     const identities=new Set(Object.values(data?.byWorkspace||{}).map(x=>x?.conversationId).filter(Boolean));
     if(identities.size>1)return null;
     const active=data?.latest;
@@ -47,17 +64,11 @@ function getActiveSession(){
   }catch{return null}
 }
 function readResource(uri){
-  if(uri==='ui://pilah/app.html'){
-    return {type:'html',html:getMcpAppHtml()};
-  }
+  if(uri==='ui://pilah/app.html')return {type:'html',html:getMcpAppHtml()};
   if(uri.replace(/^a2a:\/\//,'pilah://')==='pilah://status'){
     return {
-      name:'pilah',
-      version:server.version,
-      mode:getA2AMode(),
-      compact_mode:getCompactMode(),
-      auto_trust:getAutoTrustMode(),
-      data_dir_configured:fs.existsSync(dataDir()),
+      name:'pilah',version:server.version,mode:getA2AMode(),compact_mode:getCompactMode(),
+      auto_trust:getAutoTrustMode(),data_dir_configured:fs.existsSync(dataDir()),
       authorized_workspace_count:loadAllowlist().length,
       antigravity_workspace_count:loadAntigravityWorkspaces().length,
       active_workspace_authorized:(()=>{
@@ -75,7 +86,7 @@ function readResource(uri){
   }
   if(uri.replace(/^a2a:\/\//,'pilah://')==='pilah://side-questions'){
     const active=getActiveSession();
-    if(!active?.conversationId || !active?.workspace) return {status:'no_active_session',side_questions:[]};
+    if(!active?.conversationId || !active?.workspace)return {status:'no_active_session',side_questions:[]};
     const root=requireAuthorizedWorkspace(active.workspace);
     const wsId=engine.store.register(root);
     return {side_questions:engine.store.listSideQuestions({workspaceId:wsId,conversationId:active.conversationId,limit:20})};
@@ -88,29 +99,73 @@ function readResource(uri){
   throw Object.assign(new Error('Resource not found'),{code:-32002});
 }
 
+function protocolError(requested){
+  return Object.assign(new Error('Unsupported protocol version'),{
+    code:-32022,
+    data:{supported:SUPPORTED_PROTOCOLS,requested:typeof requested==='string'?requested.slice(0,40):null}
+  });
+}
+function selectModernRequest(req){
+  const meta=req?.params?._meta;
+  if(!meta||typeof meta!=='object'||Array.isArray(meta))throw Object.assign(new Error('Modern MCP requests require params._meta'),{code:-32602});
+  const requested=meta[META_PROTOCOL];
+  if(typeof requested!=='string')throw Object.assign(new Error('Missing MCP protocol version metadata'),{code:-32602});
+  if(requested!==MODERN_PROTOCOL)throw protocolError(requested);
+  const capabilities=meta[META_CLIENT_CAPABILITIES];
+  if(!capabilities||typeof capabilities!=='object'||Array.isArray(capabilities))throw Object.assign(new Error('Missing or invalid client capabilities metadata'),{code:-32602});
+  const clientInfo=meta[META_CLIENT_INFO];
+  if(clientInfo!==undefined&&(!clientInfo||typeof clientInfo!=='object'||Array.isArray(clientInfo)||
+    typeof clientInfo.name!=='string'||typeof clientInfo.version!=='string')){
+    throw Object.assign(new Error('Invalid client identity metadata'),{code:-32602});
+  }
+  if(connectionEra==='legacy')throw Object.assign(new Error('This connection selected the legacy MCP protocol era'),{code:-32600});
+  connectionEra='modern';
+  return requested;
+}
+function modernCapabilities(){
+  return {tools:{},resources:{},prompts:{}};
+}
+
 function route(req){
   if(req?.jsonrpc!=='2.0'||typeof req.method!=='string')throw Object.assign(new Error('Invalid JSON-RPC request'),{code:-32600});
+  if(req.method==='initialize'){
+    if(connectionEra==='modern')throw Object.assign(new Error('Modern MCP connections do not use initialize'),{code:-32600});
+    const requested=req.params?.protocolVersion??LEGACY_PROTOCOL;
+    if(!LEGACY_PROTOCOLS.includes(requested))throw Object.assign(new Error('Unsupported MCP protocol version'),{code:-32602,data:{requested:typeof requested==='string'?requested.slice(0,40):null,supported:LEGACY_PROTOCOLS}});
+    connectionEra='legacy';
+    legacyProtocolVersion=requested;
+    return {protocolVersion:requested,capabilities:{tools:{listChanged:false},resources:{subscribe:false,listChanged:false}},serverInfo:server};
+  }
+  if(req.method==='server/discover'){
+    selectModernRequest(req);
+    return {
+      supportedVersions:SUPPORTED_PROTOCOLS,
+      capabilities:modernCapabilities(),
+      _meta:{[META_SERVER_INFO]:server},
+      ttlMs:3600000,
+      cacheScope:'public',
+      instructions:'PILAH provides local-first, native-first code intelligence, bounded context planning, impact analysis, task continuity and evidence-scoped verification. Antigravity remains responsible for execution, permissions and agent selection.',
+    };
+  }
+  if(req.params?._meta!==undefined){
+    selectModernRequest(req);
+  }else if(connectionEra==='modern'){
+    throw Object.assign(new Error('Modern MCP requests require per-request protocol metadata'),{code:-32602});
+  }else if(connectionEra===null){
+    // Preserve the historical permissive stdio behavior for older hosts that
+    // omit initialize. A modern client must use server/discover or _meta.
+    connectionEra='legacy';
+    legacyProtocolVersion=LEGACY_PROTOCOL;
+  }
   switch(req.method){
-    case 'initialize':{
-      const requested=req.params?.protocolVersion??MCP_PROTOCOL;
-      if(!MCP_PROTOCOLS.has(requested))throw Object.assign(new Error('Unsupported MCP protocol version'),{code:-32602,data:{requested:typeof requested==='string'?requested.slice(0,40):null,supported:[...MCP_PROTOCOLS]}});
-      return {protocolVersion:requested,capabilities:{tools:{listChanged:false},resources:{subscribe:false,listChanged:false}},serverInfo:server};
-    }
     case 'ping':return {};
     case 'tools/list':{
       const tools=getListedTools().map(t=>{
         if(t.name==='pilah_context'){
-          return {
-            ...t,
-            _meta:{
-              ui:{resourceUri:'ui://pilah/app.html'},
-              'com.google.antigravity/ui':{
-                entrypoints:[
-                  {type:'aux_pane',title:'PILAH Dashboard'}
-                ]
-              }
-            }
-          };
+          return {...t,_meta:{
+            ui:{resourceUri:'ui://pilah/app.html'},
+            'com.google.antigravity/ui':{entrypoints:[{type:'aux_pane',title:'PILAH Dashboard'}]}
+          }};
         }
         return t;
       });
@@ -120,18 +175,10 @@ function route(req){
       const {name,arguments:args={}}=req.params||{};validateArgs(name,args);
       let result;
       switch(name){
-        case 'pilah_context':
-        case 'a2a_context':
-        case 'verifykit_context':result=engine.context(args);break;
-        case 'pilah_impact':
-        case 'a2a_impact':
-        case 'verifykit_impact':result=engine.impact(args);break;
-        case 'pilah_verify':
-        case 'a2a_verify':
-        case 'verifykit_verify':result=engine.verify(args);break;
-        case 'pilah_evidence':
-        case 'a2a_evidence':
-        case 'verifykit_evidence':result=engine.evidence(args);break;
+        case 'pilah_context':case 'a2a_context':case 'verifykit_context':result=engine.context(args);break;
+        case 'pilah_impact':case 'a2a_impact':case 'verifykit_impact':result=engine.impact(args);break;
+        case 'pilah_verify':case 'a2a_verify':case 'verifykit_verify':result=engine.verify(args);break;
+        case 'pilah_evidence':case 'a2a_evidence':case 'verifykit_evidence':result=engine.evidence(args);break;
         default:throw new Error('Unknown tool: '+name);
       }
       const text=JSON.stringify(result);
@@ -144,9 +191,7 @@ function route(req){
       const uri=req.params?.uri;
       if(typeof uri!=='string'||!uri)throw Object.assign(new Error('Missing resource uri'),{code:-32602});
       const payload=readResource(uri);
-      if(payload?.type==='html'){
-        return {contents:[{uri,mimeType:'text/html;profile=mcp-app',text:payload.html}]};
-      }
+      if(payload?.type==='html')return {contents:[{uri,mimeType:'text/html;profile=mcp-app',text:payload.html}]};
       const content=JSON.stringify(payload);
       if(Buffer.byteLength(content,'utf8')>64*1024)throw new Error('MCP resource response exceeds 64 KiB');
       return {contents:[{uri,mimeType:'application/json',text:content}]};
@@ -160,15 +205,19 @@ io.on('line',(line)=>{
   if(line.length>180000){answer(null,null,{code:-32600,message:'Request too large'});return}
   let req;
   try{req=JSON.parse(line)}catch{answer(null,null,{code:-32700,message:'Parse error'});return}
-  if(!req || typeof req!=='object' || Array.isArray(req)){answer(null,null,{code:-32600,message:'Invalid JSON-RPC request'});return}
-  if(req.id!==undefined && req.id!==null && typeof req.id!=='string' && typeof req.id!=='number'){
+  if(!req||typeof req!=='object'||Array.isArray(req)){answer(null,null,{code:-32600,message:'Invalid JSON-RPC request'});return}
+  if(req.id!==undefined&&req.id!==null&&typeof req.id!=='string'&&typeof req.id!=='number'){
     answer(null,null,{code:-32600,message:'Invalid JSON-RPC id'});return;
   }
-  // JSON-RPC notifications have no response and MUST NOT run data-changing tool handlers.
-  if(req.id===undefined)return;
-  try{answer(req.id,route(req))}catch(e){
-    if(req.method==='tools/call'){answer(req.id,{content:[{type:'text',text:JSON.stringify(classifyMcpFailure(req.params?.name,e))}],isError:true});return}
-    if(req.method==='resources/read' && e?.code!==-32002 && e?.code!==-32602){
+  if(req.id===undefined){
+    // Notifications never execute state-changing handlers. Validate modern
+    // per-request metadata but correctly emit no JSON-RPC response.
+    if(req.params?._meta!==undefined)try{selectModernRequest(req)}catch{}
+    return;
+  }
+  try{answer(req.id,route(req),null,req.method)}catch(e){
+    if(req.method==='tools/call'){answer(req.id,{content:[{type:'text',text:JSON.stringify(classifyMcpFailure(req.params?.name,e))}],isError:true},null,req.method);return}
+    if(req.method==='resources/read'&&e?.code!==-32002&&e?.code!==-32602){
       const safe=classifyMcpFailure('resources/read',e);
       answer(req.id,null,{code:-32000,message:safe.code+': '+safe.message});return;
     }

@@ -15,7 +15,7 @@
 | Adaptive context | Budgeted graph-ranked context planning, bounded multi-file slices, source-window limits and explicit deferred candidates | Estimates are not provider tokenizer measurements |
 | Engineering memory | Revision-aware checkpoints, task context snapshots, freshness checks and bounded recovery | Explicit checkpoint data is not proof that work completed |
 | Workflow intelligence | Adaptive task phases, risk-sensitive approval gates, review context and instruction-drift analysis | PILAH advises; Antigravity remains the executor |
-| MCP compatibility | Full local initialize / initialized-notification / tools-list lifecycle and protocol compatibility matrix | Local stdio success does not prove host registration or agent selection |
+| MCP compatibility | Dual-era stdio server: modern `2026-07-28` discovery/per-request metadata/result envelopes plus legacy initialize protocols; local matrix probes both eras | HTTP transport, Tasks extension and host protocol selection are not claimed |
 | Skill intelligence | Task- and recovery-checkpoint-aware routing, bounded deduplication and modern `read_file` usage observation | Suggested Skills are not guaranteed to be loaded |
 | Hook observability | Human-readable recommendation messages and privacy-safe status exposed through `pilah://status` | Status records hook decisions, not proof of model-side Skill use |
 | Verification | Evidence-scoped validation, task acceptance and regression checks | Source CI does not substitute for independent application acceptance |
