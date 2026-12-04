@@ -19,8 +19,8 @@ export class Store {
     if(unsafe.some(p=>isSamePath(p,this.base)))throw new Error('PILAH data directory must be a dedicated private directory');
     fs.mkdirSync(this.base,{recursive:true,mode:0o700});
     const dataStat=fs.lstatSync(this.base);
-    if(dataStat.isSymbolicLink()||!dataStat.isDirectory())throw new Error('A2A data directory must be a real directory');
-    if(process.platform!=='win32'&&(dataStat.mode&0o002)!==0)throw new Error('A2A data directory cannot be world-writable');
+    if(dataStat.isSymbolicLink()||!dataStat.isDirectory())throw new Error('PILAH data directory must be a real directory');
+    if(process.platform!=='win32'&&(dataStat.mode&0o002)!==0)throw new Error('PILAH data directory cannot be world-writable');
     try{fs.chmodSync(this.base,0o700)}catch{}
     const pilahFile=path.join(this.base,'pilah.sqlite');
     const rejectUnsafeDbPath=(file)=>{
