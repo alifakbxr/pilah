@@ -43,7 +43,7 @@ const answer=(id,result,error,method)=>{
 };
 
 const RESOURCES = [
-  {uri:'ui://pilah/app.html',name:'PILAH Dashboard App',description:'Read-only UI reference; not live workspace graph, plugin health, permissions, or model token usage.',mimeType:'text/html;profile=mcp-app'},
+  {uri:'ui://pilah/app.html',name:'PILAH Dashboard App',description:'PILAH dashboard entry point. Workspace and runtime data are available only through separately authorized resources.',mimeType:'text/html;profile=mcp-app'},
   {uri:'pilah://status',name:'PILAH Status',description:'Current PILAH modes and redacted workspace counts; no local paths.',mimeType:'application/json'},
   {uri:'pilah://tokens/session',name:'PILAH Session Diagnostics',description:'Local session event counts only; model token totals require official Antigravity CLI JSON output.',mimeType:'application/json'},
   {uri:'pilah://workspace/summary',name:'PILAH Workspace Summary',description:'Active workspace graph coverage and estimated source inventory; not model token usage.',mimeType:'application/json'},
@@ -56,15 +56,133 @@ function getActiveSession(){
     const stat=fs.lstatSync(file);
     if(!stat.isFile()||stat.size>128*1024)return null;
     const data=JSON.parse(fs.readFileSync(file,'utf8'));
-    const identities=new Set(Object.values(data?.byWorkspace||{}).map(x=>x?.conversationId).filter(Boolean));
-    if(identities.size>1)return null;
     const active=data?.latest;
-    const workspace=active?.workspacePaths?.[0] || active?.cwd;
-    return active?.conversationId && workspace ? {conversationId:active.conversationId,workspace} : null;
+    if(typeof active?.conversationId!=='string'||!active.conversationId)return null;
+    const byWorkspace=data?.byWorkspace&&typeof data.byWorkspace==='object'?data.byWorkspace:{};
+    const candidates=[...(Array.isArray(active.workspacePaths)?active.workspacePaths:[]),active.cwd]
+      .filter((value,index,array)=>typeof value==='string'&&value&&array.indexOf(value)===index);
+    const workspace=candidates.find(value=>byWorkspace[value]?.conversationId===active.conversationId);
+    return workspace ? {conversationId:active.conversationId,workspace,updatedAt:active.updatedAt||byWorkspace[workspace]?.updatedAt||data.updatedAt||null} : null;
   }catch{return null}
 }
+function dashboardSnapshot(){
+  const active=getActiveSession();
+  const mode=getPilahMode();
+  const guidance=readSkillGuidanceStatus(engine.store.base);
+  const snapshot={
+    version:server.version,
+    mode,
+    compact_mode:getCompactMode(),
+    auto_trust:getAutoTrustMode(),
+    authorized_workspace_count:loadAllowlist().length,
+    antigravity_workspace_count:loadAntigravityWorkspaces().length,
+    session:{status:active?'observed':'not_observed',last_seen:active?.updatedAt||null},
+    skill_guidance:guidance?{status:guidance.status,skills:guidance.skills,updated_at:guidance.updated_at}:{status:'unknown'},
+    workspace:null,
+    graph:{nodes:[],edges:[],counts:{files:0,nodes:0,relations:0,tests:0},status:'unavailable'},
+    tasks:[],
+    activity:[],
+    evidence:{runs:0,passed:0,failed:0,blocked:0},
+    recovery:{incidents:0,hypotheses:0},
+    skills:[],
+    limitations:[
+      'Static source relationships are not runtime call traces.',
+      'MAY_TEST and derived edges are candidates, not verified test coverage.',
+      'Skill usage is caller-attested and does not prove every task step.',
+      'Token and payload estimates are not provider billing or proven savings.'
+    ]
+  };
+  if(!active?.workspace)return snapshot;
+  try{
+    const root=requireAuthorizedWorkspace(active.workspace);
+    const wsId=engine.store.register(root);
+    const revision=engine.store.latest(wsId);
+    const counts={
+      files:engine.store.get('SELECT COUNT(*) AS n FROM files WHERE workspace_id=?',wsId)?.n||0,
+      nodes:engine.store.get('SELECT COUNT(*) AS n FROM nodes WHERE workspace_id=?',wsId)?.n||0,
+      relations:engine.store.get('SELECT COUNT(*) AS n FROM edges WHERE workspace_id=?',wsId)?.n||0,
+      tests:engine.store.get("SELECT COUNT(*) AS n FROM nodes WHERE workspace_id=? AND kind='test'",wsId)?.n||0
+    };
+    const nodes=engine.store.all('SELECT id,kind,label,file_path,line,basis FROM nodes WHERE workspace_id=? ORDER BY kind,label LIMIT 240',wsId)
+      .map(n=>({id:n.id,kind:n.kind,label:n.label,path:n.file_path,line:n.line,basis:n.basis}));
+    const ids=new Set(nodes.map(n=>n.id));
+    const edges=engine.store.all('SELECT source,target,kind,basis,state FROM edges WHERE workspace_id=? ORDER BY kind,source LIMIT 480',wsId)
+      .filter(e=>ids.has(e.source)&&ids.has(e.target))
+      .map(e=>({source:e.source,target:e.target,kind:e.kind,basis:e.basis,state:e.state}));
+    const tasks=engine.store.all('SELECT id,goal,status,phase,version,updated_at FROM tasks WHERE workspace_id=? ORDER BY updated_at DESC LIMIT 30',wsId);
+    const workNodes=[],workEdges=[];
+    const taskIds=tasks.map(task=>task.id);
+    const checkpoints=taskIds.length?engine.store.all(
+      'SELECT task_id,sequence,source_revision,created_at FROM task_checkpoints WHERE task_id IN ('+taskIds.map(()=>'?').join(',')+') ORDER BY sequence DESC LIMIT 160',
+      ...taskIds
+    ):[];
+    const contextFiles=taskIds.length?engine.store.all(
+      'SELECT task_id,checkpoint_sequence,file_path,role FROM task_context_files WHERE task_id IN ('+taskIds.map(()=>'?').join(',')+') ORDER BY checkpoint_sequence DESC LIMIT 200',
+      ...taskIds
+    ):[];
+    for(const task of tasks){
+      const taskId='task:'+task.id;
+      workNodes.push({id:taskId,kind:'task',label:task.goal.slice(0,90),status:task.status,phase:task.phase});
+    }
+    for(const cp of checkpoints){
+      const taskId='task:'+cp.task_id,cpId='checkpoint:'+cp.task_id+':'+cp.sequence;
+      workNodes.push({id:cpId,kind:'checkpoint',label:'Checkpoint '+cp.sequence,revision:cp.source_revision,created_at:cp.created_at});
+      workEdges.push({source:taskId,target:cpId,kind:'HAS_CHECKPOINT',basis:'recorded',state:'observed'});
+    }
+    for(const file of contextFiles){
+      const cpId='checkpoint:'+file.task_id+':'+file.checkpoint_sequence;
+      const fileId='taskfile:'+file.task_id+':'+file.checkpoint_sequence+':'+file.file_path;
+      if(!checkpoints.some(cp=>cp.task_id===file.task_id&&cp.sequence===file.checkpoint_sequence))continue;
+      workNodes.push({id:fileId,kind:'file',label:file.file_path,path:file.file_path,role:file.role});
+      workEdges.push({source:cpId,target:fileId,kind:'CAPTURED_FILE',basis:'recorded',state:'observed'});
+    }
+    const incidents=engine.store.all('SELECT id,title,state,related_paths_json,created_at FROM incidents WHERE workspace_id=? ORDER BY created_at DESC LIMIT 25',wsId);
+    for(const incident of incidents){
+      const incidentId='incident:'+incident.id;
+      workNodes.push({id:incidentId,kind:'incident',label:incident.title.slice(0,90),status:incident.state,created_at:incident.created_at});
+      let related=[];try{related=JSON.parse(incident.related_paths_json||'[]')}catch{}
+      for(const rel of Array.isArray(related)?related.slice(0,20):[]){
+        if(typeof rel!=='string')continue;
+        const fileId='incidentfile:'+incident.id+':'+rel;
+        workNodes.push({id:fileId,kind:'file',label:rel,path:rel});
+        workEdges.push({source:incidentId,target:fileId,kind:'RELATES_TO',basis:'recorded',state:'observed'});
+      }
+    }
+    const hypotheses=engine.store.all('SELECT id,incident_id,description,status,parent_hypothesis_id,created_at FROM hypotheses WHERE workspace_id=? ORDER BY created_at DESC LIMIT 40',wsId);
+    for(const hypothesis of hypotheses){
+      const hypothesisId='hypothesis:'+hypothesis.id;
+      workNodes.push({id:hypothesisId,kind:'hypothesis',label:hypothesis.description.slice(0,90),status:hypothesis.status,created_at:hypothesis.created_at});
+      if(hypothesis.incident_id&&incidents.some(x=>x.id===hypothesis.incident_id))
+        workEdges.push({source:hypothesisId,target:'incident:'+hypothesis.incident_id,kind:'INVESTIGATES',basis:'recorded',state:'observed'});
+      if(hypothesis.parent_hypothesis_id&&hypotheses.some(x=>x.id===hypothesis.parent_hypothesis_id))
+        workEdges.push({source:hypothesisId,target:'hypothesis:'+hypothesis.parent_hypothesis_id,kind:'CHILD_HYPOTHESIS',basis:'recorded',state:'observed'});
+    }
+    const skillRows=engine.store.all('SELECT skill_name,source,usage_count,last_used_at FROM skill_usage WHERE workspace_id=? ORDER BY last_used_at DESC LIMIT 30',wsId);
+    const activity=engine.store.all('SELECT tool_name,action,raw_scope_tokens,response_tokens,tokens_saved,created_at,scan_duration_ms,scan_read_files,scan_reused_files FROM telemetry WHERE workspace_id=? ORDER BY created_at DESC LIMIT 30',wsId);
+    const runs=engine.store.all('SELECT verdict,COUNT(*) AS n FROM runs WHERE workspace_id=? GROUP BY verdict',wsId);
+    const recovery={
+      incidents:engine.store.get('SELECT COUNT(*) AS n FROM incidents WHERE workspace_id=?',wsId)?.n||0,
+      hypotheses:engine.store.get('SELECT COUNT(*) AS n FROM hypotheses WHERE workspace_id=?',wsId)?.n||0
+    };
+    const evidence={runs:0,passed:0,failed:0,blocked:0};
+    for(const row of runs){evidence.runs+=row.n;if(Object.hasOwn(evidence,row.verdict))evidence[row.verdict]=row.n}
+    snapshot.workspace={name:path.basename(root),revision:revision?.id||null,indexed:counts.files>0};
+    snapshot.graph={nodes,edges,counts,status:counts.nodes?'available':'empty'};
+    snapshot.tasks=tasks;
+    snapshot.workGraph={nodes:workNodes.slice(0,240),edges:workEdges.slice(0,480),counts:{nodes:workNodes.length,relations:workEdges.length},status:workNodes.length?'available':'empty'};
+    snapshot.skills=skillRows;
+    snapshot.activity=activity;
+    snapshot.evidence=evidence;
+    snapshot.recovery=recovery;
+  }catch{
+    snapshot.workspace={status:'not_authorized'};
+    snapshot.graph.status='not_authorized';
+  }
+  return snapshot;
+}
+
 function readResource(uri){
-  if(uri==='ui://pilah/app.html')return {type:'html',html:getMcpAppHtml()};
+  if(uri==='ui://pilah/app.html')return {type:'html',html:getMcpAppHtml(dashboardSnapshot())};
   if(uri==='pilah://status'){
     return {
       name:'pilah',version:server.version,mode:getPilahMode(),compact_mode:getCompactMode(),
@@ -164,7 +282,7 @@ function route(req){
         if(t.name==='pilah_context'){
           return {...t,_meta:{
             ui:{resourceUri:'ui://pilah/app.html'},
-            'com.google.antigravity/ui':{entrypoints:[{type:'aux_pane',title:'PILAH Dashboard'}]}
+            'com.google.antigravity/ui':{entrypoints:[{type:'global',title:'PILAH Dashboard'},{type:'aux_pane',title:'PILAH Dashboard'}]}
           }};
         }
         return t;

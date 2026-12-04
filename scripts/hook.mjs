@@ -118,20 +118,30 @@ export function detectSideQuestionInfo(payload, transcriptPath) {
 
 function recordActiveSession(payload, baseDir) {
   const convId = sanitizeConversationId(payload?.conversationId);
-  const transcriptPath = vettedTranscript(payload?.transcriptPath,convId)?.logFile||null;
-  const workspacePaths = Array.isArray(payload?.workspacePaths)
-    ? payload.workspacePaths.filter(w => typeof w === 'string' && w.length<=1024 && path.isAbsolute(w)).slice(0,32)
-    : [];
-  const cwd = typeof payload?.cwd === 'string' && payload.cwd.length<=1024 && path.isAbsolute(payload.cwd) ? payload.cwd : null;
   if (!convId) return;
-
   const sessionFile = path.join(baseDir, 'active-session.json');
   const existing=safeLocalJson(sessionFile)||{};
-
   const prev = existing.latest || {};
+  const continuing=prev.conversationId===convId;
+  const transcriptPath = vettedTranscript(payload?.transcriptPath,convId)?.logFile||(continuing?prev.transcriptPath:null);
+  const providedWorkspaces=Array.isArray(payload?.workspacePaths)
+    ? payload.workspacePaths.filter(w => typeof w === 'string' && w.length<=1024 && path.isAbsolute(w)).slice(0,32)
+    : [];
+  const workspacePaths=providedWorkspaces.length?providedWorkspaces:(continuing&&Array.isArray(prev.workspacePaths)?prev.workspacePaths:[]);
+  const providedCwd=typeof payload?.cwd === 'string' && payload.cwd.length<=1024 && path.isAbsolute(payload.cwd) ? payload.cwd : null;
+  const cwd=providedCwd||(continuing&&typeof prev.cwd==='string'?prev.cwd:null);
   const prevWs = Array.isArray(prev.workspacePaths) ? prev.workspacePaths.join('|') : '';
   const nextWs = workspacePaths.join('|');
   if (prev.conversationId === convId && prev.transcriptPath === transcriptPath && prevWs === nextWs && prev.cwd === cwd) {
+    // Continue Chat reuses the same conversation identity. Refresh its
+    // observation timestamp instead of leaving a stale SessionStart heartbeat.
+    const now=new Date().toISOString();
+    const byWorkspace={...(existing.byWorkspace||{})};
+    for(const ws of workspacePaths){
+      if(byWorkspace[ws]?.conversationId===convId)byWorkspace[ws]={...byWorkspace[ws],updatedAt:now};
+    }
+    if(cwd&&byWorkspace[cwd]?.conversationId===convId)byWorkspace[cwd]={...byWorkspace[cwd],updatedAt:now};
+    writeJsonSecure(sessionFile,{...existing,updatedAt:now,latest:{...prev,updatedAt:now},byWorkspace});
     return;
   }
 
@@ -384,7 +394,11 @@ export function handleHookEvent(payload, { baseDir = dataDir() } = {}) {
   const event = payload.hookEventName || payload.hook_event_name || '';
 
   if (event === 'PreInvocation') {
-    return recommendSkillGuidance(payload,baseDir);
+    // Antigravity can continue an existing conversation without emitting a new
+    // SessionStart. Refresh only session metadata here; skill-hook.mjs owns
+    // PreInvocation guidance so it is not calculated and injected twice.
+    recordActiveSession(payload, baseDir);
+    return {};
   } else if (event === 'SessionStart') {
     recordActiveSession(payload, baseDir);
   } else if (event === 'PreToolUse') {

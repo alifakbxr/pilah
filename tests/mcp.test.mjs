@@ -40,6 +40,7 @@ test('MCP handshake, default 4-tool listing, legacy alias routing, resources, an
     assert.ok(tools.result.tools.every(t=>t.name.startsWith('pilah_')));
     const ctxTool=tools.result.tools.find(t=>t.name==='pilah_context');
     assert.equal(ctxTool?._meta?.ui?.resourceUri,'ui://pilah/app.html');
+    assert.deepEqual(ctxTool?._meta?.['com.google.antigravity/ui']?.entrypoints?.map(x=>x.type),['global','aux_pane']);
 
     for(const retiredName of ['a2a_context','verifykit_context']){
       const retired=await ask({jsonrpc:'2.0',id:'retired-'+retiredName,method:'tools/call',params:{name:retiredName,arguments:{workspace:'/tmp'}}});
@@ -62,6 +63,15 @@ test('MCP handshake, default 4-tool listing, legacy alias routing, resources, an
     assert.ok(!skelJson.files[0].skeleton.includes('// comment'));
     assert.ok(skelJson.files[0].skeleton.includes('https://a.com//b'));
 
+    const dataDir=path.join(temp,'db');
+    fs.mkdirSync(dataDir,{recursive:true});
+    fs.writeFileSync(path.join(dataDir,'active-session.json'),JSON.stringify({
+      latest:{conversationId:'dashboard-session',workspacePaths:[work],cwd:work,updatedAt:new Date().toISOString()},
+      byWorkspace:{
+        [work]:{conversationId:'dashboard-session',updatedAt:new Date().toISOString()},
+        [path.join(temp,'other-proj')]:{conversationId:'older-conversation',updatedAt:new Date(Date.now()-60000).toISOString()}
+      }
+    }));
     const resList=await ask({jsonrpc:'2.0',id:5,method:'resources/list',params:{}});
     assert.ok(resList.result.resources.length>=4);
     assert.ok(resList.result.resources.some(r=>r.uri==='ui://pilah/app.html'));
@@ -69,6 +79,13 @@ test('MCP handshake, default 4-tool listing, legacy alias routing, resources, an
     const appRead=await ask({jsonrpc:'2.0',id:51,method:'resources/read',params:{uri:'ui://pilah/app.html'}});
     assert.equal(appRead.result.contents[0].mimeType,'text/html;profile=mcp-app');
     assert.ok(appRead.result.contents[0].text.includes('PILAH Dashboard'));
+    assert.ok(appRead.result.contents[0].text.includes('Memory Graph'));
+    assert.ok(appRead.result.contents[0].text.includes('Capability inventory'));
+    assert.ok(appRead.result.contents[0].text.includes('Task memory graph'));
+    assert.ok(appRead.result.contents[0].text.includes('src/app.js'),'Dashboard should include authorized workspace graph data');
+    assert.ok(appRead.result.contents[0].text.includes('"status":"observed"'),'Latest session remains observable when other workspaces retain different conversations');
+    assert.ok(!appRead.result.contents[0].text.includes(temp),'Dashboard must not disclose absolute workspace or home paths');
+    assert.ok(!appRead.result.contents[0].text.includes('Illustrative Dependency Flow'));
     const resRead=await ask({jsonrpc:'2.0',id:6,method:'resources/read',params:{uri:'pilah://status'}});
     const statusObj=JSON.parse(resRead.result.contents[0].text);
     assert.equal(statusObj.name,'pilah');
@@ -85,7 +102,10 @@ test('MCP handshake, default 4-tool listing, legacy alias routing, resources, an
     const notTrusted=path.join(temp,'untrusted');
     fs.mkdirSync(notTrusted);
     fs.writeFileSync(path.join(notTrusted,'package.json'),JSON.stringify({name:'untrusted'}));
-    fs.writeFileSync(path.join(temp,'db','active-session.json'),JSON.stringify({latest:{conversationId:'untrusted-session',workspacePaths:[notTrusted]}}));
+    fs.writeFileSync(path.join(temp,'db','active-session.json'),JSON.stringify({
+      latest:{conversationId:'untrusted-session',workspacePaths:[notTrusted]},
+      byWorkspace:{[notTrusted]:{conversationId:'untrusted-session'}}
+    }));
     const deniedResource=await ask({jsonrpc:'2.0',id:16,method:'resources/read',params:{uri:'pilah://side-questions'}});
     assert.equal(deniedResource.error.code,-32000);
     assert.ok(!JSON.stringify(deniedResource).includes(temp),'Denied resources must not echo the host path');

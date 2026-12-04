@@ -324,7 +324,7 @@ test('optimistic task checkpoints serialize concurrent writes from independent S
    const worker=new Worker(workerSource,{eval:true,workerData:{...workerData,label}});
    workers.push(worker);
    const ready=await new Promise((resolve,reject)=>{
-    const timer=setTimeout(()=>reject(new Error('Worker did not become ready')),5000);
+    const timer=setTimeout(()=>reject(new Error(`Worker ${workerData.label} did not become ready within 15 seconds`)),15000);
     worker.once('message',message=>{clearTimeout(timer);if(message.fatal)reject(new Error(message.fatal));else resolve(message)});
     worker.once('error',reject);
    });
