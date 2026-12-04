@@ -135,6 +135,12 @@
               "maxLength": 500
             },
             "maxItems": 20
+          },
+          "budget_tokens": {
+            "type": "integer",
+            "minimum": 250,
+            "maximum": 8000,
+            "description": "Approximate source-window context budget for action=plan; not provider token usage."
           }
         }
       }
