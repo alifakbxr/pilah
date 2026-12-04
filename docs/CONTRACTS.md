@@ -169,7 +169,7 @@ SHA-256 fingerprints, a separate `instruction_revision`, Git worktree state,
 exact duplicate directive candidates, and narrowly matched positive/negative
 polarity conflicts.
 
-The audit is read-only and non-persistent. It never edits, merges, deletes or
+The `instructions` action is read-only and non-persistent. It never edits, merges, deletes or
 copies project instructions. Limits are 32 files, 64 KiB per file, 512 KiB
 total, and 400 analyzed directives. Possible conflicts are deterministic
 text-pattern candidates, not semantic policy verdicts. `clean` means no
