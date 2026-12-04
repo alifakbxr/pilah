@@ -17,6 +17,28 @@ function words(value) {
   return new Set(String(value || '').replace(/([a-z0-9])([A-Z])/g,'$1 $2').normalize('NFKC').toLowerCase()
     .split(/[^\p{L}\p{N}]+/u).filter(x => x.length > 1));
 }
+function pageRank(paths, edges, iterations=12) {
+  const count=paths.length;
+  if(!count)return new Map();
+  const damping=0.85;
+  const out=new Map(paths.map(file=>[file,[]]));
+  for(const edge of edges)if(out.has(edge.from)&&out.has(edge.to))out.get(edge.from).push(edge.to);
+  let ranks=new Map(paths.map(file=>[file,1/count]));
+  for(let step=0;step<iterations;step++){
+    const next=new Map(paths.map(file=>[file,(1-damping)/count]));
+    let dangling=0;
+    for(const file of paths){
+      const targets=out.get(file)||[];
+      if(!targets.length){dangling+=ranks.get(file)||0;continue;}
+      const share=damping*(ranks.get(file)||0)/targets.length;
+      for(const target of targets)next.set(target,(next.get(target)||0)+share);
+    }
+    const danglingShare=damping*dangling/count;
+    for(const file of paths)next.set(file,(next.get(file)||0)+danglingShare);
+    ranks=next;
+  }
+  return ranks;
+}
 function addReason(entry, reason) {
   if (!entry.reasons.includes(reason)) entry.reasons.push(reason);
 }
@@ -132,6 +154,8 @@ export function planContext(store, workspaceId, {
       }
     }
   }
+  const graphRanks=pageRank([...fileMap.keys()],imports);
+
   for (const edge of tests) {
     if (!lexicalSeeds.has(edge.source)) continue;
     const candidate = fileMap.get(edge.test);
@@ -143,10 +167,17 @@ export function planContext(store, workspaceId, {
 
   for (const file of fileMap.values()) {
     const hub = file.score > 0 ? Math.min(1.2, Math.log1p(degree.get(file.path) || 0) * 0.25) : 0;
+    const graphRank = graphRanks.get(file.path) || 0;
+    const rankBoost = file.score > 0 ? Math.min(0.8, Math.max(0, graphRank * fileMap.size - 1) * 0.35) : 0;
     if (hub) {
       file.score += hub;
       addReason(file, 'graph_connectivity');
     }
+    if (rankBoost) {
+      file.score += rankBoost;
+      addReason(file, 'dependency_page_rank');
+    }
+    file.graph_rank = Number((graphRank * fileMap.size).toFixed(3));
     file.symbols.sort((a, b) => (a.line || 0) - (b.line || 0) || a.name.localeCompare(b.name));
     file.symbols = file.symbols.slice(0, MAX_SYMBOLS_PER_FILE);
     file.relations = file.relations.slice(0, 8);
@@ -197,6 +228,7 @@ export function planContext(store, workspaceId, {
     selected_files: selected.map(file => ({
       path: file.path,
       score: Number(file.score.toFixed(3)),
+      graph_rank: file.graph_rank,
       estimated_tokens: file.estimated_tokens,
       reasons: file.reasons.slice(0, 6),
       symbols: file.symbols,
