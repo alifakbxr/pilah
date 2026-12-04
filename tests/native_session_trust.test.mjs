@@ -7,14 +7,14 @@ import {authorizeWorkspace,isWorkspaceAuthorized,invalidateWorkspaceCache} from 
 import {Engine} from '../src/engine.mjs';
 import {ALWAYS_ON_POLICY} from '../scripts/hook.mjs';
 
-test('A2A always-on asks for a trusted project workspace in under 350 characters',()=>{
+test('PILAH always-on asks for a trusted project workspace in under 350 characters',()=>{
  assert.ok(ALWAYS_ON_POLICY.length<=350);
  assert.match(ALWAYS_ON_POLICY,/workspace=/);
  assert.match(ALWAYS_ON_POLICY,/Native first/);
 });
 
 test('IDE Workspace Trust revocation takes effect without the 10s cached grant',()=>{
- const temp=fs.mkdtempSync(path.join(os.tmpdir(),'a2a-native-trust-revoke-'));
+ const temp=fs.mkdtempSync(path.join(os.tmpdir(),'pilah-native-trust-revoke-'));
  const old=process.env.HOME, home=path.join(temp,'home'),project=path.join(temp,'project');
  try{
   fs.mkdirSync(home);fs.mkdirSync(project);
@@ -25,7 +25,7 @@ test('IDE Workspace Trust revocation takes effect without the 10s cached grant',
   invalidateWorkspaceCache();
   assert.equal(isWorkspaceAuthorized(project),true);
   fs.writeFileSync(config,JSON.stringify({trustedWorkspaces:[]}));
-  assert.equal(isWorkspaceAuthorized(project),false,'A2A kept a revoked native trust grant');
+  assert.equal(isWorkspaceAuthorized(project),false,'PILAH kept a revoked native trust grant');
  }finally{
   if(old===undefined)delete process.env.HOME;else process.env.HOME=old;
   invalidateWorkspaceCache();
@@ -34,19 +34,19 @@ test('IDE Workspace Trust revocation takes effect without the 10s cached grant',
 });
 
 test('checkpoint mutations require an explicit conversation ID',()=>{
- const temp=fs.mkdtempSync(path.join(os.tmpdir(),'a2a-session-isolation-'));
- const oldHome=process.env.HOME,oldData=process.env.A2A_DATA_DIR;
+ const temp=fs.mkdtempSync(path.join(os.tmpdir(),'pilah-session-isolation-'));
+ const oldHome=process.env.HOME,oldData=process.env.PILAH_DATA_DIR;
  const home=path.join(temp,'home'),project=path.join(temp,'project');let engine;
  try{
   fs.mkdirSync(home);fs.mkdirSync(project);
   fs.writeFileSync(path.join(project,'package.json'),'{"name":"isolation"}');
-  process.env.HOME=home;process.env.A2A_DATA_DIR=path.join(temp,'store');
+  process.env.HOME=home;process.env.PILAH_DATA_DIR=path.join(temp,'store');
   authorizeWorkspace(project);engine=new Engine();
   assert.throws(()=>engine.evidence({workspace:project,operation:'save_checkpoint',task_summary:'Review auth and ledger'}),/Explicit conversation_id/);
  }finally{
   engine?.close();
   if(oldHome===undefined)delete process.env.HOME;else process.env.HOME=oldHome;
-  if(oldData===undefined)delete process.env.A2A_DATA_DIR;else process.env.A2A_DATA_DIR=oldData;
+  if(oldData===undefined)delete process.env.PILAH_DATA_DIR;else process.env.PILAH_DATA_DIR=oldData;
   invalidateWorkspaceCache();fs.rmSync(temp,{recursive:true,force:true});
  }
 });
