@@ -16,11 +16,11 @@ const cwd=fileURLToPath(new URL('../',import.meta.url));
 const testId='p0-native-tests';
 function setup(){
  const base=fs.mkdtempSync(path.join(os.tmpdir(),'pilah-p0-test-'));
- const saved=Object.fromEntries(['HOME','USERPROFILE','PILAH_DATA_DIR','PLUGIN_DATA','PLUGIN_DATA'].map(k=>[k,process.env[k]]));
+ const saved=Object.fromEntries(['HOME','USERPROFILE','PILAH_DATA_DIR' ,'PLUGIN_DATA'].map(k=>[k,process.env[k]]));
  const home=path.join(base,'home'),work=path.join(base,'work'),data=path.join(base,'data');
  fs.mkdirSync(home);fs.mkdirSync(work);
  process.env.HOME=home;process.env.USERPROFILE=home;process.env.PILAH_DATA_DIR=data;
- delete process.env.PLUGIN_DATA;delete process.env.PLUGIN_DATA;
+ delete process.env.PLUGIN_DATA;
  invalidateWorkspaceCache();
  authorizeWorkspace(work);
  return {base,home,work,data,env:{...process.env},clean(){
