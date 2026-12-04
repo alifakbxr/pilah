@@ -113,7 +113,7 @@ test('instruction drift action is revision-bound, read-only and does not rewrite
   assert.equal(fs.readFileSync(path.join(root,'AGENTS.md'),'utf8'),before);
 }));
 test('task context plan selects budgeted symbols and direct graph evidence',()=>withEngine((e,root,write)=>{
-  const result=e.context({workspace:root,action:'plan',task_description:'update login page authentication flow',budget_tokens:2500});
+  const result=e.context({workspace:root,action:'plan',query:'update login page authentication flow',budget_tokens:2500});
   assert.equal(result.action,'plan');
   assert.equal(result.read_only,true);
   assert.equal(result.revision,e.resolveMeta(root).revision);
