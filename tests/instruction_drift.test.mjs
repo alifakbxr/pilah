@@ -51,6 +51,23 @@ test('instruction revision changes when an instruction file changes and clean wo
  }finally{f.close()}
 });
 
+test('instruction audit scores quality and proposes changes without modifying files',()=>{
+ const f=fixture();
+ try{
+  f.write('AGENTS.md','# Rules\\nPrefer clear code.\\n');
+  const before=fs.readFileSync(path.join(f.root,'AGENTS.md'),'utf8');
+  const report=inspectInstructionDrift(f.root);
+  const file=report.files.find(x=>x.path==='AGENTS.md');
+  assert.ok(file.quality);
+  assert.ok(file.quality.score>=0&&file.quality.score<=100);
+  assert.equal(file.quality.heuristic,true);
+  assert.ok(report.quality_summary.files_scored>=1);
+  assert.ok(report.proposed_updates.some(x=>x.path==='AGENTS.md'));
+  assert.ok(report.proposed_updates.every(x=>x.requires_user_approval===true));
+  assert.equal(fs.readFileSync(path.join(f.root,'AGENTS.md'),'utf8'),before);
+ }finally{f.close()}
+});
+
 test('instruction audit skips oversized, binary and symlinked instruction files',()=>{
  const f=fixture();
  try{
