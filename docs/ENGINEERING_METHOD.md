@@ -13,6 +13,33 @@ PILAH means **Project Intelligence, Logic, Analysis & Handoffs**. Its mission is
 | [Claude Code feature architecture](https://claude.com/resources/articles/steering-claude-code-skills-hooks-rules-subagents-and-more) | Rules always-on, skills on demand, deterministic hooks only when justified, subagents for isolated work | Tiny rule, one on-demand skill, four tools, opt-in workers | Importing Claude-only agent/team commands into Antigravity |
 | [Antigravity plugin docs](https://antigravity.google/docs/build-plugins) | Native first, skills loaded on demand, plugin hook/MCP specs, runtime support | Use actual Antigravity plugin manifest, `skills/pilah`, `mcp_config.json` and permission policy | Assuming Claude's hook schemas are interchangeable |
 
+## Approved reference adoption — v1.3 upgrade track
+
+These references are design inputs, not dependencies or code to vendor wholesale.
+The adoption rule is to reuse the smallest transferable engineering principle
+while preserving Antigravity as the executor.
+
+| Approved reference | Transferable practice | PILAH adoption | Explicit boundary |
+| --- | --- | --- | --- |
+| [agy-fast](https://github.com/INK-Q/agy-fast) | Local MCP lifecycle smoke checks, optional schema compatibility, one bounded session snapshot, batch-oriented tool use, measurable before/after behavior | Add a local stdio contract probe and opt-in minimal schema projection; retain existing revision/task snapshots and benchmark harness | No client patching, no hidden auto-approval, no bulk edit/test execution, no quota claims from estimates |
+| [Superpowers](https://github.com/obra/superpowers) | Reproduce first, state a falsifiable hypothesis, RED-GREEN-REFACTOR, verify before completion and hand off with evidence | Keep RCA and completion contracts evidence-bound; strengthen regression tests for compatibility changes | No mandatory multi-step ceremony for trivial edits and no autonomous agent execution |
+| [Anthropic plugin-dev](https://github.com/anthropics/claude-plugins-official/tree/main/plugins/plugin-dev) | Plugin manifests, narrow tool surfaces, progressive disclosure and lifecycle validation | Keep four MCP tools, lazy advanced operations, explicit eager entrypoint and local diagnostics | Claude plugin schemas and lifecycle are not Antigravity schemas |
+| [Anthropic code-review](https://github.com/anthropics/claude-plugins-official/tree/main/plugins/code-review) | Prioritize actionable defects, separate severity from confidence, require concrete evidence | Preserve scoped risk guidance and revision-bound verification; report uncertainty instead of speculative findings | No forced reviewer subagent or ungrounded confidence percentages |
+| [CLAUDE.md Management](https://github.com/anthropics/claude-plugins-official/tree/main/plugins/claude-md-management) | Detect stale, conflicting or duplicated project instructions | Prefer bounded rule/skill metadata fingerprints and explicit drift reports where source evidence exists | Do not write or rewrite user project rules automatically |
+| [Feature Dev](https://github.com/anthropics/claude-plugins-official/tree/main/plugins/feature-dev) | Adaptive discovery, architecture understanding, implementation planning and review | Reuse the existing capability router, graph, acceptance plan and native-first workflow | Do not create a parallel planner or call subagents automatically |
+| [Serena](https://github.com/oraios/serena) | Symbol-aware retrieval and semantic navigation instead of whole-file context dumps | Reuse PILAH's local graph/symbol index; investigate an adapter only when it improves supported-language accuracy | No mandatory language server, embeddings service or runtime dependency |
+
+### Current implementation boundary
+
+The first compatibility tranche adds a local MCP initialize/tools-list probe and
+an opt-in minimal JSON Schema profile. It diagnoses the local server contract
+without claiming that Antigravity's live registry exposes the same tools.
+
+The v1.2.0 baseline already contains revision-pinned task continuity, selective
+context snapshots, activity-based loop signals, falsifiable RCA, typed
+acceptance criteria, Skill metadata discovery, deterministic routing and a
+matched-capture evaluator. These are audited and reused rather than duplicated.
+
 ## Claude Code versus Google Antigravity (Nov 2026)
 
 | Dimension | Claude Code | Antigravity | PILAH decision |
