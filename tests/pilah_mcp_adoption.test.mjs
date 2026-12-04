@@ -24,7 +24,7 @@ test('strict classifier recognizes only PILAH direct, eager and lazy invocations
  }
  for(const c of known.slice(7)){
    assert.equal(isPilahMcpCall(c),false,c.name);
-   assert.notEqual(classifyTool(c),'mcp',c.name);
+   assert.equal(classifyTool(c),'mcp',c.name);
  }
 });
 test('ordinary file reads, shell mentions and foreign MCP tools never count as PILAH',()=>{
