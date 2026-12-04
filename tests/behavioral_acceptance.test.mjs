@@ -366,6 +366,7 @@ test('incremental task context captures selected files and direct imports, then 
   assert.equal(unchanged.checked_files,2);
   assert.equal(unchanged.version,3);
   assert.equal(unchanged.checkpoint_sequence,captured.sequence);
+  assert.match(unchanged.revision_note,/not a workspace-wide freshness proof/);
   fs.writeFileSync(path.join(f.work,'src','unrelated.js'),'export const unrelated = true;');
   const stillReusable=f.engine.evidence({workspace:f.work,operation:'task_context_restore',id:started.task_id});
   assert.equal(stillReusable.captured_files_unchanged,true);
