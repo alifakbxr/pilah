@@ -57,7 +57,7 @@ function conflictKey(line){
 }
 
 export function inspectInstructionDrift(root){
- const head=gitHead(root),changed=new Set(gitChanges(root));
+ const head=gitHead(root),changed=new Set(head?gitChanges(root):[]);
  const discovered=candidates(root),selected=discovered.slice(0,MAX_FILES);
  const files=[];const directives=[];let totalBytes=0;
  for(const rel of selected){
