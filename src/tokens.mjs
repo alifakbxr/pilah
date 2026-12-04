@@ -491,7 +491,7 @@ export function getSessionTokenUsage(conversationId = null, opts = {}) {
           for (const tc of obj.tool_calls) {
             totalToolCalls++;
             const name = String(tc?.name || '');
-            if (name.startsWith('pilah_') || name.startsWith('verifykit_') || (name === 'call_mcp_tool' && (tc?.args?.ServerName === 'pilah_pilah' || String(tc?.args?.ToolName || '').startsWith('pilah_')))) {
+            if (name.startsWith('pilah_') || (name === 'call_mcp_tool' && (tc?.args?.ServerName === 'pilah_pilah' || String(tc?.args?.ToolName || '').startsWith('pilah_')))) {
               pilahToolCalls++;
             } else if (name === 'read_file' || name === 'view_file') {
               readFileCalls++;
