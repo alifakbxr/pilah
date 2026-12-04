@@ -9,14 +9,14 @@ import {Database} from '../src/sqlite-compat.mjs';
 import {authorizeWorkspace} from '../src/security.mjs';
 
 function fixture(){
- const base=fs.mkdtempSync(path.join(os.tmpdir(),'a2a-rca-test-'));
- const vars=['HOME','USERPROFILE','A2A_DATA_DIR','PLUGIN_DATA','VERIFYKIT_DATA_DIR'];
+ const base=fs.mkdtempSync(path.join(os.tmpdir(),'pilah-rca-test-'));
+ const vars=['HOME','USERPROFILE','PILAH_DATA_DIR','PLUGIN_DATA','PLUGIN_DATA'];
  const prev=Object.fromEntries(vars.map(k=>[k,process.env[k]]));
  const home=path.join(base,'home'),workspace=path.join(base,'work');
  fs.mkdirSync(home);fs.mkdirSync(path.join(workspace,'src'),{recursive:true});
  process.env.HOME=home;process.env.USERPROFILE=home;
- process.env.A2A_DATA_DIR=path.join(base,'private');
- delete process.env.PLUGIN_DATA;delete process.env.VERIFYKIT_DATA_DIR;
+ process.env.PILAH_DATA_DIR=path.join(base,'private');
+ delete process.env.PLUGIN_DATA;delete process.env.PLUGIN_DATA;
  fs.writeFileSync(path.join(workspace,'package.json'),'{"name":"rca-synthetic"}');
  fs.writeFileSync(path.join(workspace,'src','checkin.js'),'export const canPrint=(repeat)=>!repeat;\n');
  authorizeWorkspace(workspace);
@@ -24,7 +24,7 @@ function fixture(){
  const rel='reports/test.json';
  fs.mkdirSync(path.join(workspace,'reports'));
  fs.writeFileSync(path.join(workspace,rel),JSON.stringify({
-  format:'a2a-test-report-v1',completed:true,
+  format:'pilah-test-report-v1',completed:true,
   cases:[{name:'second scan does not print twice',state:'passed'},
     {name:'login succeeds',state:'passed'}]
  }));
@@ -124,7 +124,7 @@ test('RCA: rejects stale, tampered and build-only evidence and secret-bearing no
    experiment:'Repeat the test with invalid context',
    predicted_observation:'An error is returned',disconfirming_test:'Retry and compare failures',
    expected_criterion_id:'repeat-print'}),/credential|Invalid hypothesis/);
-  fs.writeFileSync(path.join(f.workspace,f.rel),'{"format":"a2a-test-report-v1","completed":false,"cases":[]}');
+  fs.writeFileSync(path.join(f.workspace,f.rel),'{"format":"pilah-test-report-v1","completed":false,"cases":[]}');
   assert.throws(()=>f.engine.evidence({workspace:f.workspace,operation:'assess_hypothesis',
    persist_rca:true,hypothesis_id:hyp.id,experiment_outcome:'supports',evidence_ids:[ev],
    observation:'A local test reproduced the duplicate printing'}),/stale|hash\/path/);
@@ -159,7 +159,7 @@ test('RCA: branching, bounded Why depth, recurrence hints and plan references',(
 });
 
 test('RCA: old SQLite incident/hypothesis tables migrate without losing rows',()=>{
- const root=fs.mkdtempSync(path.join(os.tmpdir(),'a2a-rca-legacy-'));
+ const root=fs.mkdtempSync(path.join(os.tmpdir(),'pilah-rca-legacy-'));
  try{
   const dbRoot=path.join(root,'private');let s=new Store(dbRoot);s.close();
   const db=new Database(path.join(dbRoot,'a2a.sqlite'));
