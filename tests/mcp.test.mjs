@@ -134,8 +134,6 @@ test('MCP stdio supports 2025-06-18 and 2025-11-25 core capabilities without cla
    assert.equal(init.result.capabilities.tasks,undefined);
    const listed=await ask({jsonrpc:'2.0',id:'list-'+protocolVersion,method:'tools/list'});
    assert.equal(listed.result.tools.length,4);
-  assert.equal(listed.result.ttlMs,300000);
-  assert.equal(listed.result.cacheScope,'public');
   }finally{await close()}
  }
 });
@@ -249,6 +247,8 @@ test('MCP modern 2026-07-28 discovery and stateless requests coexist with legacy
   assert.equal(listed.result.resultType,'complete');
   assert.deepEqual(listed.result._meta['io.modelcontextprotocol/serverInfo'],{name:'pilah',version:'1.3.0'});
   assert.equal(listed.result.tools.length,4);
+  assert.equal(listed.result.ttlMs,300000);
+  assert.equal(listed.result.cacheScope,'public');
 
   const resourceList=await ask({jsonrpc:'2.0',id:'resources',method:'resources/list',params:{_meta:meta()}});
   assert.equal(resourceList.result.resultType,'complete');
