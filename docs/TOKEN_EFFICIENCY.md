@@ -25,6 +25,14 @@ This reduces request overhead when multiple lookups are independently needed.
 It does not establish provider token savings. Compare actual provider-reported
 usage in matched runs before making any efficiency claim.
 
+## Budgeted context planning
+
+For genuinely cross-file tasks, pilah_context action=plan ranks indexed files and symbols against a task description, optional seed paths and a bounded budget. It uses lexical relevance, explicit seeds, direct import relationships, candidate tests and graph connectivity. Selected files include approximate symbol line windows and explainable relation evidence; deferred candidates remain visible.
+
+The default budget is 2,500 estimated tokens and the maximum is 8,000. Compact mode caps the requested budget at 1,600. These are planning estimates based on bounded line windows, not tokenizer output, active context occupancy, provider usage or measured savings. The planner does not return whole source files. The agent should read selected paths and exact ranges with native tools, then verify important call paths against source.
+
+Use a single precise query for one symbol. Use batch_query for several distinct lookups. Use plan when the task needs a ranked multi-file retrieval set; do not invoke both without a new unresolved question.
+
 ## What PILAH can and cannot measure
 
 **Without a provider usage record:** `pilah tokens` reports only an **estimated workspace source inventory** and **estimated tool payload sizes**. These numbers are **not** consumed context, billable tokens, savings, or the Gemini context window. Net savings, percentages, and USD estimates are intentionally `null`. Existing legacy telemetry rows cannot retroactively prove savings.
