@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {getListedTools,validateArgs} from '../src/tools.mjs';
+import {getListedTools,validateArgs,sanitizeSchemaForHost} from '../src/tools.mjs';
 
 function collectKeys(value,out=new Set()){
  if(Array.isArray(value)){for(const item of value)collectKeys(item,out);return out;}
@@ -38,4 +38,21 @@ test('minimal profile does not weaken runtime argument validation',()=>{
 
 test('unknown schema profile safely retains the standard schema',()=>{
  assert.deepEqual(getListedTools({schemaProfile:'experimental'}),getListedTools({schemaProfile:'standard'}));
+});
+
+test('minimal projection preserves ordinary properties named like schema keywords',()=>{
+ const schema={
+  type:'object',
+  properties:{
+   default:{type:'string',maxLength:12},
+   minimum:{type:'integer',minimum:1,maximum:9},
+   nested:{type:'object',properties:{pattern:{type:'string',pattern:'^[a-z]+$'}}}
+  }
+ };
+ const projected=sanitizeSchemaForHost(schema);
+ assert.deepEqual(Object.keys(projected.properties),['default','minimum','nested']);
+ assert.equal(projected.properties.default.type,'string');
+ assert.equal(projected.properties.default.maxLength,undefined);
+ assert.equal(projected.properties.minimum.minimum,undefined);
+ assert.equal(projected.properties.nested.properties.pattern.pattern,undefined);
 });
