@@ -1,95 +1,68 @@
-# PILAH engineering method — research and adaptation
+# PILAH engineering workflow
 
-PILAH means **Project Intelligence, Logic, Analysis & Handoffs**. Its mission is to reduce unnecessary code and context while preserving correctness. It is an original, small implementation of general engineering principles, not an installation or fork of another agent plugin.
+PILAH supports a disciplined, evidence-scoped engineering cycle while leaving execution, permissions and final decisions with Google Antigravity.
 
-## Research-based choices
+## Operating principles
 
-| Source | Reusable principle | PILAH behavior | Avoid |
-| --- | --- | --- | --- |
-| [Ponytail](https://github.com/DietrichGebert/ponytail) | Decide whether to write any code; reuse existing, native or installed primitives first; guard risky work | Minimum complete diff and targeted regression test | Copying its plugin, entire prompt or unverified benchmark savings |
-| [Taylor Otwell — Tuple interview](https://podcast.tuple.app/episodes/taylor-otwell-creator-of-laravel/transcript) | Minimal code **that solves the task well**, opinionated/conventional APIs and maintainable backward compatibility | Prefer project conventions; no speculative abstraction; preserve security | Counting lines as the only metric |
-| [Claude Code code-simplifier](https://claude.com/plugins/code-simplifier) | Review only changed code for simplification without behavior changes | Scoped, post-test cleanup | Mandatory extra agent for each trivial edit |
-| [Superpowers](https://github.com/obra/superpowers) | Reproduce/root-cause/test first; RED-GREEN-REFACTOR and reviewed handoffs for hard changes | Adaptive evidence-based RCA and meaningful regression checks | Ritualistic workflows or forced TDD for copy changes |
-| [Claude Code feature architecture](https://claude.com/resources/articles/steering-claude-code-skills-hooks-rules-subagents-and-more) | Rules always-on, skills on demand, deterministic hooks only when justified, subagents for isolated work | Tiny rule, one on-demand skill, four tools, opt-in workers | Importing Claude-only agent/team commands into Antigravity |
-| [Antigravity plugin docs](https://antigravity.google/docs/build-plugins) | Native first, skills loaded on demand, plugin hook/MCP specs, runtime support | Use actual Antigravity plugin manifest, `skills/pilah`, `mcp_config.json` and permission policy | Assuming Claude's hook schemas are interchangeable |
+1. **Use the smallest sufficient surface.** Routine, isolated work stays native-only. Invoke PILAH when cross-file uncertainty, risk, verification scope or task continuity materially benefits from structured evidence.
+2. **Understand before changing.** Identify entry points, neighboring implementations, callers, dependencies, configuration, project instructions and existing tests.
+3. **Retrieve selectively.** Prefer symbol outlines, bounded line ranges and graph-ranked file selection over whole-repository dumps. Every selected item should have an explainable reason.
+4. **Plan to the actual risk.** Simple tasks use a short path. Multi-file, ambiguous or sensitive work receives discovery, exploration, design, a testable plan, implementation, review, verification and handoff gates.
+5. **Debug from evidence.** Reproduce the failure, inspect the complete error, trace the data flow, compare a working path and state a falsifiable hypothesis before changing code.
+6. **Test behavior, not implementation shape.** For behavior changes, establish the expected failing case first, make the smallest correction, verify the failure changes for the intended reason, and keep the full relevant suite green.
+7. **Review the change, not the entire universe.** Focus on changed lines, affected call paths, project rules, security boundaries, regressions and missing tests. Distinguish confirmed defects from candidates.
+8. **Verify before claiming completion.** Use fresh commands and named results. A plan is not execution; a local report is not independent acceptance; stale evidence cannot establish current correctness.
+9. **Learn without silently rewriting policy.** Audit instruction quality and drift, capture useful task decisions, and present proposed updates as reviewable changes. Never rewrite project rules without approval.
+10. **Preserve host authority.** PILAH does not launch workers, execute project commands, edit application files, change permissions, switch models or auto-compact a session.
 
-## Approved reference adoption — v1.3 upgrade track
+## Adaptive task lifecycle
 
-These references are design inputs, not dependencies or code to vendor wholesale.
-The adoption rule is to reuse the smallest transferable engineering principle
-while preserving Antigravity as the executor.
-
-| Approved reference | Transferable practice | PILAH adoption | Explicit boundary |
-| --- | --- | --- | --- |
-| [agy-fast](https://github.com/INK-Q/agy-fast) | Local MCP lifecycle smoke checks, optional schema compatibility, one bounded session snapshot, batch-oriented tool use, measurable before/after behavior | Add a local stdio contract probe, opt-in minimal schema projection and bounded batch symbol retrieval; retain existing revision/task snapshots and benchmark harness | No client patching, no hidden auto-approval, no bulk edit/test execution, no quota claims from estimates |
-| [Superpowers](https://github.com/obra/superpowers) | Reproduce first, state a falsifiable hypothesis, RED-GREEN-REFACTOR, verify before completion and hand off with evidence | Keep RCA and completion contracts evidence-bound; strengthen regression tests for compatibility changes | No mandatory multi-step ceremony for trivial edits and no autonomous agent execution |
-| [Anthropic plugin-dev](https://github.com/anthropics/claude-plugins-official/tree/main/plugins/plugin-dev) | Plugin manifests, narrow tool surfaces, progressive disclosure and lifecycle validation | Keep four MCP tools, lazy advanced operations, explicit eager entrypoint and local diagnostics | Claude plugin schemas and lifecycle are not Antigravity schemas |
-| [Anthropic code-review](https://github.com/anthropics/claude-plugins-official/tree/main/plugins/code-review) | Prioritize actionable defects, separate severity from confidence, require concrete evidence | Preserve scoped risk guidance and revision-bound verification; report uncertainty instead of speculative findings | No forced reviewer subagent or ungrounded confidence percentages |
-| [CLAUDE.md Management](https://github.com/anthropics/claude-plugins-official/tree/main/plugins/claude-md-management) | Detect stale, conflicting or duplicated project instructions | Add a read-only bounded instruction inventory with fingerprints, Git worktree drift, exact duplicates and narrow polarity-conflict candidates | Do not write or rewrite user project rules automatically |
-| [Feature Dev](https://github.com/anthropics/claude-plugins-official/tree/main/plugins/feature-dev) | Adaptive discovery, architecture understanding, implementation planning and review | Reuse the existing capability router, graph, acceptance plan and native-first workflow | Do not create a parallel planner or call subagents automatically |
-| [Serena](https://github.com/oraios/serena) | Symbol-aware retrieval and semantic navigation instead of whole-file context dumps | Reuse PILAH's local graph/symbol index; investigate an adapter only when it improves supported-language accuracy | No mandatory language server, embeddings service or runtime dependency |
-
-### Current implementation boundary
-
-The first compatibility tranche adds a local MCP initialize/tools-list probe and
-an opt-in minimal JSON Schema profile. It diagnoses the local server contract
-without claiming that Antigravity's live registry exposes the same tools.
-
-The v1.2.0 baseline already contains revision-pinned task continuity, selective
-context snapshots, activity-based loop signals, falsifiable RCA, typed
-acceptance criteria, Skill metadata discovery, deterministic routing and a
-matched-capture evaluator. These are audited and reused rather than duplicated.
-
-## Claude Code versus Google Antigravity (Nov 2026)
-
-| Dimension | Claude Code | Antigravity | PILAH decision |
-| --- | --- | --- | --- |
-| Main workflow | Terminal/IDE coding agent; strong git/CLI workflow | IDE/App/CLI with native agent, subagents, browser and plugin ecosystem | Keep Antigravity as executor |
-| Persistent guidance | `CLAUDE.md`, rules, on-demand skills | Rules `AGENTS.md`, on-demand skills, native plugin bundles | Keep always-on guidance under one short paragraph |
-| MCP and hooks | Broad tool/hook/plugin integration | MCP, plugin hooks, rules and agents with different schemas | Use native Antigravity contracts; no Claude emulation |
-| Parallel agents | Subagents and agent teams available with host controls | Native subagents and workflow/orchestration host features | Opt-in, only independent tasks, no extra orchestrator |
-| Verification | Native terminal, tests, web/browser integrations | Native terminal, browser and IDE acceptance | Treat local tests as local, not independent app proof |
-| Context and cost | Usage varies by model/tool and workflows | Usage varies by model/tier and host context | Never claim PILAH token reductions without matched observed trials |
-
-**What not to port:** Claude plugin installation syntax, Claude-only `CLAUDE.md` discovery assumptions, autonomous review subagents on every edit, model-based hooks running on every invocation, or another 10–20 skills. Adding them would increase maintenance and risk rather than simplify PILAH.
-
-## Smallest complete change — decision procedure
-
-1. Inspect goal, existing implementation, callers and authorized workspace.
-2. Choose **delete/skip → reuse → platform primitive → installed code → minimum new code**.
-3. Preserve external contracts, test coverage and boundary checks.
-4. For significant risk, reproduce failure and run the smallest discriminating test before fixing. Re-test the exact affected behavior.
-5. If still uncertain, make one precise PILAH MCP call. Do not automatically chain tools.
-6. Finish with a concise proof ledger: changed, verified, not verified, known limits.
-
-## Further 2026 harness research: what PILAH adopts
-
-The following sources inform **design decisions**; none proves a percent improvement for PILAH or authorizes automatic modifications.
-
-| Evidence | Finding and scope | PILAH decision |
+| Phase | Purpose | Completion evidence |
 | --- | --- | --- |
-| [Anthropic Agent Skills](https://www.anthropic.com/research/equipping-agents-for-the-real-world-with-agent-skills) | On-demand filesystem-backed skills use progressive disclosure | Keep one short skill with links to references, no mandatory library of agent personas |
-| [Empirical harness study](https://arxiv.org/abs/2609.20804), [minimal harness comparison](https://arxiv.org/abs/2609.40303) | Bash-capable models can be effective with minimal action surfaces; task/model changes may reverse the result | Permit native short scripts, do not remove the scoped four MCP operations without matched A/B tests |
-| [MCP specification changelog, July 2026](https://github.com/modelcontextprotocol/modelcontextprotocol/blob/main/docs/specification/2026-07-28/changelog.mdx) | OAuth applies to relevant HTTP servers; sampling and observability semantics have changed across protocol revisions | Keep local stdio MCP and workspace trust. No remote OAuth gateway, remote sampling, OTel exporter or daemon until an actual requirement exists |
-| [GEPA optimize_anything](https://arxiv.org/abs/2605.19633) | A benchmark-specific ARC-AGI setup reports Gemini Flash rising from 32.5% to 89.5% through optimized architecture | Use offline human-reviewed instruction ablation with frozen regression tasks, never autonomous production prompt rewrites |
-| [LinkedIn knowledge-graph RAG research](https://arxiv.org/abs/2404.17723) | One deployed support-workflow study reports a 28.6% median ticket resolution-time reduction | Reuse PILAH's local static graph; do not introduce a vector DB, PageRank service or persistent user-profile scoring by default |
-| [Revolut self-hosting case report](https://www.theregister.com/ai-and-ml/2026/11/03/british-fintech-revolut-slashes-ai-coding-costs-10x-by-cutting-out-claude-and-going-self-hosted/) | Revolut reports ~90% lower inference expense from a **large self-hosted model/GPU setup**, not a validated plugin optimization | Do not copy infrastructure economics to a local Antigravity plugin |
-| [Antigravity overview](https://antigravity.google/docs/overview) | Host has its own subagents, schedules, tools and verification | Rely on host-native opt-in capabilities; do not create sidecars or a second orchestration runtime |
+| Discovery | Resolve expected outcome, constraints and acceptance conditions | Confirmed requirements |
+| Exploration | Trace entry points, dependencies, conventions and tests | Source paths, symbols and graph relations |
+| Design | Choose an approach consistent with existing architecture | Interfaces, data flow, trade-offs and risks |
+| Planning | Split work into small, independently testable tasks | Exact files, acceptance criteria and checks |
+| Implementation | Make minimal incremental changes | Focused source diff and regression tests |
+| Review | Inspect changed lines for correctness, security and rule compliance | Findings with locations and supporting evidence |
+| Verification | Run fresh checks and negative paths | Commands, exit codes, named results and current revision |
+| Handoff | Report actual outcomes and unresolved risks | Diff, verification ledger and next safe action |
 
-**Unverified or non-portable:** a universal 2× Bash/MCP ratio, a generic 1M→60k-token code-mode effect, >90% cache hit rate in PILAH, 3× GraphRAG accuracy across codebases, and Humanity's Last Exam gains from reflective memory. These are specific studies, demonstrations, or not independently reproduced here. They are **not acceptance criteria or marketing claims**.
+Phases are conditional. A trivial, fully scoped edit does not need a full design ceremony. A sensitive or ambiguous change must not skip discovery, review or verification.
 
-### Lean evaluation loop
+## Context selection contract
 
-1. Fix a representative source snapshot, evaluation rubric, security negatives and success definition.
-2. Compare native Antigravity and PILAH at matched model, effort, permissions and hardware; counterbalance run order.
-3. Measure official model tokens where available, wall time, tool failures, successful task completion and **cost per independently accepted task**. Missing provider usage stays `unknown`.
-4. Make a single versioned change to the skill or tool surface; rerun the same suite plus unseen holdout tasks.
-5. Reject regression, misleading green tests, invented provenance and lower-cost failures. Require review before merging. **No automatic self-improvement daemon.**
+pilah_context action=plan accepts a task description, optional seed paths and a bounded token budget. It ranks indexed files and symbols using lexical matches, explicit seeds, direct import relationships, test candidates and graph connectivity. Each relationship retains its evidence basis and state.
 
-See [CI and evaluation](CI_EFFICIENCY.md) and [unverified live acceptance](MAIN_VALIDATION_BACKLOG.md).
+The result contains selected files, approximate symbol line windows, deferred candidates, graph evidence and explicit uncertainty. It does not return entire source files or claim compiler-resolved semantics. The token estimate is a planning heuristic, not tokenizer output, provider usage or measured savings.
 
-## Brand and compatibility status
+## Instruction quality contract
 
-The public plugin, skill, MCP server and primary CLI identity are **PILAH**. Its four default tools are `pilah_context`, `pilah_impact`, `pilah_verify` and `pilah_evidence`. Previous tool and CLI aliases remain recognized internally; pre-existing environment settings and local databases are deliberately **not renamed**, so users do not lose their project data. Use [tool definitions](../src/tools.mjs) for exact compatibility symbols rather than inventing configuration names.
+pilah_context action=instructions inventories supported instruction files, fingerprints revisions, identifies duplicate and possible conflicting directives, and scores quality signals such as commands, architecture clarity, gotchas, conciseness, currency and actionability.
 
-The repository has not yet been renamed in GitHub settings, and `@aliip/pilah` is only a package manifest identifier until registry publication is confirmed. Live installed Antigravity, independent F01–F18 acceptance and measured Native-versus-PILAH token benefits remain outstanding in the [validation backlog](MAIN_VALIDATION_BACKLOG.md).
+Scores and conflict findings are heuristics. Suggested additions are proposals, not instructions to apply. PILAH never edits, merges or deletes project rules automatically. A clean result is not proof that all instruction files were found or are correct.
+
+## Review and verification contract
+
+Review output must distinguish:
+- confirmed defects with direct evidence;
+- high-confidence risks that still need a reproducer;
+- heuristic impact and test candidates;
+- unknown or untested behavior.
+
+A finding should identify the changed location, explain the failure mechanism, cite the relevant project rule or invariant, and describe a discriminating check. Do not report pre-existing issues as regressions introduced by the current change.
+
+Verification records must remain bound to the source revision and the exact test evidence. Missing, skipped, stale, incomplete or unattested results remain unresolved. No score, plan, screenshot, local artifact or agent handoff can silently promote itself into independent release proof.
+
+## Measurement and evaluation
+
+PILAH improvements are evaluated with matched tasks and the same model, host, project snapshot, permissions and task acceptance criteria.
+
+Measure separately:
+- retrieval: precision, recall, reciprocal rank, and whether required files are found within the context budget;
+- workflow: task success, regressions, unnecessary phases and missed approval gates;
+- verification: false completion claims, stale evidence and negative-path coverage;
+- efficiency: model turns, tool calls, response bytes, elapsed time and official usage counters when available;
+- reliability: host discovery, schema acceptance, hook behavior and cross-platform results.
+
+Do not infer provider savings from source-size estimates, local token heuristics or unrelated sessions. Report sample size, variance, failures and limitations alongside every benchmark result.
