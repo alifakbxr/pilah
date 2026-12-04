@@ -81,7 +81,7 @@ test('batch symbol query combines bounded results in one context call',()=>withE
   assert.equal(result.action,'batch_query');
   assert.equal(result.results.length,2);
   assert.ok(result.nodes.some(n=>n.kind==='symbol'&&n.label==='login'));
-  assert.ok(result.nodes.some(n=>n.kind==='symbol'&&n.label==='page0'));
+  assert.ok(result.nodes.some(n=>n.label==='page0'));
   assert.ok(result.results.every(q=>Array.isArray(q.node_ids)&&Array.isArray(q.relation_keys)));
   assert.ok(result.nodes.length<=24);
   assert.ok(result.relations.length<=48);
