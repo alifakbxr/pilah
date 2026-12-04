@@ -1,4 +1,4 @@
-// A2A RCA is opt-in: named machine assertions support an experiment, not causality.
+// PILAH RCA is opt-in: named machine assertions support an experiment, not causality.
 import fs from 'node:fs';
 import {safeFile,sha256} from './security.mjs';
 import {uniqueId} from './storage.mjs';
