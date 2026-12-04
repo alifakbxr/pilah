@@ -1,283 +1,264 @@
 /**
- * PILAH MCP App - Interactive UI for Google Antigravity (SEP-1865)
- * Standalone, zero-dependency, self-contained HTML application.
+ * PILAH MCP App dashboard.
+ * Self-contained, zero-dependency UI. Data is a bounded, redacted snapshot
+ * supplied by the MCP server for the currently authorized workspace.
  */
-
 import {readFileSync} from 'node:fs';
 
-// Show the installed package version rather than a manually maintained badge.
-const VERSION = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')).version;
+const VERSION=JSON.parse(readFileSync(new URL('../package.json',import.meta.url),'utf8')).version;
 
-export function getMcpAppHtml() {
-  return `<!DOCTYPE html>
+export function getMcpAppHtml(snapshot=null){
+  const safeData=JSON.stringify(snapshot||{}).replaceAll('<','\\u003c').replaceAll('>','\\u003e').replaceAll('&','\\u0026');
+  return `<!doctype html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>PILAH Dashboard</title>
-  <style>
-    :root {
-      --bg: #121417;
-      --surface: #1a1d24;
-      --surface-border: #2b303c;
-      --text: #e6edf3;
-      --text-muted: #8b949e;
-      --accent: #388bfd;
-      --accent-hover: #58a6ff;
-      --success: #2ea043;
-      --warning: #d29922;
-      --danger: #f85149;
-      --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-    }
-    @media (prefers-color-scheme: light) {
-      :root {
-        --bg: #ffffff;
-        --surface: #f6f8fa;
-        --surface-border: #d0d7de;
-        --text: #1f2328;
-        --text-muted: #656d76;
-        --accent: #0969da;
-        --accent-hover: #218bff;
-        --success: #1a7f37;
-        --warning: #9a6700;
-        --danger: #cf222e;
-      }
-    }
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-    body {
-      font-family: var(--font);
-      background: var(--bg);
-      color: var(--text);
-      line-height: 1.5;
-      padding: 16px;
-      font-size: 13px;
-    }
-    header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      padding-bottom: 12px;
-      border-bottom: 1px solid var(--surface-border);
-      margin-bottom: 16px;
-    }
-    .brand {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      font-weight: 600;
-      font-size: 15px;
-    }
-    .badge {
-      background: var(--surface-border);
-      color: var(--text-muted);
-      padding: 2px 6px;
-      border-radius: 4px;
-      font-size: 11px;
-      font-weight: 500;
-    }
-    .status-pill {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      padding: 3px 8px;
-      border-radius: 12px;
-      background: rgba(46, 160, 67, 0.15);
-      color: var(--success);
-      font-size: 12px;
-      font-weight: 500;
-    }
-    .status-dot {
-      width: 8px;
-      height: 8px;
-      border-radius: 50%;
-      background: currentColor;
-    }
-    .tabs {
-      display: flex;
-      gap: 4px;
-      margin-bottom: 16px;
-      border-bottom: 1px solid var(--surface-border);
-    }
-    .tab {
-      background: transparent;
-      border: none;
-      color: var(--text-muted);
-      padding: 8px 12px;
-      cursor: pointer;
-      font-size: 13px;
-      font-weight: 500;
-      border-bottom: 2px solid transparent;
-      transition: color 0.15s, border-color 0.15s;
-    }
-    .tab:hover { color: var(--text); }
-    .tab.active {
-      color: var(--accent);
-      border-bottom-color: var(--accent);
-    }
-    .panel { display: none; }
-    .panel.active { display: block; }
-    .card {
-      background: var(--surface);
-      border: 1px solid var(--surface-border);
-      border-radius: 6px;
-      padding: 12px 16px;
-      margin-bottom: 12px;
-    }
-    .card-title {
-      font-size: 13px;
-      font-weight: 600;
-      margin-bottom: 6px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-    }
-    .grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-      gap: 12px;
-      margin-bottom: 16px;
-    }
-    .stat-box {
-      background: var(--surface);
-      border: 1px solid var(--surface-border);
-      border-radius: 6px;
-      padding: 10px 14px;
-    }
-    .stat-label { font-size: 11px; color: var(--text-muted); }
-    .stat-value { font-size: 18px; font-weight: 600; margin-top: 2px; }
-    pre {
-      background: var(--bg);
-      border: 1px solid var(--surface-border);
-      padding: 10px;
-      border-radius: 4px;
-      font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
-      font-size: 12px;
-      overflow-x: auto;
-    }
-    svg { width: 100%; height: auto; }
-  </style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>PILAH Dashboard</title>
+<style>
+:root{color-scheme:light dark;--bg:#f7f8fa;--panel:#fff;--panel2:#f1f3f5;--line:#e3e6eb;--ink:#17191d;--muted:#68707c;--accent:#315fce;--green:#16835d;--amber:#a66b12;--red:#c23e43;--shadow:0 1px 2px #1111;font:13px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+@media(prefers-color-scheme:dark){:root{--bg:#111318;--panel:#191c23;--panel2:#20242c;--line:#303540;--ink:#edf0f5;--muted:#9ba3b1;--accent:#8caeff;--green:#5ac49a;--amber:#e5b65c;--red:#f17b80;--shadow:none}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink)}button,input,select{font:inherit}button{color:inherit}
+.shell{min-height:100vh;display:grid;grid-template-columns:218px minmax(0,1fr)}
+aside{border-right:1px solid var(--line);padding:20px 12px;background:var(--panel);display:flex;flex-direction:column;gap:24px}
+.brand{display:flex;align-items:center;gap:9px;padding:0 10px;font-weight:750;letter-spacing:.04em;font-size:15px}.mark{width:24px;height:24px;border-radius:7px;background:var(--ink);color:var(--bg);display:grid;place-items:center;font-size:12px}
+.version{font-size:10px;color:var(--muted);font-weight:500;letter-spacing:0}
+.nav{display:grid;gap:3px}.nav button{border:0;background:transparent;text-align:left;padding:8px 10px;border-radius:7px;color:var(--muted);cursor:pointer;display:flex;align-items:center;gap:10px}.nav button:hover{background:var(--panel2);color:var(--ink)}.nav button[aria-current=page]{background:var(--panel2);color:var(--ink);font-weight:650}.nav .glyph{width:17px;text-align:center;font-size:14px}
+.side-foot{margin-top:auto;padding:12px 10px;border-top:1px solid var(--line);color:var(--muted);font-size:11px}
+main{min-width:0;padding:28px clamp(18px,4vw,52px) 48px;max-width:1600px;width:100%;margin:0 auto}
+.top{display:flex;align-items:flex-start;justify-content:space-between;gap:18px;margin-bottom:26px}.eyebrow{text-transform:uppercase;letter-spacing:.11em;color:var(--muted);font-size:10px;font-weight:700}.top h1{font-size:25px;letter-spacing:-.04em;margin:3px 0 4px}.sub{color:var(--muted);font-size:12px}.runtime{display:flex;align-items:center;gap:8px;border:1px solid var(--line);background:var(--panel);padding:7px 10px;border-radius:8px;white-space:nowrap;font-size:11px}.dot{width:7px;height:7px;border-radius:50%;background:var(--muted)}.dot.ok{background:var(--green)}
+.view{display:none}.view.active{display:block}.section-head{display:flex;align-items:end;justify-content:space-between;gap:12px;margin:25px 0 12px}.section-head h2{font-size:15px;margin:0;letter-spacing:-.02em}.section-head p{color:var(--muted);font-size:11px;margin:2px 0 0}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}.stat{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px;min-width:0}.stat label{color:var(--muted);font-size:11px}.stat strong{display:block;font-size:23px;letter-spacing:-.04em;margin-top:4px;font-weight:680}.stat small{display:block;color:var(--muted);font-size:10px;margin-top:2px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px;min-width:0}.split{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(260px,.75fr);gap:12px}.kv{display:grid;grid-template-columns:140px 1fr;gap:8px;padding:8px 0;border-bottom:1px solid var(--line)}.kv:last-child{border:0}.kv span:first-child{color:var(--muted)}.muted{color:var(--muted)}.mono{font-family:ui-monospace,SFMono-Regular,monospace;font-size:11px;overflow-wrap:anywhere}
+.table-wrap{overflow:auto}table{width:100%;border-collapse:collapse;font-size:11px}th{text-align:left;color:var(--muted);font-weight:600;padding:8px;border-bottom:1px solid var(--line);white-space:nowrap}td{padding:9px 8px;border-bottom:1px solid var(--line);vertical-align:top}tr:last-child td{border:0}
+.tag{display:inline-flex;border:1px solid var(--line);border-radius:5px;padding:2px 6px;color:var(--muted);font-size:10px;white-space:nowrap}.tag.good{color:var(--green);border-color:color-mix(in srgb,var(--green) 35%,var(--line))}.tag.warn{color:var(--amber)}
+.toolbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.toolbar select,.toolbar input{border:1px solid var(--line);background:var(--panel);border-radius:7px;padding:7px 9px;color:var(--ink)}.toolbar input{min-width:180px}
+.graph-layout{display:grid;grid-template-columns:minmax(0,1fr) 260px;gap:12px}.graph-stage{background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden;min-height:470px}.graph-stage svg{width:100%;height:470px;display:block}.edge{stroke:var(--muted);stroke-opacity:.32;stroke-width:1.1}.edge.derived{stroke-dasharray:4 4;stroke:var(--amber);stroke-opacity:.75}.node{cursor:pointer}.node circle{stroke-width:1.5;fill:var(--panel)}.node text{font-size:10px;fill:var(--ink);pointer-events:none}.node.selected circle{stroke:var(--accent);stroke-width:3}.node circle.file{stroke:var(--accent)}.node circle.symbol{stroke:#8c65c7}.node circle.feature{stroke:var(--green)}.node circle.test{stroke:var(--amber)}
+.detail{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px}.detail h3{font-size:13px;margin:0 0 10px}.legend{display:flex;gap:12px;flex-wrap:wrap;color:var(--muted);font-size:10px;margin-top:10px}.legend i{display:inline-block;width:8px;height:8px;border:1px solid currentColor;border-radius:50%;margin-right:4px}
+.cap-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.cap{background:var(--panel);border:1px solid var(--line);border-radius:9px;padding:13px}.cap-top{display:flex;justify-content:space-between;gap:8px}.cap strong{font-size:12px}.cap p{font-size:11px;color:var(--muted);margin:5px 0}.cap small{font-size:10px;color:var(--muted)}
+.empty{padding:32px 16px;text-align:center;color:var(--muted);font-size:12px}.empty strong{display:block;color:var(--ink);font-size:13px;margin-bottom:4px}
+.notice{border-left:2px solid var(--amber);padding:9px 12px;background:var(--panel2);border-radius:0 7px 7px 0;color:var(--muted);font-size:11px;margin-top:12px}
+ul.clean{padding-left:18px;color:var(--muted);font-size:11px}ul.clean li{margin:6px 0}
+@media(max-width:900px){.shell{grid-template-columns:1fr}aside{border-right:0;border-bottom:1px solid var(--line);padding:12px;gap:10px}.brand{padding:0 6px}.nav{display:flex;overflow-x:auto;padding-bottom:2px}.nav button{white-space:nowrap}.side-foot{display:none}main{padding:20px 14px 36px}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.split,.graph-layout{grid-template-columns:1fr}.detail{min-height:130px}}
+@media(max-width:520px){.top{display:block}.runtime{display:inline-flex;margin-top:12px}.cap-list{grid-template-columns:1fr}.stats{gap:7px}.stat{padding:11px}.stat strong{font-size:20px}.kv{grid-template-columns:110px 1fr}}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
+</style>
 </head>
 <body>
-  <header>
-    <div class="brand">
-      <span>PILAH</span>
-      <span class="badge">v${VERSION}</span>
-    </div>
-    <div class="status-pill">
-      <span class="status-dot"></span>
-      <span>Status not verified</span>
-    </div>
-  </header>
+<div class="shell">
+<aside>
+  <div class="brand"><span class="mark">P</span><span>PILAH <span class="version">v${VERSION}</span></span></div>
+  <nav class="nav" aria-label="Dashboard sections">
+    <button data-view="overview" aria-current="page"><span class="glyph">⌂</span>Overview</button>
+    <button data-view="graph"><span class="glyph">⌘</span>Memory Graph</button>
+    <button data-view="capabilities"><span class="glyph">◈</span>Capabilities</button>
+    <button data-view="activity"><span class="glyph">↗</span>Activity</button>
+    <button data-view="verification"><span class="glyph">✓</span>Verification</button>
+    <button data-view="tasks"><span class="glyph">▤</span>Tasks & Recovery</button>
+    <button data-view="privacy"><span class="glyph">⌑</span>Privacy & Limits</button>
+  </nav>
+  <div class="side-foot">Local-first · Read-only dashboard<br>Antigravity remains in control</div>
+</aside>
+<main>
+<header class="top">
+  <div><div class="eyebrow">Engineering intelligence</div><h1 id="page-title">Overview</h1><div class="sub" id="workspace-label">Workspace data is scoped to the authorized active session.</div></div>
+  <div class="runtime"><span class="dot" id="runtime-dot"></span><span id="runtime-label">Checking session</span><span class="tag" id="mode-tag">Unknown mode</span></div>
+</header>
 
-  <div class="tabs">
-    <button class="tab active" onclick="showTab('overview')">Overview</button>
-    <button class="tab" onclick="showTab('graph')">Graph & Impact</button>
-    <button class="tab" onclick="showTab('verification')">Verification</button>
-    <button class="tab" onclick="showTab('tokens')">Tokens & Health</button>
+<section class="view active" id="view-overview">
+  <div class="stats" id="overview-stats"></div>
+  <div class="section-head"><div><h2>Workspace snapshot</h2><p>Current indexed source state, not runtime behavior.</p></div></div>
+  <div class="split">
+    <div class="panel" id="workspace-meta"></div>
+    <div class="panel"><h2 style="font-size:13px;margin:0 0 8px">What PILAH observes</h2><div id="observation-meta"></div></div>
   </div>
+  <div class="section-head"><div><h2>Recent tool activity</h2><p>Only persisted telemetry events are shown.</p></div><button class="tag" data-go="activity">View activity →</button></div>
+  <div class="panel table-wrap" id="recent-activity"></div>
+</section>
 
-  <div id="overview" class="panel active">
-    <div class="grid">
-      <div class="stat-box">
-        <div class="stat-label">Operational Mode</div>
-        <div class="stat-value" id="mode-val">Unknown (no live query)</div>
-      </div>
-      <div class="stat-box">
-        <div class="stat-label">Compact Mode</div>
-        <div class="stat-value" id="compact-val">Unknown (no live query)</div>
-      </div>
-      <div class="stat-box">
-        <div class="stat-label">Tools Registered</div>
-        <div class="stat-value">Declared: 4 (1 Eager)</div>
-      </div>
-      <div class="stat-box">
-        <div class="stat-label">Workspace Access</div>
-        <div class="stat-value" style="color:var(--text-muted)">Not tested by this view</div>
-      </div>
-    </div>
+<section class="view" id="view-graph">
+  <div class="section-head" style="margin-top:0"><div><h2>Source memory graph</h2><p>Indexed files, symbols, features and test candidates. Edges retain their source basis.</p></div><div class="toolbar"><select id="graph-kind"><option value="all">All node types</option><option value="file">Files</option><option value="symbol">Symbols</option><option value="feature">Features</option><option value="test">Tests</option></select><input id="graph-search" placeholder="Filter nodes…" aria-label="Filter graph nodes"></div></div>
+  <div class="graph-layout"><div class="graph-stage" id="graph-stage"></div><aside class="detail" id="node-detail"><h3>Node details</h3><p class="muted">Select a node to inspect its source metadata and connected relations.</p></aside></div>
+  <div class="legend"><span><i style="color:var(--accent)"></i>File</span><span><i style="color:#8c65c7"></i>Symbol</span><span><i style="color:var(--green)"></i>Feature</span><span><i style="color:var(--amber)"></i>Test</span><span>— Observed relation</span><span style="border-bottom:1px dashed var(--amber)">Derived / heuristic relation</span></div>
+  <div class="notice">This graph is a bounded view (up to 240 nodes and 480 relations). Import relationships are static source evidence. Derived and MAY_TEST relations are candidates, not proof of runtime behavior or test coverage.</div>
+</section>
 
-    <div class="card">
-      <div class="card-title">Native-First Execution Guidance</div>
-      <p style="color:var(--text-muted);font-size:12px;margin-bottom:8px;">
-        PILAH operates on a strict zero-call principle for clear, isolated changes. Scoped tool calls are made only when resolving cross-file risk or structuring verification plans.
-      </p>
-      <pre><code>0 Calls → Clear single-file edits, known bugs, trivial styling
-1 Call  → pilah_context (eager) or pilah_impact (lazy) on uncertainty
-Verify  → pilah_verify(operation="plan") for Given/When/Then acceptance</code></pre>
-    </div>
-  </div>
+<section class="view" id="view-capabilities">
+  <div class="section-head" style="margin-top:0"><div><h2>Capability inventory</h2><p>Implemented subsystems and observed usage are reported separately.</p></div></div>
+  <div class="cap-list" id="cap-list"></div>
+</section>
 
-  <div id="graph" class="panel">
-    <div class="card">
-      <div class="card-title">Illustrative Dependency Flow</div>
-      <p style="color:var(--text-muted);font-size:12px;margin-bottom:12px;">
-        Illustration only: no live workspace graph, dependency metrics, or impact results have been loaded.
-      </p>
-      <div style="background:var(--bg);border:1px solid var(--surface-border);border-radius:4px;padding:24px;text-align:center;">
-        <svg viewBox="0 0 400 120" style="max-width:360px;">
-          <circle cx="60" cy="60" r="24" fill="rgba(56,139,253,0.2)" stroke="var(--accent)" stroke-width="2"/>
-          <text x="60" y="64" text-anchor="middle" fill="var(--text)" font-size="11" font-weight="600">Module</text>
-          
-          <line x1="84" y1="60" x2="176" y2="60" stroke="var(--text-muted)" stroke-width="1.5" stroke-dasharray="4"/>
-          
-          <circle cx="200" cy="60" r="24" fill="rgba(46,160,67,0.2)" stroke="var(--success)" stroke-width="2"/>
-          <text x="200" y="64" text-anchor="middle" fill="var(--text)" font-size="11" font-weight="600">Consumer</text>
-          
-          <line x1="224" y1="60" x2="316" y2="60" stroke="var(--text-muted)" stroke-width="1.5" stroke-dasharray="4"/>
-          
-          <circle cx="340" cy="60" r="24" fill="rgba(210,153,34,0.2)" stroke="var(--warning)" stroke-width="2"/>
-          <text x="340" y="64" text-anchor="middle" fill="var(--text)" font-size="11" font-weight="600">Test Spec</text>
-        </svg>
-      </div>
-    </div>
-  </div>
+<section class="view" id="view-activity">
+  <div class="section-head" style="margin-top:0"><div><h2>Activity ledger</h2><p>Telemetry is partial by design. Missing events do not mean a feature was unused.</p></div></div>
+  <div class="stats" id="activity-stats"></div>
+  <div class="panel table-wrap" id="activity-table" style="margin-top:12px"></div>
+  <div class="notice">Token columns are local payload estimates recorded by selected code paths. They are not provider-reported tokens, billing, quota usage, or validated savings.</div>
+</section>
 
-  <div id="verification" class="panel">
-    <div class="card">
-      <div class="card-title">Given / When / Then Acceptance Matrix</div>
-      <p style="color:var(--text-muted);font-size:12px;margin-bottom:8px;">
-        Verification plans remain <code>not_tested</code> until machine test evidence is recorded via native test runners.
-      </p>
-      <pre><code>{
-  "operation": "plan",
-  "criteria": [
-    {
-      "id": "rbac-tenant-isolation",
-      "given": "User belongs to Tenant A",
-      "when": "Attempting to query Tenant B records",
-      "then": "Return HTTP 403 Forbidden with zero data disclosure",
-      "evidence_type": "integration",
-      "negative": true
-    }
-  ]
-}</code></pre>
-    </div>
-  </div>
+<section class="view" id="view-verification">
+  <div class="section-head" style="margin-top:0"><div><h2>Verification evidence</h2><p>Recorded evidence and run verdicts, scoped to this workspace.</p></div></div>
+  <div class="stats" id="verification-stats"></div>
+  <div class="panel" style="margin-top:12px" id="verification-note"></div>
+</section>
 
-  <div id="tokens" class="panel">
-    <div class="card">
-      <div class="card-title">Token Provenance & Context Health</div>
-      <p style="color:var(--text-muted);font-size:12px;margin-bottom:8px;">
-        Use explicit local diagnostics when needed; this panel does not read current tokens, quotas, or billing data.
-      </p>
-      <pre><code>$ node scripts/pilah.mjs tokens --limit 5 --json
-$ node scripts/context-guardian.mjs status</code></pre>
-    </div>
-  </div>
+<section class="view" id="view-tasks">
+  <div class="section-head" style="margin-top:0"><div><h2>Tasks & recovery</h2><p>Explicitly persisted task records. No transcript scraping or inferred task links.</p></div></div>
+  <div class="panel table-wrap" id="task-table"></div>
+  <div class="notice">Task checkpoints, task-to-file links, incidents and hypotheses are only shown when the underlying records exist. This snapshot does not fabricate graph edges between them.</div>
+</section>
 
-  <script>
-    function showTab(id) {
-      document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
-      document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
-      const activeBtn = Array.from(document.querySelectorAll('.tab')).find(b => b.getAttribute('onclick')?.includes(id));
-      if (activeBtn) activeBtn.classList.add('active');
-      const targetPanel = document.getElementById(id);
-      if (targetPanel) targetPanel.classList.add('active');
-    }
+<section class="view" id="view-privacy">
+  <div class="section-head" style="margin-top:0"><div><h2>Privacy & operating limits</h2><p>Read-only view of configuration and evidence boundaries.</p></div></div>
+  <div class="panel" id="privacy-meta"></div>
+  <div class="panel" style="margin-top:12px"><h2 style="font-size:13px;margin:0 0 8px">Interpretation rules</h2><ul class="clean" id="limits"></ul></div>
+</section>
+</main>
+</div>
+<script>
+'use strict';
+const DATA=${safeData};
+const $=id=>document.getElementById(id);
+const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const num=value=>Number(value||0).toLocaleString();
+const when=value=>value?new Date(value).toLocaleString(): 'Not recorded';
+const tag=(label,kind='')=>'<span class="tag '+kind+'">'+esc(label)+'</span>';
+const stat=(label,value,note='')=>'<div class="stat"><label>'+esc(label)+'</label><strong>'+esc(value)+'</strong><small>'+esc(note)+'</small></div>';
+const activity=Array.isArray(DATA.activity)?DATA.activity:[];
+const graph=DATA.graph||{nodes:[],edges:[],counts:{}};
+const nodes=Array.isArray(graph.nodes)?graph.nodes:[];
+const edges=Array.isArray(graph.edges)?graph.edges:[];
+const setView=id=>{
+ document.querySelectorAll('.view').forEach(x=>x.classList.toggle('active',x.id==='view-'+id));
+ document.querySelectorAll('.nav button[data-view]').forEach(x=>{if(x.dataset.view===id)x.setAttribute('aria-current','page');else x.removeAttribute('aria-current')});
+ const labels={overview:'Overview',graph:'Memory Graph',capabilities:'Capabilities',activity:'Activity',verification:'Verification',tasks:'Tasks & Recovery',privacy:'Privacy & Limits'};
+ $('page-title').textContent=labels[id]||'Overview';
+};
+document.querySelectorAll('.nav button[data-view]').forEach(b=>b.addEventListener('click',()=>setView(b.dataset.view)));
+document.querySelectorAll('[data-go]').forEach(b=>b.addEventListener('click',()=>setView(b.dataset.go)));
 
-    // Static reference only: never trust arbitrary postMessage traffic as
-    // proof of plugin activation, security state or measured token savings.
-  </script>
+function renderOverview(){
+ const c=graph.counts||{};
+ $('overview-stats').innerHTML=[
+  stat('Indexed files',num(c.files),'Current workspace index'),
+  stat('Graph nodes',num(c.nodes),'Files, symbols, features, tests'),
+  stat('Relations',num(c.relations),'Observed and derived edges'),
+  stat('Verification runs',num(DATA.evidence?.runs),'Persisted run records')
+ ].join('');
+ $('workspace-label').textContent=DATA.workspace?.name?DATA.workspace.name+' · '+(DATA.workspace.revision||'Revision not indexed'):'No authorized active workspace';
+ $('runtime-label').textContent=DATA.session?.status==='observed'?'Session observed':'Session not observed';
+ $('runtime-dot').classList.toggle('ok',DATA.session?.status==='observed');
+ $('mode-tag').textContent=DATA.mode==='always-on'?'Always-on':DATA.mode==='on-demand'?'On-demand':'Unknown';
+ $('workspace-meta').innerHTML=[
+  ['Workspace',DATA.workspace?.name||'Unavailable'],
+  ['Source revision',DATA.workspace?.revision||'Not indexed'],
+  ['Index state',DATA.workspace?.indexed?'Indexed':'No index data'],
+  ['Session last seen',when(DATA.session?.last_seen)],
+  ['Compact responses',DATA.compact_mode?'Enabled':'Disabled'],
+  ['Auto-trust',DATA.auto_trust||'Unknown']
+ ].map(([k,v])=>'<div class="kv"><span>'+esc(k)+'</span><strong>'+esc(v)+'</strong></div>').join('');
+ $('observation-meta').innerHTML=[
+  ['Skill guidance',DATA.skill_guidance?.status||'Unknown'],
+  ['Skills recommended',num(DATA.skill_guidance?.skills?.length)],
+  ['Skill usage rows',num(DATA.skills?.length)],
+  ['Telemetry events',num(activity.length)]
+ ].map(([k,v])=>'<div class="kv"><span>'+esc(k)+'</span><strong>'+esc(v)+'</strong></div>').join('');
+ $('recent-activity').innerHTML=activity.length?table(['Time','Tool','Action','Duration'],activity.slice(0,6).map(x=>[when(x.created_at),x.tool_name,x.action,x.scan_duration_ms==null?'—':x.scan_duration_ms+' ms'])):'<div class="empty"><strong>No telemetry recorded</strong>Telemetry is partial and only begins when supported paths are exercised.</div>';
+}
+function table(headers,rows){
+ return '<table><thead><tr>'+headers.map(x=>'<th>'+esc(x)+'</th>').join('')+'</tr></thead><tbody>'+rows.map(row=>'<tr>'+row.map(v=>'<td>'+esc(v)+'</td>').join('')+'</tr>').join('')+'</tbody></table>';
+}
+const capabilities=[
+ ['MCP context','Bounded code context, query, planning and source skeletons','pilah_context',true],
+ ['Impact analysis','Reverse dependency traversal and test candidates','pilah_impact',true],
+ ['Verification','Acceptance plans and revision-scoped evidence','pilah_verify',true],
+ ['Task continuity','Tasks, checkpoints, handoff and context restore','pilah_evidence',true],
+ ['Source graph','Files, symbols, feature groups and relation basis','workspace index',true],
+ ['Skill guidance','Pre-invocation skill recommendations','PreInvocation hook',true],
+ ['Skill usage','Caller-attested skill reads; not full task attribution','skill_usage table',true],
+ ['Recovery / RCA','Incidents, hypotheses and model/tool recovery','pilah_evidence',true],
+ ['Context Guardian','Optional planner-linked hook','configuration-dependent',true],
+ ['Token diagnostics','Payload estimates and optional CLI usage import','selected telemetry paths',true]
+];
+function renderCapabilities(){
+ $('cap-list').innerHTML=capabilities.map(([name,desc,source])=>{
+  const uses=activity.filter(x=>x.tool_name===source||x.action===source).length;
+  const toolUse=activity.filter(x=>x.tool_name===source).length;
+  const observed=toolUse>0||((source==='PreInvocation hook')&&DATA.session?.status==='observed');
+  return '<article class="cap"><div class="cap-top"><strong>'+esc(name)+'</strong>'+tag('Implemented','good')+'</div><p>'+esc(desc)+'</p><small>Evidence source: '+esc(source)+' · '+(observed?'Observed in available records':'No usage evidence in this snapshot')+'</small></article>';
+ }).join('');
+}
+function renderGraph(){
+ const kind=$('graph-kind').value,query=$('graph-search').value.toLowerCase();
+ const filtered=nodes.filter(n=>(kind==='all'||n.kind===kind)&&(!query||String(n.label+' '+n.path).toLowerCase().includes(query))).slice(0,100);
+ const width=1000,height=470;
+ if(!filtered.length){$('graph-stage').innerHTML='<div class="empty"><strong>No graph nodes to display</strong>Open an authorized workspace and run PILAH context indexing first.</div>';return}
+ const lanes=['file','feature','symbol','test'];
+ const positions=new Map();
+ const laneCounts=Object.fromEntries(lanes.map(k=>[k,filtered.filter(n=>n.kind===k).length]));
+ const laneIndex={};
+ for(const n of filtered){
+  const lane=lanes.indexOf(n.kind),idx=laneIndex[n.kind]||0;laneIndex[n.kind]=idx+1;
+  const count=laneCounts[n.kind]||1;
+  positions.set(n.id,{x:100+Math.max(0,lane)*245,y:42+(idx+1)*(height-70)/(count+1)});
+ }
+ const visibleIds=new Set(filtered.map(n=>n.id));
+ const lines=edges.filter(e=>visibleIds.has(e.source)&&visibleIds.has(e.target)).map(e=>{
+  const a=positions.get(e.source),b=positions.get(e.target);
+  return '<line class="edge '+(e.basis==='derived'?'derived':'')+'" x1="'+a.x+'" y1="'+a.y+'" x2="'+b.x+'" y2="'+b.y+'"><title>'+esc(e.kind+' · '+e.basis+' · '+e.state)+'</title></line>';
+ }).join('');
+ const circles=filtered.map(n=>{
+  const p=positions.get(n.id),r=n.kind==='file'?7:5;
+  return '<g class="node" data-node="'+esc(n.id)+'" tabindex="0" role="button" aria-label="'+esc(n.kind+' '+n.label)+'"><circle class="'+esc(n.kind)+'" cx="'+p.x+'" cy="'+p.y+'" r="'+r+'"></circle><text x="'+(p.x+12)+'" y="'+(p.y+3)+'">'+esc(String(n.label||n.path||n.id).slice(0,34))+'</text></g>';
+ }).join('');
+ $('graph-stage').innerHTML='<svg viewBox="0 0 '+width+' '+height+'" role="img" aria-label="Workspace source dependency graph">'+lines+circles+'</svg>';
+ $('graph-stage').querySelectorAll('.node').forEach(el=>{
+  const select=()=>showNode(el.dataset.node,el);
+  el.addEventListener('click',select);el.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();select()}});
+ });
+}
+function showNode(id,el){
+ const n=nodes.find(x=>x.id===id);if(!n)return;
+ document.querySelectorAll('.node.selected').forEach(x=>x.classList.remove('selected'));el?.classList.add('selected');
+ const related=edges.filter(e=>e.source===id||e.target===id);
+ $('node-detail').innerHTML='<h3>'+esc(n.label||n.path||n.id)+'</h3>'+
+  '<div class="kv"><span>Type</span><strong>'+esc(n.kind)+'</strong></div>'+
+  '<div class="kv"><span>Path</span><strong class="mono">'+esc(n.path||'—')+'</strong></div>'+
+  '<div class="kv"><span>Basis</span><strong>'+esc(n.basis||'source')+'</strong></div>'+
+  '<div class="kv"><span>Line</span><strong>'+esc(n.line??'—')+'</strong></div>'+
+  '<div class="kv"><span>Relations</span><strong>'+num(related.length)+'</strong></div>'+
+  '<div style="margin-top:10px">'+related.slice(0,12).map(e=>'<div class="kv"><span>'+esc(e.kind)+'</span><strong>'+esc((e.source===id?'→ ':'← ')+(nodes.find(x=>x.id===(e.source===id?e.target:e.source))?.label||'node')+' · '+e.basis)+'</strong></div>').join('')+'</div>';
+}
+function renderActivity(){
+ const total=activity.length,reads=activity.reduce((n,x)=>n+(x.scan_read_files||0),0),reused=activity.reduce((n,x)=>n+(x.scan_reused_files||0),0);
+ $('activity-stats').innerHTML=[stat('Recorded events',num(total),'Last 30 telemetry rows'),stat('Read files',num(reads),'Where scan data exists'),stat('Reused files',num(reused),'Where scan data exists'),stat('Skill usage rows',num(DATA.skills?.length),'Caller-attested records')].join('');
+ $('activity-table').innerHTML=activity.length?table(['Timestamp','Tool','Action','Scope estimate','Response estimate','Scan'],activity.map(x=>[when(x.created_at),x.tool_name,x.action,num(x.raw_scope_tokens),num(x.response_tokens),x.scan_duration_ms==null?'—':x.scan_duration_ms+' ms'])):'<div class="empty"><strong>No recorded activity</strong>Usage telemetry is not a complete audit log.</div>';
+}
+function renderVerification(){
+ const e=DATA.evidence||{};
+ $('verification-stats').innerHTML=[stat('Runs',num(e.runs),'Persisted verification runs'),stat('Passed',num(e.passed),'Recorded verdict'),stat('Failed',num(e.failed),'Recorded verdict'),stat('Blocked',num(e.blocked),'Recorded verdict')].join('');
+ $('verification-note').innerHTML='<strong>Evidence boundary</strong><p class="muted" style="margin-top:6px">A plan is not a test run. Passing status requires explicit native process exit evidence and matching source revision. Static graph mappings are suggestions, not proof of coverage.</p>';
+}
+function renderTasks(){
+ const tasks=Array.isArray(DATA.tasks)?DATA.tasks:[];
+ $('task-table').innerHTML=tasks.length?table(['Task','Phase','Status','Version','Updated'],tasks.map(t=>[t.goal,t.phase,t.status,'v'+t.version,when(t.updated_at)])):'<div class="empty"><strong>No persisted tasks</strong>Task memory appears after an explicit task_start or checkpoint operation.</div>';
+}
+function renderPrivacy(){
+ $('privacy-meta').innerHTML=[
+  ['Operational mode',DATA.mode||'Unknown'],
+  ['Compact responses',DATA.compact_mode?'Enabled':'Disabled'],
+  ['Auto-trust policy',DATA.auto_trust||'Unknown'],
+  ['Authorized workspace count',num(DATA.authorized_workspace_count)],
+  ['Antigravity workspace count',num(DATA.antigravity_workspace_count)],
+  ['Session observation',DATA.session?.status||'Unknown'],
+  ['Last invocation observed',when(DATA.session?.last_seen)]
+ ].map(([k,v])=>'<div class="kv"><span>'+esc(k)+'</span><strong>'+esc(v)+'</strong></div>').join('');
+ $('limits').innerHTML=(DATA.limitations||[]).map(x=>'<li>'+esc(x)+'</li>').join('');
+ $('limits').innerHTML+='<li>The dashboard cannot independently verify whether the host has disabled or unloaded the plugin. No unsupported composer injection is used.</li>';
+}
+renderOverview();renderCapabilities();renderGraph();renderActivity();renderVerification();renderTasks();renderPrivacy();
+$('graph-kind').addEventListener('change',renderGraph);$('graph-search').addEventListener('input',renderGraph);
+</script>
 </body>
 </html>`;
 }
