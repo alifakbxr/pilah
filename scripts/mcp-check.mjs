@@ -81,6 +81,7 @@ export function runMcpCheck({root=ROOT,exec=spawnSync,env=process.env}={}){
   const mcpPath=path.join(root,'src','mcp.mjs');
   const input=[
     JSON.stringify({jsonrpc:'2.0',id:1,method:'initialize',params:{protocolVersion:PROTOCOL,capabilities:{},clientInfo:{name:'pilah-local-contract-check',version:'1'}}}),
+    JSON.stringify({jsonrpc:'2.0',method:'notifications/initialized'}),
     JSON.stringify({jsonrpc:'2.0',id:2,method:'tools/list',params:{}})
   ].join('\n')+'\n';
   let result,isolatedHome;
@@ -88,7 +89,13 @@ export function runMcpCheck({root=ROOT,exec=spawnSync,env=process.env}={}){
     // Engine startup opens SQLite. Isolate its data and HOME so this diagnostic
     // cannot create or mutate the user's existing PILAH/legacy plugin state.
     isolatedHome=fs.mkdtempSync(path.join(os.tmpdir(),'pilah-mcp-check-'));
-    const isolatedEnv={...env,A2A_DATA_DIR:isolatedHome};
+    const isolatedData=path.join(isolatedHome,'data');
+    const isolatedEnv={...env,HOME:isolatedHome,USERPROFILE:isolatedHome,
+      APPDATA:path.join(isolatedHome,'AppData','Roaming'),
+      XDG_CONFIG_HOME:path.join(isolatedHome,'.config'),XDG_DATA_HOME:path.join(isolatedHome,'.local','share'),
+      PILAH_DATA_DIR:isolatedData,A2A_DATA_DIR:isolatedData,VERIFYKIT_DATA_DIR:isolatedData,PLUGIN_DATA:isolatedData,
+      ANTIGRAVITY_APP_DATA_DIR:path.join(isolatedHome,'.antigravity'),
+      ANTIGRAVITY_CONVERSATION_ID:undefined};
     result=exec(process.execPath,[mcpPath],{cwd:root,input,encoding:'utf8',env:isolatedEnv,windowsHide:true,timeout:15000,maxBuffer:256*1024});
   }catch{
     return {schema:'pilah-local-mcp-contract-v1',status:'blocked',scope:'local_stdio_contract_only',
