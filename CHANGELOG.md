@@ -5,11 +5,13 @@ All notable PILAH source changes are documented here. Versions in this file desc
 ## Unreleased — v1.3 upgrade track
 
 ### Added
-- **Bounded batch symbol queries:** `pilah_context(action="batch_query")` resolves up to six distinct symbols/terms in one read-only call, deduplicates shared nodes/relations and reports explicit per-query and aggregate truncation. Compact and standard output have fixed caps; static matches remain candidates, not semantic references.
-- **Read-only instruction drift audit:** `pilah_context(action="instructions")` fingerprints bounded project instruction files, reports worktree changes, exact duplicate directives and narrow polarity-conflict candidates without persisting or rewriting rules.\n- **Local MCP lifecycle diagnostics:** `npm run mcp:check` performs a read-only local stdio initialize/tools-list probe, validates the configured MCP entrypoint and four-tool inventory, and reports the eager/lazy split without claiming live Antigravity registry acceptance.
-- **Opt-in schema compatibility profile:** `PILAH_MCP_SCHEMA_PROFILE=minimal` omits only schema bounds independently enforced by PILAH's runtime validator plus the non-validating `default` annotation. Standard schema output remains the default; runtime validation is unchanged.
-- **Approved reference adoption map:** documented the concrete practices adopted from agy-fast, Superpowers, Anthropic plugin-dev/Code Review/CLAUDE.md Management/Feature Dev, and Serena, including explicit non-porting boundaries.
-
+- **Budgeted graph-ranked context planning:** pilah_context action=plan selects relevant files and symbols from task intent, explicit seed paths and direct dependency/test relationships. It provides approximate line windows, explainable graph evidence, deferred candidates and explicit context-budget uncertainty.
+- **Adaptive task workflow:** pilah_context action=workflow builds a risk- and complexity-aware lifecycle from discovery through handoff, with approval gates and verification requirements. It does not execute phases or launch workers.
+- **Instruction quality audit:** pilah_context action=instructions fingerprints bounded instruction files, identifies drift, duplicates and possible conflicts, scores quality signals, and proposes targeted improvements without editing project rules.
+- **Positive and negative skill-routing evaluations:** adds representative specialist prompts and routine-task abstention checks to measure routing precision and coverage.
+- **Bounded batch symbol queries:** pilah_context action=batch_query resolves up to six distinct symbols/terms in one read-only call, deduplicates shared nodes/relations and reports explicit per-query and aggregate truncation.
+- **Local MCP lifecycle diagnostics:** npm run mcp:check performs a read-only local stdio initialize/tools-list probe and validates the configured entrypoint, tool inventory and eager/lazy split without claiming live Antigravity registry acceptance.
+- **Opt-in schema compatibility profile:** PILAH_MCP_SCHEMA_PROFILE=minimal omits only schema bounds independently enforced by PILAH's runtime validator plus the non-validating default annotation. Standard schema output remains the default; runtime validation is unchanged.
 
 ## [1.2.0] - 2026-12-03
 
