@@ -26,7 +26,8 @@ The modern probe verifies:
 - tools and resources capabilities are present;
 - `resultType: complete` is included on successful results;
 - server identity is returned through `_meta.io.modelcontextprotocol/serverInfo`;
-- discovery and list-result cache hints are well-formed;\n- `tools/list` is publicly cacheable, while `resources/read` is private and immediately stale;
+- discovery and list-result cache hints are well-formed;
+- `tools/list` is publicly cacheable, while `resources/read` is private and immediately stale;
 - all four public tools are present exactly once.
 
 The legacy probes verify the negotiated handshake version and the same four-tool inventory. Legacy result envelopes remain unchanged and do not include modern-only metadata.
