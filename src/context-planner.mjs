@@ -68,10 +68,8 @@ export function planContext(store, workspaceId, {
     relations: [],
     estimated_tokens: 0
   }]));
-  const nodeById = new Map(nodes.map(node => [node.id, node]));
   const symbolNodes = nodes.filter(node => node.kind === 'symbol');
   const seedSet = new Set(seedFiles.map(x => x.replaceAll('\\\\', '/')));
-  const querySet = new Set(query);
   const matchedSeeds = new Set();
 
   for (const file of fileMap.values()) {
@@ -101,6 +99,7 @@ export function planContext(store, workspaceId, {
     matchedSeeds.add(file.path);
   }
 
+  const lexicalSeeds = new Set(matchedSeeds);
   const imports = [];
   const tests = [];
   const degree = new Map();
@@ -119,7 +118,7 @@ export function planContext(store, workspaceId, {
   // A small graph neighborhood expands lexical seeds without turning every
   // transitive relationship into a claim of runtime dependency.
   for (const edge of imports) {
-    if (matchedSeeds.has(edge.from)) {
+    if (lexicalSeeds.has(edge.from)) {
       const target = fileMap.get(edge.to);
       if (target) {
         target.score += 1.8;
@@ -127,7 +126,7 @@ export function planContext(store, workspaceId, {
         target.relations.push({kind: 'IMPORTS', direction: 'dependency', related_file: edge.from, basis: edge.basis || 'unknown', state: edge.state || 'unknown'});
       }
     }
-    if (matchedSeeds.has(edge.to)) {
+    if (lexicalSeeds.has(edge.to)) {
       const source = fileMap.get(edge.from);
       if (source) {
         source.score += 1.4;
@@ -137,7 +136,7 @@ export function planContext(store, workspaceId, {
     }
   }
   for (const edge of tests) {
-    if (!matchedSeeds.has(edge.source)) continue;
+    if (!lexicalSeeds.has(edge.source)) continue;
     const candidate = fileMap.get(edge.test);
     if (!candidate) continue;
     candidate.score += 1.2;
