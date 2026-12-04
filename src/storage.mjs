@@ -27,10 +27,20 @@ export class Store {
       let st;try{st=fs.lstatSync(file)}catch(e){if(e.code==='ENOENT')return;throw e}
       if(st.isSymbolicLink()||!st.isFile())throw new Error('Unsafe PILAH database file type');
     };
+    // A caller-supplied store path is an isolated store (for tests, tools and
+    // embedded use). Only the default user store may import global legacy data.
+    // Same-directory legacy files remain eligible for migration in either mode.
+    const globalLegacyFiles=arguments.length===0
+      ? legacyDataDirs().flatMap(dir=>[
+          path.join(dir,'pilah.sqlite'),
+          path.join(dir,'a2a.sqlite'),
+          path.join(dir,'verifykit.sqlite')
+        ])
+      : [];
     const legacyFiles=[
       path.join(this.base,'a2a.sqlite'),
       path.join(this.base,'verifykit.sqlite'),
-      ...legacyDataDirs().flatMap(dir=>[path.join(dir,'pilah.sqlite'),path.join(dir,'a2a.sqlite'),path.join(dir,'verifykit.sqlite')])
+      ...globalLegacyFiles
     ].filter((file,index,all)=>file!==pilahFile&&all.indexOf(file)===index);
     for(const file of [pilahFile,pilahFile+'-wal',pilahFile+'-shm',...legacyFiles,...legacyFiles.flatMap(file=>[file+'-wal',file+'-shm'])])rejectUnsafeDbPath(file);
     if(!fs.existsSync(pilahFile)){

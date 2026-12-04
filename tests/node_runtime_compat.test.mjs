@@ -67,6 +67,36 @@ test('Legacy A2A database migrates into the canonical PILAH database with VACUUM
   assert.ok(fs.existsSync(legacyFile),'Original legacy DB must not be deleted');
 }));
 
+test('custom Store paths do not import global legacy databases',()=>withTemp(root=>{
+  const home=path.join(root,'home');
+  const legacy=path.join(home,'.config','a2a','data');
+  const custom=path.join(root,'isolated-store');
+  fs.mkdirSync(legacy,{recursive:true,mode:0o700});
+  const legacyFile=path.join(legacy,'a2a.sqlite');
+  const oldDb=new Database(legacyFile);
+  try{
+    oldDb.exec('CREATE TABLE migration_probe (id TEXT PRIMARY KEY, value TEXT NOT NULL)');
+    oldDb.prepare('INSERT INTO migration_probe(id,value) VALUES(?,?)').run('must-not-leak','legacy-row');
+  }finally{oldDb.close()}
+
+  const keys=['HOME','USERPROFILE','PILAH_DATA_DIR','PLUGIN_DATA','A2A_DATA_DIR','VERIFYKIT_DATA_DIR'];
+  const saved=Object.fromEntries(keys.map(key=>[key,process.env[key]]));
+  try{
+    process.env.HOME=home;process.env.USERPROFILE=home;
+    delete process.env.PILAH_DATA_DIR;delete process.env.PLUGIN_DATA;
+    delete process.env.A2A_DATA_DIR;delete process.env.VERIFYKIT_DATA_DIR;
+
+    const store=new Store(custom);
+    try{
+      assert.equal(store.get("SELECT name FROM sqlite_master WHERE type='table' AND name='migration_probe'"),undefined);
+      assert.equal(store.get("SELECT COUNT(*) AS n FROM telemetry").n,0);
+    }finally{store.close()}
+    assert.ok(fs.existsSync(legacyFile),'Global legacy source must remain untouched');
+  }finally{
+    for(const key of keys)if(saved[key]===undefined)delete process.env[key];else process.env[key]=saved[key];
+  }
+}));
+
 test('custom legacy data override is migration-only and never becomes the new PILAH path',()=>{
  withTemp(root=>{
   const home=path.join(root,'home'),legacy=path.join(root,'legacy-store');
