@@ -1,5 +1,5 @@
 import path from 'node:path';
-import {getA2AMode,getHomeDir,requireAuthorizedWorkspace,debugLog} from './security.mjs';
+import {getPilahMode,getHomeDir,requireAuthorizedWorkspace,debugLog} from './security.mjs';
 import {Store} from './storage.mjs';
 import {identifySkillFile} from './skill-catalog.mjs';
 
@@ -8,7 +8,7 @@ import {identifySkillFile} from './skill-catalog.mjs';
 // the event when supplied but rely on the hook registration when it is absent.
 // Learn only from successful, un-ranged reads of a validated Skill manifest.
 export function recordObservedSkillUse(payload,baseDir){
- if(getA2AMode()!=='always-on')return false;
+ if(getPilahMode()!=='always-on')return false;
  const eventName=payload?.hookEventName||payload?.hook_event_name;
  if((eventName&&eventName!=='PostToolUse')||payload?.error)return false;
  const call=payload?.toolCall,args=call?.args;
