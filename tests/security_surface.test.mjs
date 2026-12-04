@@ -12,24 +12,24 @@ import {Store} from '../src/storage.mjs';
 test('strict MCP parameter schemas reject inherited Object prototype keys at every depth',()=>{
   for(const key of ['constructor','toString','__proto__']){
     const top=JSON.parse('{"workspace":"/some/workspace","'+key+'":"hidden"}');
-    assert.throws(()=>validateArgs('a2a_context',top),/Unknown argument/);
+    assert.throws(()=>validateArgs('pilah_context',top),/Unknown argument/);
     const nested=JSON.parse('{"workspace":"/some/workspace","task":{"'+key+'":"hidden"}}');
-    assert.throws(()=>validateArgs('a2a_context',nested),/Unknown argument/);
+    assert.throws(()=>validateArgs('pilah_context',nested),/Unknown argument/);
   }
-  assert.doesNotThrow(()=>validateArgs('a2a_context',{workspace:'/some/workspace',action:'inspect'}));
+  assert.doesNotThrow(()=>validateArgs('pilah_context',{workspace:'/some/workspace',action:'inspect'}));
 });
 
 test('MCP rejects side-effecting notifications without a request id',()=>{
-  const base=fs.mkdtempSync(path.join(os.tmpdir(),'a2a-notification-'));
+  const base=fs.mkdtempSync(path.join(os.tmpdir(),'pilah-notification-'));
   try{
     const home=path.join(base,'home'),ws=path.join(base,'workspace');
     fs.mkdirSync(home);fs.mkdirSync(ws);
     fs.writeFileSync(path.join(ws,'package.json'),JSON.stringify({name:'test'}));
-    const config=path.join(home,'.config','a2a');
+    const config=path.join(home,'.config','pilah');
     fs.mkdirSync(config,{recursive:true});
     fs.writeFileSync(path.join(config,'allowed-workspaces.json'),JSON.stringify({version:1,allowed:[fs.realpathSync(ws)]}));
-    const env={...process.env,HOME:home,USERPROFILE:home,A2A_DATA_DIR:path.join(base,'data')};
-    const method=(id,operation,args={})=>({jsonrpc:'2.0',...(id===undefined?{}:{id}),method:'tools/call',params:{name:'a2a_evidence',arguments:{workspace:ws,operation,...args}}});
+    const env={...process.env,HOME:home,USERPROFILE:home,PILAH_DATA_DIR:path.join(base,'data')};
+    const method=(id,operation,args={})=>({jsonrpc:'2.0',...(id===undefined?{}:{id}),method:'tools/call',params:{name:'pilah_evidence',arguments:{workspace:ws,operation,...args}}});
     const requests=[
       method(undefined,'record_incident',{title:'This must never be persisted'}),
       method(2,'incidents')
@@ -45,7 +45,7 @@ test('MCP rejects side-effecting notifications without a request id',()=>{
 });
 
 test('untrusted hook transcript paths cannot cross the brain directory boundary',()=>{
-  const base=fs.mkdtempSync(path.join(os.tmpdir(),'a2a-transcript-boundary-'));
+  const base=fs.mkdtempSync(path.join(os.tmpdir(),'pilah-transcript-boundary-'));
   const old=process.env.ANTIGRAVITY_APP_DATA_DIR;
   try{
     process.env.ANTIGRAVITY_APP_DATA_DIR=path.join(base,'antigravity');
@@ -83,16 +83,16 @@ test('refresh RPC cannot forward a local CSRF token off loopback',()=>{
 });
 
 test('SQLite state rejects symlinked database and WAL files',()=>{
-  const dir=fs.mkdtempSync(path.join(os.tmpdir(),'a2a-sqlite-safety-'));
+  const dir=fs.mkdtempSync(path.join(os.tmpdir(),'pilah-sqlite-safety-'));
   try{
     const outside=path.join(dir,'private.txt');fs.writeFileSync(outside,'do not touch');
     const base=path.join(dir,'data');fs.mkdirSync(base);
-    for(const filename of ['a2a.sqlite','a2a.sqlite-wal','a2a.sqlite-shm']){
+    for(const filename of ['pilah.sqlite','pilah.sqlite-wal','pilah.sqlite-shm']){
       const target=path.join(base,filename);
       try{
         fs.symlinkSync(outside,target);
       }catch(e){if(e.code==='EPERM'||e.code==='EACCES')return;throw e;}
-      assert.throws(()=>new Store(base),/Unsafe A2A database/);
+      assert.throws(()=>new Store(base),/Unsafe PILAH database/);
       fs.unlinkSync(target);
     }
     assert.equal(fs.readFileSync(outside,'utf8'),'do not touch');
@@ -101,7 +101,7 @@ test('SQLite state rejects symlinked database and WAL files',()=>{
 });
 
 test('artifact history version allocation and retention remain correct if shadow directory is unsafe',()=>{
-  const base=fs.mkdtempSync(path.join(os.tmpdir(),'a2a-history-retention-'));
+  const base=fs.mkdtempSync(path.join(os.tmpdir(),'pilah-history-retention-'));
   const home=path.join(base,'home'),root=path.join(base,'work'),data=path.join(base,'state'),outside=path.join(base,'outside');
   const oldHome=process.env.HOME,oldUser=process.env.USERPROFILE;
   let store=null;
@@ -141,7 +141,7 @@ test('artifact history version allocation and retention remain correct if shadow
 
 
 test('brain Markdown snapshot cannot traverse a symlinked trusted brain directory',()=>{
-  const base=fs.mkdtempSync(path.join(os.tmpdir(),'a2a-brain-symlink-'));
+  const base=fs.mkdtempSync(path.join(os.tmpdir(),'pilah-brain-symlink-'));
   const previous=process.env.HOME;
   try{
     const home=path.join(base,'home');
@@ -182,7 +182,7 @@ test('storage refuses shared temp root without modifying its permissions',()=>{
 });
 test('storage denies an existing world-writable data directory',()=>{
   if(process.platform==='win32')return;
-  const base=fs.mkdtempSync(path.join(os.tmpdir(),'a2a-shared-state-'));
+  const base=fs.mkdtempSync(path.join(os.tmpdir(),'pilah-shared-state-'));
   try{
     fs.chmodSync(base,0o777);
     assert.throws(()=>new Store(base),/world-writable/);
@@ -192,7 +192,7 @@ test('storage denies an existing world-writable data directory',()=>{
 
 
 test('explicit revoke stays enforced even when Antigravity still trusts that workspace',()=>{
-  const base=fs.mkdtempSync(path.join(os.tmpdir(),'a2a-revoke-autotrust-'));
+  const base=fs.mkdtempSync(path.join(os.tmpdir(),'pilah-revoke-autotrust-'));
   const envKeys=['HOME','USERPROFILE','APPDATA'];
   const old=Object.fromEntries(envKeys.map(k=>[k,process.env[k]]));
   try{
@@ -214,7 +214,7 @@ test('explicit revoke stays enforced even when Antigravity still trusts that wor
     authorizeWorkspace(ws);
     assert.equal(isWorkspaceAuthorized(ws),true);
     assert.deepEqual(loadRevokedWorkspaces(),[]);
-    const grantsDir=path.join(home,'.config','a2a');
+    const grantsDir=path.join(home,'.config','pilah');
     assert.deepEqual(fs.readdirSync(grantsDir).filter(x=>x.endsWith('.tmp')),[]);
     // An invalid grants file must fail closed, not restore automatic trust.
     fs.writeFileSync(path.join(grantsDir,'allowed-workspaces.json'),'{broken');
@@ -232,7 +232,7 @@ test('explicit revoke stays enforced even when Antigravity still trusts that wor
 
 test('spoofed Linux process arguments do not confer workspace authorization',async()=>{
   if(process.platform!=='linux')return;
-  const root=fs.mkdtempSync(path.join(os.tmpdir(),'a2a-argv-spoof-'));
+  const root=fs.mkdtempSync(path.join(os.tmpdir(),'pilah-argv-spoof-'));
   const envBackup=Object.fromEntries(['HOME','USERPROFILE','APPDATA'].map(k=>[k,process.env[k]]));
   let processHandle;
   try{
@@ -258,8 +258,8 @@ test('spoofed Linux process arguments do not confer workspace authorization',asy
 
 
 test('active-only auto-trust is restricted to current hook workspace AND existing IDE trust',()=>{
-  const base=fs.mkdtempSync(path.join(os.tmpdir(),'a2a-active-autotrust-'));
-  const keys=['HOME','USERPROFILE','APPDATA','A2A_DATA_DIR'];
+  const base=fs.mkdtempSync(path.join(os.tmpdir(),'pilah-active-autotrust-'));
+  const keys=['HOME','USERPROFILE','APPDATA','PILAH_DATA_DIR'];
   const saved=Object.fromEntries(keys.map(k=>[k,process.env[k]]));
   try{
     const home=path.join(base,'home'),data=path.join(base,'data');
@@ -267,7 +267,7 @@ test('active-only auto-trust is restricted to current hook workspace AND existin
     const active=path.join(trusted,'active'),untrusted=path.join(base,'untrusted');
     for(const dir of [home,data,active,sibling,untrusted])fs.mkdirSync(dir,{recursive:true});
     process.env.HOME=home;process.env.USERPROFILE=home;
-    process.env.APPDATA=path.join(home,'AppData');process.env.A2A_DATA_DIR=data;
+    process.env.APPDATA=path.join(home,'AppData');process.env.PILAH_DATA_DIR=data;
     const cfg=path.join(home,'.gemini','antigravity-cli');
     fs.mkdirSync(cfg,{recursive:true});
     fs.writeFileSync(path.join(cfg,'settings.json'),JSON.stringify({trustedWorkspaces:[trusted]}));
@@ -291,12 +291,12 @@ test('active-only auto-trust is restricted to current hook workspace AND existin
 
 
 test('settings writes atomically replace files and never follow an existing settings symlink',()=>{
-  const root=fs.mkdtempSync(path.join(os.tmpdir(),'a2a-config-atomic-'));
+  const root=fs.mkdtempSync(path.join(os.tmpdir(),'pilah-config-atomic-'));
   const home=path.join(root,'home');fs.mkdirSync(home);
   const oldHome=process.env.HOME,oldProfile=process.env.USERPROFILE;
   try{
     process.env.HOME=home;process.env.USERPROFILE=home;
-    const cfg=path.join(home,'.config','a2a','settings.json');
+    const cfg=path.join(home,'.config','pilah','settings.json');
     setCompactMode(true);
     setAutoTrustMode('off');
     assert.equal(getCompactMode(),true);
