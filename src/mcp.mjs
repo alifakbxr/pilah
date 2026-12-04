@@ -107,6 +107,44 @@ function dashboardSnapshot(){
       .filter(e=>ids.has(e.source)&&ids.has(e.target))
       .map(e=>({source:e.source,target:e.target,kind:e.kind,basis:e.basis,state:e.state}));
     const tasks=engine.store.all('SELECT id,goal,status,phase,version,updated_at FROM tasks WHERE workspace_id=? ORDER BY updated_at DESC LIMIT 30',wsId);
+    const workNodes=[],workEdges=[];
+    for(const task of tasks){
+      const taskId='task:'+task.id;
+      workNodes.push({id:taskId,kind:'task',label:task.goal.slice(0,90),status:task.status,phase:task.phase});
+      const checkpoints=engine.store.all('SELECT sequence,source_revision,created_at FROM task_checkpoints WHERE task_id=? ORDER BY sequence DESC LIMIT 8',task.id);
+      for(const cp of checkpoints){
+        const cpId='checkpoint:'+task.id+':'+cp.sequence;
+        workNodes.push({id:cpId,kind:'checkpoint',label:'Checkpoint '+cp.sequence,revision:cp.source_revision,created_at:cp.created_at});
+        workEdges.push({source:taskId,target:cpId,kind:'HAS_CHECKPOINT',basis:'recorded',state:'observed'});
+        const contextFiles=engine.store.all('SELECT file_path,role FROM task_context_files WHERE task_id=? AND checkpoint_sequence=? LIMIT 30',task.id,cp.sequence);
+        for(const file of contextFiles){
+          const fileId='taskfile:'+task.id+':'+cp.sequence+':'+file.file_path;
+          workNodes.push({id:fileId,kind:'file',label:file.file_path,path:file.file_path,role:file.role});
+          workEdges.push({source:cpId,target:fileId,kind:'CAPTURED_FILE',basis:'recorded',state:'observed'});
+        }
+      }
+    }
+    const incidents=engine.store.all('SELECT id,title,state,related_paths_json,created_at FROM incidents WHERE workspace_id=? ORDER BY created_at DESC LIMIT 25',wsId);
+    for(const incident of incidents){
+      const incidentId='incident:'+incident.id;
+      workNodes.push({id:incidentId,kind:'incident',label:incident.title.slice(0,90),status:incident.state,created_at:incident.created_at});
+      let related=[];try{related=JSON.parse(incident.related_paths_json||'[]')}catch{}
+      for(const rel of Array.isArray(related)?related.slice(0,20):[]){
+        if(typeof rel!=='string')continue;
+        const fileId='incidentfile:'+incident.id+':'+rel;
+        workNodes.push({id:fileId,kind:'file',label:rel,path:rel});
+        workEdges.push({source:incidentId,target:fileId,kind:'RELATES_TO',basis:'recorded',state:'observed'});
+      }
+    }
+    const hypotheses=engine.store.all('SELECT id,incident_id,description,status,parent_hypothesis_id,created_at FROM hypotheses WHERE workspace_id=? ORDER BY created_at DESC LIMIT 40',wsId);
+    for(const hypothesis of hypotheses){
+      const hypothesisId='hypothesis:'+hypothesis.id;
+      workNodes.push({id:hypothesisId,kind:'hypothesis',label:hypothesis.description.slice(0,90),status:hypothesis.status,created_at:hypothesis.created_at});
+      if(hypothesis.incident_id&&incidents.some(x=>x.id===hypothesis.incident_id))
+        workEdges.push({source:hypothesisId,target:'incident:'+hypothesis.incident_id,kind:'INVESTIGATES',basis:'recorded',state:'observed'});
+      if(hypothesis.parent_hypothesis_id&&hypotheses.some(x=>x.id===hypothesis.parent_hypothesis_id))
+        workEdges.push({source:hypothesisId,target:'hypothesis:'+hypothesis.parent_hypothesis_id,kind:'CHILD_HYPOTHESIS',basis:'recorded',state:'observed'});
+    }
     const skillRows=engine.store.all('SELECT skill_name,source,usage_count,last_used_at FROM skill_usage WHERE workspace_id=? ORDER BY last_used_at DESC LIMIT 30',wsId);
     const activity=engine.store.all('SELECT tool_name,action,raw_scope_tokens,response_tokens,tokens_saved,created_at,scan_duration_ms,scan_read_files,scan_reused_files FROM telemetry WHERE workspace_id=? ORDER BY created_at DESC LIMIT 30',wsId);
     const runs=engine.store.all('SELECT verdict,COUNT(*) AS n FROM runs WHERE workspace_id=? GROUP BY verdict',wsId);
@@ -115,6 +153,7 @@ function dashboardSnapshot(){
     snapshot.workspace={name:path.basename(root),revision:revision?.id||null,indexed:counts.files>0};
     snapshot.graph={nodes,edges,counts,status:counts.nodes?'available':'empty'};
     snapshot.tasks=tasks;
+    snapshot.workGraph={nodes:workNodes.slice(0,240),edges:workEdges.slice(0,480),counts:{nodes:workNodes.length,relations:workEdges.length},status:workNodes.length?'available':'empty'};
     snapshot.skills=skillRows;
     snapshot.activity=activity;
     snapshot.evidence=evidence;
