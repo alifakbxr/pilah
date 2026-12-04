@@ -6,8 +6,8 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
-function spawnServer(extraEnv={}){const temp=fs.mkdtempSync(path.join(os.tmpdir(),'a2a-mcp-'));
-  const p=spawn(process.execPath,['src/mcp.mjs'],{cwd:path.resolve('.'),env:{...process.env,HOME:temp,USERPROFILE:temp,A2A_DATA_DIR:path.join(temp,'db'),...extraEnv},stdio:['pipe','pipe','pipe']});
+function spawnServer(extraEnv={}){const temp=fs.mkdtempSync(path.join(os.tmpdir(),'pilah-mcp-'));
+  const p=spawn(process.execPath,['src/mcp.mjs'],{cwd:path.resolve('.'),env:{...process.env,HOME:temp,USERPROFILE:temp,PILAH_DATA_DIR:path.join(temp,'db'),...extraEnv},stdio:['pipe','pipe','pipe']});
   const lines=createInterface({input:p.stdout});const pending=[];lines.on('line',line=>{const fn=pending.shift();if(fn)fn(JSON.parse(line))});
   const ask=(req)=>new Promise((resolve,reject)=>{pending.push(resolve);p.stdin.write(JSON.stringify(req)+'\n',err=>{if(err)reject(err)})});
   const close=async ()=>{
@@ -41,17 +41,18 @@ test('MCP handshake, default 4-tool listing, legacy alias routing, resources, an
     const ctxTool=tools.result.tools.find(t=>t.name==='pilah_context');
     assert.equal(ctxTool?._meta?.ui?.resourceUri,'ui://pilah/app.html');
 
-    // Legacy verifykit_* tool calls remain backward-compatible even when not listed
-    const deniedLegacy=await ask({jsonrpc:'2.0',id:3,method:'tools/call',params:{name:'verifykit_context',arguments:{workspace:'/tmp'}}});
-    assert.equal(deniedLegacy.result.isError,true);
-    assert.match(deniedLegacy.result.content[0].text,/authorized|exist|Protected/);
+    for(const retiredName of ['a2a_context','verifykit_context']){
+      const retired=await ask({jsonrpc:'2.0',id:'retired-'+retiredName,method:'tools/call',params:{name:retiredName,arguments:{workspace:'/tmp'}}});
+      assert.equal(retired.result.isError,true);
+      assert.match(retired.result.content[0].text,/unknown_tool/);
+    }
 
     // Authorize a workspace in temp allowlist and test skeleton + resources
     const work=path.join(temp,'proj');
     fs.mkdirSync(path.join(work,'src'),{recursive:true});
     fs.writeFileSync(path.join(work,'package.json'),'{"name":"proj"}');
     fs.writeFileSync(path.join(work,'src','app.js'),'// comment\nexport const x = "https://a.com//b";\n');
-    const cfgDir=path.join(temp,'.config','a2a');
+    const cfgDir=path.join(temp,'.config','pilah');
     fs.mkdirSync(cfgDir,{recursive:true});
     fs.writeFileSync(path.join(cfgDir,'allowed-workspaces.json'),JSON.stringify({version:1,allowed:[fs.realpathSync(work)]}));
 
@@ -97,10 +98,11 @@ test('MCP handshake, default 4-tool listing, legacy alias routing, resources, an
   }finally{await close()}
 });
 
-test('MCP legacy alias env flag exposes 12 tools when enabled',async()=>{
+test('retired alias environment variables cannot expand the public tool surface',async()=>{
   const {ask,close}=spawnServer({A2A_LEGACY_TOOL_ALIASES:'1'});try{
     const tools=await ask({jsonrpc:'2.0',id:1,method:'tools/list',params:{}});
-    assert.equal(tools.result.tools.length,12);
+    assert.equal(tools.result.tools.length,4);
+    assert.ok(tools.result.tools.every(t=>t.name.startsWith('pilah_')));
   }finally{await close()}
 });
 
@@ -109,7 +111,7 @@ test('hook.mjs fails open on malformed stdin and handles PostToolUse',()=>{
   assert.equal(resBad.status,0);
   assert.equal(resBad.stdout.trim(),'{}');
 
-  const temp=fs.mkdtempSync(path.join(os.tmpdir(),'a2a-hook-'));
+  const temp=fs.mkdtempSync(path.join(os.tmpdir(),'pilah-hook-'));
   try{
     const resPost=spawnSync(process.execPath,['scripts/hook.mjs'],{
       input:JSON.stringify({hookEventName:'PostToolUse',conversationId:'c1',toolCall:{name:'run_command',args:{CommandLine:'npm test'}}}),
@@ -156,7 +158,7 @@ test('stdio MCP impact cursor retrieves bounded pages, preserves source revision
   for(let i=0;i<15;i++)put('tests/provider'+String(i).padStart(2,'0')+'.test.js',
    "import {shared} from '../src/provider.js'; export const ok=shared===1;\n");
   put('src/unrelated.js',"import {elseValue} from './else.js'; export const ignored=elseValue;\n");
-  const allowlist=path.join(temp,'.config','a2a','allowed-workspaces.json');
+  const allowlist=path.join(temp,'.config','pilah','allowed-workspaces.json');
   fs.mkdirSync(path.dirname(allowlist),{recursive:true});
   fs.writeFileSync(allowlist,JSON.stringify({version:1,allowed:[fs.realpathSync(workspace)],revoked:[]}));
 
