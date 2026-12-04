@@ -58,7 +58,7 @@ function qualityScore(content,gitState,root){
  const commandScore=commandSignal?20:0;
  const architectureScore=architectureSignal?20:0;
  const conciseScore=nonEmpty.length<=80?15:nonEmpty.length<=160?12:nonEmpty.length<=260?8:4;
- const pathRefs=[...new Set((content.match(/\b(?:src|app|routes|tests|scripts|docs)\/[A-Za-z0-9_./-]+/g)||[]).filter(ref=>!/[?*]/.test(ref))].slice(0,40);
+ const pathRefs=[...new Set((content.match(/\b(?:src|app|routes|tests|scripts|docs)\/[A-Za-z0-9_./-]+/g)||[]).filter(ref=>!/[?*]/.test(ref)))].slice(0,40);
  const stalePaths=pathRefs.filter(ref=>{try{return !fs.existsSync(safeFile(root,ref))}catch{return true}});
  const currencyScore=gitState==='changed_since_head'?5:stalePaths.length?Math.max(0,15-stalePaths.length*3):pathRefs.length?15:10;
  const actionabilityScore=nonEmpty.length?Math.round(15*Math.min(1,actionable.length/Math.max(2,nonEmpty.length*.12))):0;
