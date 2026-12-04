@@ -106,16 +106,15 @@ export const dataDir=()=>{
 export const allowlistPath = () => {
   const home = getHomeDir();
   const p = path.join(home, '.config', 'pilah', 'allowed-workspaces.json');
-  const legacy = path.join(home, '.config', 'verifykit', 'allowed-workspaces.json');
-  if (fs.existsSync(legacy) && !fs.existsSync(p)) return legacy;
+  if(fs.existsSync(p))return p;
+  for(const legacy of [path.join(home,'.config','a2a','allowed-workspaces.json'),path.join(home,'.config','verifykit','allowed-workspaces.json')])if(fs.existsSync(legacy))return legacy;
   return p;
 };
 export const settingsPath = () => {
   const home = getHomeDir();
   const p = path.join(home, '.config', 'pilah', 'settings.json');
-  const legacy = path.join(home, '.config', 'verifykit', 'settings.json');
-  if (fs.existsSync(p)) return p;
-  if (fs.existsSync(legacy)) return legacy;
+  if(fs.existsSync(p))return p;
+  for(const legacy of [path.join(home,'.config','a2a','settings.json'),path.join(home,'.config','verifykit','settings.json')])if(fs.existsSync(legacy))return legacy;
   return p;
 };
 
