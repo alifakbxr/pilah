@@ -4,7 +4,7 @@ All notable PILAH source changes are documented here. Versions in this file desc
 
 ## [1.3.0] - 2026-12-04
 
-- **PILAH-only identity:** removed the retired `a2a` and `verifykit` executables, tool aliases, MCP URI aliases, telemetry labels, and benchmark/evidence schema aliases. The package exposes only `pilah`; MCP accepts only `pilah_*` tools. Existing settings, workspace grants, release trust files, and databases remain readable as migration inputs, while new writes use PILAH config paths and `pilah.sqlite`. Legacy source data is preserved rather than deleted.
+- **PILAH-only identity:** removed all retired pre-PILAH executables and tool aliases, MCP URI aliases, telemetry labels, and benchmark/evidence schema aliases. The package exposes only `pilah`; MCP accepts only `pilah_*` tools. Existing settings, workspace grants, release trust files, and databases remain readable as migration inputs, while new writes use PILAH config paths and `pilah.sqlite`. Legacy source data is preserved rather than deleted.
 
 ### Added
 - **Bounded multi-file source slices:** pilah_context action=slices reads up to six explicit relative path:line-range excerpts with numbered lines, secret-like line redaction, sensitive-path and symlink guards, and aggregate byte/line budgets.
