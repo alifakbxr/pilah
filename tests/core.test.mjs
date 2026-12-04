@@ -98,6 +98,18 @@ test('batch symbol query reports deterministic truncation without claiming compl
   assert.equal(result.truncation.output_truncated,true);
   assert.ok(result.nodes.length<=24);
 }));
+test('instruction drift action is revision-bound, read-only and does not rewrite project rules',()=>withEngine((e,root,write)=>{
+  write('AGENTS.md','Always use pnpm for project commands.\n');
+  write('.github/copilot-instructions.md','Do not use pnpm for project commands.\n');
+  const before=fs.readFileSync(path.join(root,'AGENTS.md'),'utf8');
+  const result=e.context({workspace:root,action:'instructions'});
+  assert.equal(result.action,'instructions');
+  assert.equal(result.status,'review_required');
+  assert.equal(typeof result.instruction_revision,'string');
+  assert.ok(result.possible_conflicts.some(x=>x.subject==='use pnpm for project commands'));
+  assert.equal(result.persisted,false);
+  assert.equal(fs.readFileSync(path.join(root,'AGENTS.md'),'utf8'),before);
+}));
 test('impact finds reverse import dependencies and suggested tests',()=>withEngine((e,root)=>{
   const r=e.impact({workspace:root,changed:['src/auth.js']});assert.ok(r.affected.some(n=>n.path==='src/page.js'));assert.ok(r.affected.some(n=>n.path==='tests/auth.test.js'));assert.ok(r.related_tests.includes('tests/auth.test.js'));
   assert.equal(r.coverage.graph_visit_limit_reached,false);
