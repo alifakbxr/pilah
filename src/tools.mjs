@@ -18,6 +18,7 @@ const BASE_SPECS = [
         query:{type:'string',maxLength:4000},
         queries:{type:'array',items:{type:'string',maxLength:160},maxItems:6},
         limit:{type:'integer',minimum:1,maximum:40},
+        budget_tokens:{type:'integer',minimum:250,maximum:8000,description:'Approximate source-window context budget for action=plan; not provider token usage.'},
         history_scope:{type:'string',enum:['current','all'],},
         history_limit:{type:'integer',minimum:1,maximum:10,},
         file:{type:'string',maxLength:500,},
