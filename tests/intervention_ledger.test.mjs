@@ -30,6 +30,8 @@ test('bare tool name with explicit foreign server is not attributed to PILAH',()
  assert.equal(isPilahInvocation({name:'pilah_context',args:{ServerName:'foreign'}}),null);
  assert.equal(isPilahInvocation({name:'pilah_context',args:{ServerName:'"pilah_pilah"'}}),'pilah_context');
  assert.equal(isPilahInvocation({name:'pilah_context'}),'pilah_context');
+ assert.equal(isPilahInvocation({name:'a2a_context'}),null);
+ assert.equal(isPilahInvocation({name:'mcp__a2a_a2a__a2a_context'}),null);
 });
 
 
@@ -57,7 +59,7 @@ test('long transcript uses bounded next-event lookups',()=>{
 });
 
 test('namespaced Antigravity PILAH MCP invocations are recognized without logging arguments',()=>{
- for(const name of ['pilah_pilah/pilah_context','a2a/pilah_impact','mcp__pilah_pilah__pilah_verify']){
+ for(const name of ['pilah_pilah/pilah_context','pilah/pilah_impact','mcp__pilah_pilah__pilah_verify']){
    assert.ok(['pilah_context','pilah_impact','pilah_verify'].includes(isPilahInvocation({name})),name);
  }
  assert.equal(isPilahInvocation({name:'other_mcp/pilah_context'}),null);
