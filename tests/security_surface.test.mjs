@@ -30,8 +30,8 @@ test('legacy local preferences and workspace grants are read but new writes use 
   process.env.PILAH_DATA_DIR=path.join(base,'data');delete process.env.PLUGIN_DATA;
   const legacy=path.join(home,'.config','a2a');
   fs.mkdirSync(legacy,{recursive:true});
-  fs.writeFileSync(path.join(legacy,'settings.json'),JSON.stringify({mode:'always-on',compact:false}));
-  fs.writeFileSync(path.join(legacy,'allowed-workspaces.json'),JSON.stringify({version:1,allowed:[fs.realpathSync(workspace)],revoked:[]}));
+  fs.writeFileSync(path.join(legacy,'settings.json'),JSON.stringify({mode:'always-on',compact:false}),{mode:0o600});
+  fs.writeFileSync(path.join(legacy,'allowed-workspaces.json'),JSON.stringify({version:1,allowed:[fs.realpathSync(workspace)],revoked:[]}),{mode:0o600});
   assert.equal(getPilahMode(),'always-on');
   assert.equal(getCompactMode(),false);
   assert.equal(loadAllowlist().length,1);
