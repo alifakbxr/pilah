@@ -56,11 +56,13 @@ function getActiveSession(){
     const stat=fs.lstatSync(file);
     if(!stat.isFile()||stat.size>128*1024)return null;
     const data=JSON.parse(fs.readFileSync(file,'utf8'));
-    const identities=new Set(Object.values(data?.byWorkspace||{}).map(x=>x?.conversationId).filter(Boolean));
-    if(identities.size>1)return null;
     const active=data?.latest;
-    const workspace=active?.workspacePaths?.[0] || active?.cwd;
-    return active?.conversationId && workspace ? {conversationId:active.conversationId,workspace,updatedAt:active.updatedAt||data.updatedAt||null} : null;
+    if(typeof active?.conversationId!=='string'||!active.conversationId)return null;
+    const byWorkspace=data?.byWorkspace&&typeof data.byWorkspace==='object'?data.byWorkspace:{};
+    const candidates=[...(Array.isArray(active.workspacePaths)?active.workspacePaths:[]),active.cwd]
+      .filter((value,index,array)=>typeof value==='string'&&value&&array.indexOf(value)===index);
+    const workspace=candidates.find(value=>byWorkspace[value]?.conversationId===active.conversationId);
+    return workspace ? {conversationId:active.conversationId,workspace,updatedAt:active.updatedAt||byWorkspace[workspace]?.updatedAt||data.updatedAt||null} : null;
   }catch{return null}
 }
 function dashboardSnapshot(){
