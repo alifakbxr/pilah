@@ -7,7 +7,7 @@ import {spawnSync} from 'node:child_process';
 import {gitChanges} from '../src/scanner.mjs';
 
 test('read-only gitChanges never executes a repository-configured fsmonitor hook', { skip: process.platform === 'win32' ? 'POSIX hook execution fixture' : false }, t => {
-  const dir=fs.mkdtempSync(path.join(os.tmpdir(),'a2a-git-fsmonitor-'));
+  const dir=fs.mkdtempSync(path.join(os.tmpdir(),'pilah-git-fsmonitor-'));
   t.after(() => fs.rmSync(dir,{recursive:true,force:true}));
   const git=(...args) => {
     const r=spawnSync('git',args,{cwd:dir,encoding:'utf8',timeout:5000});
@@ -16,12 +16,12 @@ test('read-only gitChanges never executes a repository-configured fsmonitor hook
   };
   git('init','--quiet');
   git('config','user.email','test@example.invalid');
-  git('config','user.name','A2A Test');
+  git('config','user.name','PILAH Test');
   fs.writeFileSync(path.join(dir,'source.js'),'export const value=1;\n');
   git('add','source.js');
   git('-c','core.fsmonitor=false','commit','-qm','base');
   const marker=path.join(dir,'hook-executed.marker');
-  const hook=path.join(dir,'.git','hooks','a2a-fsmonitor-hook');
+  const hook=path.join(dir,'.git','hooks','pilah-fsmonitor-hook');
   fs.writeFileSync(hook,`#!/bin/sh
 : > "${marker}"
 printf '2\\n'
