@@ -23,7 +23,6 @@
               "batch_query",
               "instructions",
               "plan",
-              "workflow",
               "freshness",
               "tokens",
               "skeleton",
@@ -110,19 +109,8 @@
                   "critical"
                 ]
               },
-              "scope_known": {
-                "type": "boolean"
-              },
               "requirements_clear": {
                 "type": "boolean"
-              },
-              "has_tests": {
-                "type": "boolean"
-              },
-              "independent_workstreams": {
-                "type": "integer",
-                "minimum": 0,
-                "maximum": 20
               }
             }
           },
