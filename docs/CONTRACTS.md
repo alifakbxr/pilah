@@ -10,7 +10,7 @@ Four public, JSON-RPC 2.0 **stdio** tools. Every tool requires an authorized abs
 
 | MCP tool | `action` / `operation` | Meaning |
 | --- | --- | --- |
-| `pilah_context` | `inspect`, `query`, `batch_query`, `instructions`, `plan`, `freshness`, `tokens`, `skeleton`, `orchestration` | Code inventory, budgeted graph-ranked context plan, adaptive task workflow phases, instruction quality audit, tokens and native orchestration advice |
+| `pilah_context` | `inspect`, `query`, `batch_query`, `instructions`, `plan`, `freshness`, `tokens`, `skeleton`, `orchestration` | Code inventory, budgeted graph-ranked context plan, adaptive task workflow phases, instruction quality audit and revision-bound learning proposals, tokens and native orchestration advice |
 | `pilah_impact` | `changed`, `depth` (1–4), `summary`, `cursor` | Revision- and scope-pinned 25 affected / 10 tests per page; static uncertainty remains |
 | `pilah_verify` | `plan`, `review`, `assess`, `verify_handoff`, `assess_release`, `assess_semantic`, `assess_browser` | Test planning, scoped local machine results, independent signed release assessment |
 | `pilah_evidence` | `list`, `runs`, `incidents`, `record_incident`, `add_hypothesis`, `assess_hypothesis`, `hypotheses`, `delete_incident`, `side_questions`, `record_side_question`, `artifact_versions`, `artifact_diff`, `snapshot_artifact`, `task_start`, `task_checkpoint`, `task_status`, `task_handoff`, `task_context_capture`, `task_context_restore`, `task_loop_check`, `save_checkpoint`, `model_recovery`, `tool_recovery` | Revision-bound evidence, incident hypotheses, explicit checkpoints, bounded recovery guidance |
