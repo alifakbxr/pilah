@@ -20,7 +20,8 @@ All notable PILAH source changes are documented here. Versions in this file desc
 - **Modern Skill-read observation:** successful complete `read_file` Skill reads are observed alongside legacy `view_file` reads.
 - **Human-readable guidance:** recommendations use plain language and clearly distinguish suggested Skills from Skills confirmed as loaded.
 - **Privacy-safe hook status:** the last Skill-guidance decision is stored locally as a bounded status record without prompts, transcripts, project paths or raw conversation IDs, and is exposed through `pilah://status`.
-- **Dual-era MCP stdio compatibility:** adds the modern `2026-07-28` stateless discovery/request envelope and required result metadata while preserving the complete legacy initialize-era protocol set. The local lifecycle diagnostic now probes both eras. HTTP transport, Tasks extension, subscriptions and multi-round-trip requests remain unsupported and are not advertised.\n- **MCP protocol matrix fixture correction:** local lifecycle tests now simulate the exact protocol version requested for each compatibility probe.
+- **Dual-era MCP stdio compatibility:** adds the modern `2026-07-28` stateless discovery/request envelope and required result metadata while preserving the complete legacy initialize-era protocol set. The local lifecycle diagnostic now probes both eras. HTTP transport, Tasks extension, subscriptions and multi-round-trip requests remain unsupported and are not advertised.
+- **MCP protocol matrix fixture correction:** local lifecycle tests now simulate the exact protocol version requested for each compatibility probe.
 
 ## [1.2.0] - 2026-12-03
 
