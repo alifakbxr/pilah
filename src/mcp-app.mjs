@@ -185,7 +185,7 @@ function capabilityObserved(source){
  if(source==='verification')return activity.some(x=>x.tool_name==='pilah_verify')||Number(DATA.evidence?.runs)>0;
  if(source==='tasks')return (DATA.tasks||[]).length>0;
  if(source==='graph')return Number(DATA.graph?.counts?.nodes)>0;
- if(source==='skill_guidance')return DATA.skill_guidance?.status&&DATA.skill_guidance.status!=='unknown';
+ if(source==='skill_guidance')return ['recommended','already_shown'].includes(DATA.skill_guidance?.status);
  if(source==='skills')return (DATA.skills||[]).length>0;
  if(source==='recovery')return Number(DATA.recovery?.incidents)>0||Number(DATA.recovery?.hypotheses)>0;
  if(source==='tokens')return activity.some(x=>/token/i.test(String(x.action)));
@@ -195,7 +195,7 @@ function renderCapabilities(){
  $('cap-list').innerHTML=capabilities.map(([name,desc,source])=>{
   const observed=capabilityObserved(source);
   const evidence=source==='context_guardian'?'Configuration not verifiable':observed?'Observed in available records':'No usage evidence in this snapshot';
-  return '<article class="cap"><div class="cap-top"><strong>'+esc(name)+'</strong>'+tag('Available','good')+'</div><p>'+esc(desc)+'</p><small>Usage: '+esc(evidence)+'</small></article>';
+  return '<article class="cap"><div class="cap-top"><strong>'+esc(name)+'</strong>'+tag('Available')+'</div><p>'+esc(desc)+'</p><small>Usage: '+esc(evidence)+'</small></article>';
  }).join('');
 }
 function renderGraph(){
