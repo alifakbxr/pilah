@@ -31,15 +31,13 @@ test('explicit mismatch against pinned benchmark environment is rejected',()=>{
  assert.throws(()=>evaluateManifest(m,()=>JSON.stringify(final)),/environment differs/);
 });
 
-test('retired benchmark variants are not silently aliased to PILAH',()=>{
+test('retired benchmark variants are rejected rather than remapped',()=>{
  const old={setup,scenarios:['stock'],runs:[
   {variant:'native',repeat:1,capture:'native',acceptance:{stock:'passed'}},
-  {variant:'pilah-on-demand',repeat:1,capture:'pilah',acceptance:{stock:'passed'}}]};
- const output=evaluateManifest(old,name=>JSON.stringify({...final,num_turns:name==='native'?1:2}));
- assert.equal(output.schema,'pilah-ab-evaluation-v1');
- assert.ok(output.variants['pilah-on-demand']);
- assert.equal(output.variants['pilah-on-demand'],undefined);
- assert.throws(()=>evaluateManifest({...old,runs:[...old.runs,{...old.runs[1],variant:'pilah-on-demand',capture:'duplicate'}]},name=>JSON.stringify({...final,num_turns:name==='native'?1:name==='pilah'?2:3})),/Duplicate variant/);
+  {variant:'a2a-on-demand',repeat:1,capture:'legacy',acceptance:{stock:'passed'}}]};
+ assert.throws(()=>evaluateManifest(old,name=>JSON.stringify({...final,num_turns:name==='native'?1:2})),/Unknown variant/);
+ const current={...old,runs:[old.runs[0],{...old.runs[1],variant:'pilah-on-demand',capture:'pilah'}]};
+ assert.throws(()=>evaluateManifest({...current,runs:[...current.runs,{...current.runs[1],capture:'duplicate'}]},name=>JSON.stringify({...final,num_turns:name==='native'?1:2})),/Duplicate variant/);
 });
 
 test('A/B capture reports cache fields only when the provider reports them',()=>{
