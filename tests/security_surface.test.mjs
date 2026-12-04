@@ -6,7 +6,7 @@ import path from 'node:path';
 import {spawnSync,spawn} from 'node:child_process';
 import {validateArgs} from '../src/tools.mjs';
 import {getSessionTokenUsage} from '../src/tokens.mjs';
-import {localAntigravityRpcUrl,authorizeWorkspace,revokeWorkspace,isWorkspaceAuthorized,loadRevokedWorkspaces,invalidateWorkspaceCache,safeArtifactPath,setAutoTrustMode,loadAntigravityWorkspaces,setCompactMode,getCompactMode} from '../src/security.mjs';
+import {localAntigravityRpcUrl,authorizeWorkspace,revokeWorkspace,isWorkspaceAuthorized,loadRevokedWorkspaces,invalidateWorkspaceCache,safeArtifactPath,setAutoTrustMode,getPilahMode,setPilahMode,loadAllowlist,loadAntigravityWorkspaces,setCompactMode,getCompactMode} from '../src/security.mjs';
 import {Store} from '../src/storage.mjs';
 
 test('strict MCP parameter schemas reject inherited Object prototype keys at every depth',()=>{
@@ -17,6 +17,34 @@ test('strict MCP parameter schemas reject inherited Object prototype keys at eve
     assert.throws(()=>validateArgs('pilah_context',nested),/Unknown argument/);
   }
   assert.doesNotThrow(()=>validateArgs('pilah_context',{workspace:'/some/workspace',action:'inspect'}));
+});
+
+test('legacy local preferences and workspace grants are read but new writes use PILAH paths',()=>{
+ const base=fs.mkdtempSync(path.join(os.tmpdir(),'pilah-legacy-config-migration-'));
+ const keys=['HOME','USERPROFILE','PILAH_DATA_DIR','PLUGIN_DATA'];
+ const saved=Object.fromEntries(keys.map(key=>[key,process.env[key]]));
+ try{
+  const home=path.join(base,'home'),workspace=path.join(base,'project');
+  fs.mkdirSync(home);fs.mkdirSync(workspace);fs.writeFileSync(path.join(workspace,'package.json'),'{"name":"migration-fixture"}');
+  process.env.HOME=home;process.env.USERPROFILE=home;
+  process.env.PILAH_DATA_DIR=path.join(base,'data');delete process.env.PLUGIN_DATA;
+  const legacy=path.join(home,'.config','a2a');
+  fs.mkdirSync(legacy,{recursive:true});
+  fs.writeFileSync(path.join(legacy,'settings.json'),JSON.stringify({mode:'always-on',compact:false}));
+  fs.writeFileSync(path.join(legacy,'allowed-workspaces.json'),JSON.stringify({version:1,allowed:[fs.realpathSync(workspace)],revoked:[]}));
+  assert.equal(getPilahMode(),'always-on');
+  assert.equal(getCompactMode(),false);
+  assert.equal(loadAllowlist().length,1);
+  assert.equal(isWorkspaceAuthorized(workspace),true);
+  setPilahMode('on-demand');
+  assert.equal(JSON.parse(fs.readFileSync(path.join(home,'.config','pilah','settings.json'),'utf8')).mode,'on-demand');
+  assert.equal(JSON.parse(fs.readFileSync(path.join(legacy,'settings.json'),'utf8')).mode,'always-on');
+  assert.ok(fs.existsSync(path.join(home,'.config','pilah','allowed-workspaces.json')));
+  assert.ok(fs.existsSync(path.join(legacy,'allowed-workspaces.json')));
+ }finally{
+  for(const key of keys)if(saved[key]===undefined)delete process.env[key];else process.env[key]=saved[key];
+  fs.rmSync(base,{recursive:true,force:true});
+ }
 });
 
 test('MCP rejects side-effecting notifications without a request id',()=>{
