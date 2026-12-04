@@ -57,6 +57,4 @@ test('minimal projection preserves ordinary properties named like schema keyword
  assert.equal(projected.properties.default.type,'string');
  assert.equal(projected.properties.default.maxLength,undefined);
  assert.equal(projected.properties.minimum.minimum,undefined);
- assert.equal(projected.properties.nested.properties.pattern.pattern,'^[a-z]+
-);
-});
+ assert.equal(projected.properties.nested.properties.pattern.pattern,'^[a-z]+$');
