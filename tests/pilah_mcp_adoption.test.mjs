@@ -82,7 +82,7 @@ test('MCP App dashboard separates observed session data from unverified host sta
  assert.ok(html.includes('Session not observed'));
  assert.ok(html.includes('Session observed'));
  assert.ok(html.includes('No usage evidence in this snapshot'));
- assert.ok(html.includes('Token and payload estimates are not provider billing'));
+ assert.ok(html.includes('Token columns are local payload estimates'));
  assert.ok(html.includes('cannot independently verify whether the host has disabled or unloaded the plugin'));
  assert.ok(html.includes('Memory Graph'));
  assert.ok(html.includes('Task memory graph'));
