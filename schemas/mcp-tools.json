@@ -63,7 +63,6 @@
           },
           "task": {
             "type": "object",
-            "description": "Native advice.",
             "additionalProperties": false,
             "properties": {
               "tier": {
@@ -209,8 +208,7 @@
             "maxItems": 200
           },
           "persist_plan": {
-            "type": "boolean",
-            "description": "Opt-in persisted plan."
+            "type": "boolean"
           },
           "plan_id": {
             "type": "string",
@@ -315,7 +313,7 @@
           },
           "allow_stale": {
             "type": "boolean",
-            "description": "No-op: stale reports never pass."
+            "description": "Stale reports never pass."
           }
         }
       }
