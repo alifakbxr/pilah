@@ -96,8 +96,39 @@ export const A2A_COMPAT_TOOLS = BASE_SPECS.map(s => ({name: `a2a_${s.name}`, des
 export const LEGACY_TOOLS = BASE_SPECS.map(s => ({name: `verifykit_${s.name}`, description: s.description, inputSchema: s.inputSchema}));
 export const ALL_TOOLS = [...TOOLS, ...A2A_COMPAT_TOOLS, ...LEGACY_TOOLS];
 export const TOOL_NAMES = new Set(ALL_TOOLS.map(x=>x.name));
-export function getListedTools() {
-  return process.env.A2A_LEGACY_TOOL_ALIASES === '1' ? ALL_TOOLS : TOOLS;
+
+// The minimal profile is an opt-in host-compatibility projection. Only schema
+// keywords that validateValue() independently enforces may be omitted, plus
+// the non-validating "default" annotation. All other constraints stay visible.
+const MINIMAL_SCHEMA_OMIT = new Set(['maxLength','minimum','maximum','maxItems','default']);
+const SCHEMA_MAP_KEYS = new Set(['properties','patternProperties','$defs','definitions','dependentSchemas']);
+const SCHEMA_ARRAY_KEYS = new Set(['oneOf','anyOf','allOf','prefixItems']);
+const SCHEMA_SINGLE_KEYS = new Set([
+  'items','additionalProperties','not','if','then','else','contains',
+  'propertyNames','unevaluatedProperties','unevaluatedItems'
+]);
+export function sanitizeSchemaForHost(schema) {
+  if (Array.isArray(schema)) return schema.map(sanitizeSchemaForHost);
+  if (!schema || typeof schema !== 'object') return schema;
+  const out = {};
+  for (const [key,value] of Object.entries(schema)) {
+    if (MINIMAL_SCHEMA_OMIT.has(key)) continue;
+    if (SCHEMA_MAP_KEYS.has(key) && value && typeof value === 'object' && !Array.isArray(value)) {
+      out[key] = Object.fromEntries(Object.entries(value).map(([name,child])=>[name,sanitizeSchemaForHost(child)]));
+    } else if (SCHEMA_ARRAY_KEYS.has(key) && Array.isArray(value)) {
+      out[key] = value.map(sanitizeSchemaForHost);
+    } else if (SCHEMA_SINGLE_KEYS.has(key)) {
+      out[key] = sanitizeSchemaForHost(value);
+    } else {
+      out[key] = value;
+    }
+  }
+  return out;
+}
+export function getListedTools({schemaProfile=process.env.PILAH_MCP_SCHEMA_PROFILE}={}) {
+  const tools = process.env.A2A_LEGACY_TOOL_ALIASES === '1' ? ALL_TOOLS : TOOLS;
+  if (schemaProfile !== 'minimal') return tools;
+  return tools.map(tool=>({...tool,inputSchema:sanitizeSchemaForHost(tool.inputSchema)}));
 }
 
 function validateValue(spec, value, key) {
