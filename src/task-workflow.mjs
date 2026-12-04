@@ -10,6 +10,11 @@ function inferType(task) {
   if (/\b(?:research|investigate|compare|understand)\b/i.test(task)) return 'research';
   return 'maintenance';
 }
+function inferComplexity(task) {
+  if (/\\b(?:cross[- ]file|multi[- ]file|architecture|integration|migration|concurrent|distributed|monorepo|breaking change)\\b/i.test(task) || task.trim().split(/\\s+/).length > 18) return 'high';
+  if (task.trim().split(/\\s+/).length <= 7 && !/\\b(?:auth|permission|tenant|payment|billing|checkout|refund|security|delete)\\b/i.test(task)) return 'low';
+  return 'medium';
+}
 function inferRisk(task) {
   return /\b(?:auth|authorization|permission|tenant|payment|billing|checkout|refund|migration|secret|credential|security|delete|purge)\b/i.test(task)
     ? 'high' : 'low';
@@ -20,23 +25,25 @@ function phase(id, objective, doneWhen, evidence, skipIf = null) {
 
 export function planTaskWorkflow({
   task,
-  complexity='medium',
+  complexity=null,
   risk=null,
   scope_known=false,
-  requirements_clear=false,
+  requirements_clear=null,
   has_tests=null,
   independent_workstreams=0
 }={}) {
   if (typeof task !== 'string' || !task.trim() || task.length > 4000) throw new Error('task must be a non-empty string up to 4000 characters');
-  if (!COMPLEXITIES.has(complexity)) throw new Error('complexity must be low, medium or high');
+  const selectedComplexity=complexity===null?inferComplexity(task):complexity;
+  if (!COMPLEXITIES.has(selectedComplexity)) throw new Error('complexity must be low, medium or high');
   if (risk !== null && !RISKS.has(risk)) throw new Error('risk must be low, medium, high or critical');
-  if (typeof scope_known !== 'boolean' || typeof requirements_clear !== 'boolean') throw new Error('scope_known and requirements_clear must be booleans');
+  if (typeof scope_known !== 'boolean' || (requirements_clear!==null&&typeof requirements_clear !== 'boolean')) throw new Error('scope_known must be a boolean and requirements_clear must be a boolean or null');
+  const requirementsClear=requirements_clear===null?/(?:acceptance criteria|expected behavior|given\\s+.+when\\s+.+then|success criteria)/i.test(task):requirements_clear;
   if (has_tests !== null && typeof has_tests !== 'boolean') throw new Error('has_tests must be a boolean or null');
   if (!Number.isSafeInteger(independent_workstreams) || independent_workstreams < 0 || independent_workstreams > 20) throw new Error('independent_workstreams must be an integer from 0 to 20');
 
   const taskType = inferType(task);
   const selectedRisk = risk || inferRisk(task);
-  const simple = complexity === 'low' && selectedRisk === 'low' && scope_known && requirements_clear;
+  const simple = selectedComplexity === 'low' && selectedRisk === 'low' && scope_known && requirementsClear;
   const phases = [];
   if (simple) {
     phases.push(
@@ -48,10 +55,10 @@ export function planTaskWorkflow({
   } else {
     if (!requirements_clear) phases.push(phase('discovery','Resolve the intended outcome, constraints and acceptance conditions.','Expected behavior, exclusions and success criteria are explicit.','User-confirmed requirements.'));
     if (!scope_known) phases.push(phase('exploration','Trace entry points, similar implementations, dependencies, configuration and project instructions.','Relevant files, callers, boundaries and test candidates are identified.','Source paths, symbol locations and graph evidence.'));
-    if (complexity !== 'low' || selectedRisk !== 'low') phases.push(phase('design','Choose a minimal architecture that fits existing conventions; record meaningful alternatives and trade-offs.','Interfaces, data flow, failure modes and compatibility decisions are explicit.','Decision record tied to existing source.'));
+    if (selectedComplexity !== 'low' || selectedRisk !== 'low') phases.push(phase('design','Choose a minimal architecture that fits existing conventions; record meaningful alternatives and trade-offs.','Interfaces, data flow, failure modes and compatibility decisions are explicit.','Decision record tied to existing source.'));
     phases.push(phase('planning','Split the work into independently verifiable tasks with exact files and checks.','Each task has a deliverable, test and rollback or recovery consideration.','Task checklist and acceptance criteria.'));
     phases.push(phase('implementation',taskType === 'bugfix' ? 'Reproduce the failure, verify the failing case, then implement the minimal fix.' : 'Implement in small increments; use test-first changes for behavior and regression risk.','Each increment has a demonstrated test or explicit reason why a test cannot be added.','Failing test, passing test, focused diff.'));
-    if (complexity === 'high' || selectedRisk === 'high' || selectedRisk === 'critical' || taskType === 'review') {
+    if (selectedComplexity === 'high' || selectedRisk === 'high' || selectedRisk === 'critical' || taskType === 'review') {
       phases.push(phase('review','Review the changed lines for correctness, security, project-rule compliance and unintended behavior.','Every reported issue has source evidence and a concrete reproduction or is marked as an unverified candidate.','Changed-line locations, rule references, impact graph and findings.'));
     }
     phases.push(
@@ -60,7 +67,7 @@ export function planTaskWorkflow({
     );
   }
 
-  const approvalRequired = !simple && (!requirements_clear || !scope_known || selectedRisk === 'high' || selectedRisk === 'critical' || complexity === 'high');
+  const approvalRequired = !simple && (!requirements_clear || !scope_known || selectedRisk === 'high' || selectedRisk === 'critical' || selectedComplexity === 'high');
   return {
     action:'workflow',
     task_type:taskType,
@@ -69,7 +76,7 @@ export function planTaskWorkflow({
     mode:simple?'minimal':'adaptive',
     phases,
     approval_gates:{
-      clarify_before_design:!requirements_clear,
+      clarify_before_design:!requirementsClear,
       confirm_scope_before_implementation:!scope_known,
       user_approval_required_before_high_impact_changes:approvalRequired,
       user_approval_required_before_instruction_edits:true,
