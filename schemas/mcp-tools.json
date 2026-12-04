@@ -322,7 +322,7 @@
           },
           "allow_stale": {
             "type": "boolean",
-            "description": "Stale reports never pass."
+            "description": "stale reports never pass."
           }
         }
       }
