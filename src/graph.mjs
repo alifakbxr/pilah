@@ -74,8 +74,8 @@ export function batchContextQuery(store,wsId,{queries=[],limit=5,compact=false}=
    query,
    node_ids:nodeIds,
    relation_keys:relationIds,
-   matched_nodes:result.nodes.length,
-   matched_relations:result.relations.length,
+   candidate_nodes_seen:result.nodes.length,
+   candidate_relations_seen:result.relations.length,
    nodes_truncated:result.nodes.length>perQueryLimit,
    relations_truncated:result.relations.length>selectedRelations.length
   });
@@ -87,7 +87,7 @@ export function batchContextQuery(store,wsId,{queries=[],limit=5,compact=false}=
   nodes:[...nodes.values()],
   relations:[...relations.values()],
   limits:{max_queries:6,per_query_nodes:perQueryLimit,total_nodes:totalNodeLimit,total_relations:totalRelationLimit},
-  truncation:{omitted_unique_nodes:omittedNodes,omitted_unique_relations:omittedRelations,
+  truncation:{omitted_node_matches:omittedNodes,omitted_relation_matches:omittedRelations,
    output_truncated:omittedNodes>0||omittedRelations>0||results.some(x=>x.nodes_truncated||x.relations_truncated)},
   uncertainty:[...uncertainty,'Batch results are static symbol/name matches, not semantic references or complete runtime dependencies.']
  };
