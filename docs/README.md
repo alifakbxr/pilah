@@ -27,6 +27,7 @@ Official repository: [alifakbxr/pilah](https://github.com/alifakbxr/pilah). Stab
 
 ## 2. Testing, Efficiency & Releases
 
+- [MCP Lifecycle Diagnostics](MCP_LIFECYCLE_DIAGNOSTICS.md): Local MCP handshake, tool inventory and eager/lazy contract checks.
 - [Host Validation](HOST_VALIDATION.md): Local preflight procedures for verifying plugin registration on `agy` CLI.
 - [Headless Capture Audit](HEADLESS_CAPTURE_AUDIT.md): Offline metadata-only analysis of CLI token captures, quota errors and permission-denied runs.
 - [CI Efficiency & Runner Budget](CI_EFFICIENCY.md): GitHub Actions runner configuration for fast and resource-efficient testing.
