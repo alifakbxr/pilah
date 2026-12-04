@@ -193,7 +193,7 @@ export class Store {
     if(typeof fingerprint!=='string'||! /^[a-f0-9]{64}$/.test(fingerprint))
       throw new Error('Invalid Skill recommendation fingerprint');
     const previous=this.get('SELECT fingerprint,injection_count FROM skill_recommendation_state WHERE workspace_id=? AND conversation_id=?',workspaceId,conversationId);
-    if(previous?.fingerprint===fingerprint||(previous?.injection_count||0)>=2)return false;
+    if(previous?.fingerprint===fingerprint||(previous?.injection_count||0)>=8)return false;
     this.run(`INSERT INTO skill_recommendation_state(workspace_id,conversation_id,fingerprint,injection_count,updated_at)
       VALUES(?,?,?,?,?)
       ON CONFLICT(workspace_id,conversation_id) DO UPDATE SET

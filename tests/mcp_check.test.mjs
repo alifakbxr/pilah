@@ -1,0 +1,88 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import {inspectMcpContract,runMcpCheck} from '../scripts/mcp-check.mjs';
+
+const config={mcpServers:{pilah:{command:'node',args:['${PLUGIN_ROOT}/src/mcp.mjs'],tools:{pilah_context:{eager:true}}}}};
+const tools=['pilah_context','pilah_impact','pilah_verify','pilah_evidence'].map(name=>({name,inputSchema:{type:'object',properties:{workspace:{type:'string'}}}}));
+const initialize={result:{protocolVersion:'2024-11-05',serverInfo:{name:'pilah',version:'1.2.0'}}};
+
+test('local MCP contract reports all expected tools and eager/lazy split',()=>{
+ const report=inspectMcpContract({config,initialize,listedTools:tools});
+ assert.equal(report.status,'passed');
+ assert.deepEqual(report.advertised_tools,['pilah_context','pilah_impact','pilah_verify','pilah_evidence']);
+ assert.deepEqual(report.eager_tools,['pilah_context']);
+ assert.deepEqual(report.lazy_tools,['pilah_impact','pilah_verify','pilah_evidence']);
+ assert.equal(report.host_registry,'not_tested');
+ assert.equal(report.live_agent_selection,'not_tested');
+});
+
+test('missing eager context is a failure, not a host-level diagnosis',()=>{
+ const report=inspectMcpContract({config,initialize,listedTools:tools.slice(1)});
+ assert.equal(report.status,'failed');
+ assert.deepEqual(report.missing_expected_tools,['pilah_context']);
+ assert.deepEqual(report.eager_tools_missing_from_server,['pilah_context']);
+ assert.equal(report.host_registry,'not_tested');
+});
+
+test('duplicate names and incompatible protocol fail closed',()=>{
+ const report=inspectMcpContract({config,initialize:{result:{protocolVersion:'2026-07-28'}},listedTools:[...tools,tools[0]]});
+ assert.equal(report.status,'failed');
+ assert.ok(report.errors.includes('mcp_initialize_failed'));
+ assert.ok(report.errors.includes('duplicate_tool_names'));
+});
+
+test('unexpected configured tools are disclosed without leaking local paths',()=>{
+ const altered={mcpServers:{pilah:{command:'node',args:['/private/home/plugin/src/mcp.mjs'],tools:{secret_tool:{eager:true}}}}};
+ const report=inspectMcpContract({config:altered,initialize,listedTools:tools});
+ assert.ok(report.errors.includes('plugin_mcp_config_invalid'));
+ assert.ok(report.unrecognized_configured_tools.includes('secret_tool'));
+ assert.equal(JSON.stringify(report).includes('/private/home'),false);
+});
+
+test('real source checkout completes standard and minimal stdio probes',()=>{
+ const standard=runMcpCheck();
+ const minimal=runMcpCheck({env:{...process.env,PILAH_MCP_SCHEMA_PROFILE:'minimal'}});
+ assert.equal(standard.status,'passed',JSON.stringify(standard));
+ assert.equal(minimal.status,'passed',JSON.stringify(minimal));
+ assert.equal(standard.scope,'local_stdio_contract_only');
+ assert.equal(standard.server_info.name,'pilah');
+ assert.equal(standard.advertised_tools.length,4);
+ assert.equal(standard.schema_profile,'standard');
+ assert.equal(minimal.schema_profile,'minimal');
+ assert.ok(minimal.schema_bytes.total<standard.schema_bytes.total);
+});
+
+test('missing eager entrypoint or unknown configured tools fails local preflight',()=>{
+ const noEager={mcpServers:{pilah:{command:'node',args:['${PLUGIN_ROOT}/src/mcp.mjs'],tools:{}}}};
+ const result=inspectMcpContract({config:noEager,initialize,listedTools:tools});
+ assert.ok(result.errors.includes('pilah_context_not_configured_eager'));
+ const unknown={mcpServers:{pilah:{command:'node',args:['${PLUGIN_ROOT}/src/mcp.mjs'],tools:{pilah_context:{eager:true},not_a_tool:{eager:true}}}}};
+ const other=inspectMcpContract({config:unknown,initialize,listedTools:tools});
+ assert.ok(other.errors.includes('unrecognized_configured_tools'));
+});
+
+test('local MCP process uses and removes an isolated data directory',()=>{
+ let isolated;
+ const report=runMcpCheck({exec:(_command,_args,options)=>{
+  isolated=options.env.A2A_DATA_DIR;
+  assert.ok(isolated);
+  assert.notEqual(isolated,options.env.HOME);
+  assert.equal(options.env.HOME,options.env.USERPROFILE);
+  assert.equal(options.env.PILAH_DATA_DIR,isolated);
+  assert.ok(options.env.APPDATA.startsWith(options.env.HOME));
+  assert.ok(fs.existsSync(path.dirname(isolated)));
+  const requests=options.input.trim().split(/\r?\n/).map(line=>JSON.parse(line));
+  assert.deepEqual(requests.map(x=>x.method),['initialize','notifications/initialized','tools/list']);
+  assert.equal(requests[1].id,undefined);
+  const requestedProtocol=requests.find(x=>x.id===1)?.params?.protocolVersion;
+  const messages=[
+   {jsonrpc:'2.0',id:1,result:{...initialize.result,protocolVersion:requestedProtocol}},
+   {jsonrpc:'2.0',id:2,result:{tools}}
+  ];
+  return {status:0,stdout:messages.map(x=>JSON.stringify(x)).join('\n')+'\n',stderr:''};
+ }});
+ assert.equal(report.status,'passed');
+ assert.equal(fs.existsSync(isolated),false);
+});

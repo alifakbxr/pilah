@@ -46,6 +46,8 @@ agy plugin install .
 agy plugin validate --strict .
 agy plugin list --json
 node scripts/pilah.mjs doctor
+npm run mcp:check
+npm run benchmark:context
 npm run check
 node scripts/check-release.mjs
 ```

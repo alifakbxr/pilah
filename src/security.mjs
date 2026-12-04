@@ -56,7 +56,7 @@ export function readSafeBytesFile(filename,{maxBytes=128*1024,checkParentDir=fal
     const after=fs.fstatSync(fd);
     if(after.size!==st.size||after.mtimeMs!==st.mtimeMs||after.ctimeMs!==st.ctimeMs)
       return {ok:false,reason:'changed_during_read'};
-    return {ok:true,bytes:Buffer.concat(chunks,total)};
+    return {ok:true,bytes:Buffer.concat(chunks,total),stat:{size:after.size,mtimeMs:after.mtimeMs,ctimeMs:after.ctimeMs}};
   }catch(error){
     return {ok:false,reason:error?.code==='ENOENT'?'missing':error?.code==='ELOOP'?'symlink':'unreadable'};
   }finally{if(fd!==null)try{fs.closeSync(fd)}catch{}}

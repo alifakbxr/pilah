@@ -4,7 +4,7 @@ import os from 'node:os';
 import {Store,uniqueId} from './storage.mjs';
 import {requireAuthorizedWorkspace,sha256,cleanError,safeFile,getCompactMode,getHomeDir,isSamePath,isSameOrDescendantPath,readSafeJsonFile} from './security.mjs';
 import {discover,createGraph,snapshotOf,gitHead,discoverTestCommands} from './scanner.mjs';
-import {contextQuery,analyzeImpact,shortGraphSummary,validateChangedPaths} from './graph.mjs';
+import {contextQuery,batchContextQuery,analyzeImpact,shortGraphSummary,validateChangedPaths} from './graph.mjs';
 import {planVerification,assessVerification,listEvidence,freshness,verifyHandoff} from './verification.mjs';
 import {estimateTokens,getSessionTokenUsage,analyzeWorkspaceTokens,skeletonizeCode} from './tokens.mjs';
 import {scanConversationHistory,attachReportSize} from './conversations.mjs';
@@ -18,6 +18,12 @@ import {saveRecoveryCheckpoint,recoveryStatus} from './model-recovery.mjs';
 import {startTask,checkpointTask,getTask,linkTaskAgent} from './task-continuity.mjs';
 import {captureTaskContext,restoreTaskContext} from './task-context.mjs';
 import {analyzeTaskActivity} from './task-activity.mjs';
+import {inspectInstructionDrift,collectInstructionLearnings} from './instruction-drift.mjs';
+import {planContext} from './context-planner.mjs';
+import {planTaskWorkflow} from './task-workflow.mjs';
+import {collectReviewDiff} from './review-context.mjs';
+import {readContextSlices} from './context-slices.mjs';
+import {proposeRiskTests} from './risk-guidance.mjs';
 import {classifyNativeToolFailure} from './native-tool-recovery.mjs';
 import {recordRcaIncident,addRcaHypothesis,assessRcaHypothesis,listRcaIncidents,listRcaHypotheses,deleteRcaIncident} from './rca.mjs';
 
@@ -74,9 +80,21 @@ export class Engine {
     if(!current) return this.sync(workspace);
     return {root,wsId,revision:current.id,git:current.git_head};
   }
-  context({workspace,action='inspect',query='',limit=12,history_scope='current',history_limit=10,file=null,files=[],task={},path:targetPath=null}={}){
+  context({workspace,action='inspect',query='',queries=[],limit=12,budget_tokens=2500,history_scope='current',history_limit=10,file=null,files=[],task={},path:targetPath=null}={}){
     const compact=getCompactMode();
+    if(action==='query'&&query.length>160)throw new Error('query must be at most 160 characters');
     if(action==='orchestration'){requireAuthorizedWorkspace(workspace);return adviseOrchestration(task)}
+    if(action==='slices'){
+      const s=this.sync(workspace,{verifyIntegrity:true});
+      const sliced=readContextSlices(s.root,queries,{compact});
+      return {workspace_id:s.wsId,revision:s.revision,read_only:true,...sliced};
+    }
+    if(action==='plan'){
+      const s=this.sync(workspace,{verifyIntegrity:true});
+      const planned=planContext(this.store,s.wsId,{task:query,seedFiles:files,budgetTokens:budget_tokens,compact});
+      const workflow=planTaskWorkflow({task:query,scope_known:files.length>0});
+      return {workspace_id:s.wsId,revision:s.revision,git_head:s.git,read_only:true,...planned,workflow};
+    }
     if(action==='tokens'&&history_scope==='all'){
       // This must be an explicit tokens action. Do not walk private transcripts
       // as a side effect of ordinary inspect/impact calls.
@@ -151,7 +169,7 @@ export class Engine {
       return payload;
     }
 
-    const s=this.sync(workspace,{verifyIntegrity:action==='freshness'||action==='query'||action==='inspect'});
+    const s=this.sync(workspace,{verifyIntegrity:action==='freshness'||action==='query'||action==='batch_query'||action==='instructions'||action==='inspect'});
     const base={
       workspace_id:s.wsId,
       revision:s.revision,
@@ -164,6 +182,17 @@ export class Engine {
       },
       read_only:true,
     };
+
+    if(action==='batch_query'){
+      const qRes=batchContextQuery(this.store,s.wsId,{queries,limit,compact});
+      const payload={...base,...qRes,...(compact?{compact:true}:{})};
+      const fileBytes=new Map(s.index.files.map(f=>[f.path,f.bytes]));
+      const matchedFiles=new Set(qRes.nodes.map(n=>n.file).filter(Boolean));
+      let rawBytes=0;
+      for(const fp of matchedFiles)rawBytes+=fileBytes.get(fp)||0;
+      this.store.recordTelemetry(s.wsId,{toolName:'pilah_context',action:'batch_query',rawScopeTokens:estimateTokens(rawBytes),responseTokens:estimateTokens(JSON.stringify(payload)),scanStats:s.scan_stats});
+      return payload;
+    }
 
     if(action==='query'){
       const qRes=contextQuery(this.store,s.wsId,{query,limit});
@@ -184,6 +213,11 @@ export class Engine {
       for(const fp of matchedFiles) rawBytes+=fileBytes.get(fp)||0;
       this.store.recordTelemetry(s.wsId,{toolName:'pilah_context',action:'query',rawScopeTokens:estimateTokens(rawBytes),responseTokens:estimateTokens(JSON.stringify(payload)),scanStats:s.scan_stats});
       return payload;
+    }
+    if(action==='instructions'){
+      const report=inspectInstructionDrift(s.root);
+      const learnings=collectInstructionLearnings(this.store,s.wsId,s.revision);
+      return {...base,...report,learning_candidates:learnings,...(compact?{compact:true}:{})};
     }
     if(action==='freshness'){
       return {...base,evidence:freshness(this.store,s.wsId,s.root,s.revision),...(compact?{compact:true}:{})};
@@ -320,6 +354,53 @@ export class Engine {
     const compact=getCompactMode();
     const s=this.sync(workspace,{verifyIntegrity:true});
     if(!s.source_integrity_complete&&operation!=='plan')throw new Error('Source integrity incomplete; verification cannot make a freshness claim');
+    if(operation==='review'){
+      validateChangedPaths(changed);
+      const diff=collectReviewDiff(s.root);
+      const reviewPaths=changed.length?changed:diff.changed_files||[];
+      const impact=analyzeImpact(this.store,s.wsId,s.root,{changed:reviewPaths});
+      const instructionAudit=inspectInstructionDrift(s.root);
+      const riskTests=proposeRiskTests({paths:reviewPaths,compact});
+      return {
+        revision:s.revision,
+        operation:'review',
+        status:diff.status==='available'?'context_ready':diff.status,
+        verdict:'not_assessed',
+        changed_files:reviewPaths,
+        diff,
+        impact:{
+          risk:impact.risk,
+          signals:impact.signals,
+          affected:impact.affected.slice(0,12).map(({kind,path,label,basis})=>({kind,path,label,basis})),
+          related_tests:impact.related_tests.slice(0,12),
+          coverage:impact.coverage,
+          uncertainty:impact.uncertainty
+        },
+        instruction_review:{
+          status:instructionAudit.status,
+          quality_summary:instructionAudit.quality_summary,
+          possible_conflicts:instructionAudit.possible_conflicts,
+          proposed_updates:instructionAudit.proposed_updates.slice(0,12),
+          heuristic:true
+        },
+        risk_test_suggestions:riskTests,
+        review_checklist:[
+          'Inspect each changed line for behavior, error handling and unintended side effects.',
+          'Check authorization, tenant boundaries, secrets and data invariants where applicable.',
+          'Compare changed code with the current project instructions and nearby working patterns.',
+          'Trace important callers and consumers; treat static graph relations as candidates.',
+          'Confirm regression tests cover both success and negative paths.',
+          'Report only actionable findings with a changed location, failure mechanism and supporting evidence.'
+        ],
+        execution:{read_only:true,read_only_git_diff:true,project_commands_executed:false,files_modified:false,automatic_workers_launched:false},
+        limitations:[
+          'This is a review context packet, not an automated correctness verdict or a model-generated finding list.',
+          'Tracked git diff only; untracked files are not included unless explicitly inspected by the host.',
+          'Static impact, instruction quality and risk test suggestions remain heuristic.',
+          'No confidence score is assigned without a concrete, independently checked finding.'
+        ]
+      };
+    }
     if(operation==='plan'){
       validateChangedPaths(changed);
       let plannedCriteria=criteria;

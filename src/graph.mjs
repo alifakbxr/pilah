@@ -42,6 +42,56 @@ export function contextQuery(store,wsId,{query='',limit=12}={}){
     relations:[...new Map(relationships.map(e=>[e.source+'|'+e.target+'|'+e.kind,e])).values()].slice(0,80),
     uncertainty:['Static discovery is not full behavioral or runtime dependency coverage.']};
 }
+
+export function batchContextQuery(store,wsId,{queries=[],limit=5,compact=false}={}){
+ if(!Array.isArray(queries)||queries.length<1||queries.length>6||
+    queries.some(q=>typeof q!=='string'||!q.trim()||q.length>160))
+  throw new Error('queries must contain 1 to 6 non-empty strings of at most 160 characters');
+ const normalized=queries.map(q=>q.trim());
+ if(new Set(normalized.map(q=>q.toLowerCase())).size!==normalized.length)
+  throw new Error('Duplicate batch queries are not allowed');
+ const perQueryLimit=Math.max(1,Math.min(compact?4:8,Number(limit)||5));
+ const totalNodeLimit=compact?16:24,totalRelationLimit=compact?24:48;
+ const nodes=new Map(),relations=new Map(),results=[];
+ let omittedNodes=0,omittedRelations=0;
+ const uncertainty=new Set();
+ for(const query of normalized){
+  const result=contextQuery(store,wsId,{query,limit:perQueryLimit+1});
+  const selected=result.nodes.slice(0,perQueryLimit);
+  const selectedRelations=result.relations.slice(0,compact?6:12);
+  const nodeIds=[];
+  for(const node of selected){
+   if(!nodes.has(node.id)&&nodes.size>=totalNodeLimit){omittedNodes++;continue;}
+   nodes.set(node.id,node);nodeIds.push(node.id);
+  }
+  const relationIds=[];
+  for(const edge of selectedRelations){
+   const key=edge.source+'|'+edge.target+'|'+edge.kind;
+   if(!relations.has(key)&&relations.size>=totalRelationLimit){omittedRelations++;continue;}
+   relations.set(key,edge);relationIds.push(key);
+  }
+  results.push({
+   query,
+   node_ids:nodeIds,
+   relation_keys:relationIds,
+   candidate_nodes_seen:result.nodes.length,
+   candidate_relations_seen:result.relations.length,
+   nodes_truncated:result.nodes.length>perQueryLimit,
+   relations_truncated:result.relations.length>selectedRelations.length
+  });
+  for(const note of result.uncertainty||[])uncertainty.add(note);
+ }
+ return {
+  action:'batch_query',
+  results,
+  nodes:[...nodes.values()],
+  relations:[...relations.values()],
+  limits:{max_queries:6,per_query_nodes:perQueryLimit,total_nodes:totalNodeLimit,total_relations:totalRelationLimit},
+  truncation:{omitted_node_matches:omittedNodes,omitted_relation_matches:omittedRelations,
+   output_truncated:omittedNodes>0||omittedRelations>0||results.some(x=>x.nodes_truncated||x.relations_truncated)},
+  uncertainty:[...uncertainty,'Batch results are static symbol/name matches, not semantic references or complete runtime dependencies.']
+ };
+}
 // A changed entry point often reaches services through dynamic framework dispatch.
 // This is a review trigger, never proof of route coverage or authorization.
 export function inferEntryPointRisks(changed=[]){

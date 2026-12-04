@@ -28,7 +28,7 @@ function fixture(){
 }
 // Mirrors the documented Antigravity PostToolUse payload: no hookEventName.
 function event(skillFile,overrides={}){
- return{conversationId:'conv-skill-read-1',workspacePaths:[overrides.workspace],toolCall:{name:'view_file',args:{AbsolutePath:skillFile,IsSkillFile:true,...overrides.args}},error:overrides.error||''};
+ return{conversationId:'conv-skill-read-1',workspacePaths:[overrides.workspace],toolCall:{name:overrides.toolName||'view_file',args:{AbsolutePath:skillFile,IsSkillFile:true,...overrides.args}},error:overrides.error||''};
 }
 
 test('records documented PostToolUse payloads without a synthetic hookEventName',()=>{
@@ -44,6 +44,16 @@ test('records documented PostToolUse payloads without a synthetic hookEventName'
    assert.deepEqual({...row},{source:'workspace',usage_count:1});
    assert.equal(store.all('PRAGMA table_info(skill_usage)').some(x=>x.name.toLowerCase().includes('path')),false);
   }finally{store.close()}
+ }finally{f.restore()}
+});
+
+test('records modern read_file Skill reads',()=>{
+ const f=fixture();
+ try{
+  const payload=event(f.skillFile,{workspace:f.workspace,toolName:'read_file'});
+  assert.equal(recordObservedSkillUse(payload,f.baseDir),true);
+  const store=new Store(f.baseDir);
+  try{assert.deepEqual(store.getSkillUsage(store.register(f.workspace)),{'laravel-api':1})}finally{store.close()}
  }finally{f.restore()}
 });
 

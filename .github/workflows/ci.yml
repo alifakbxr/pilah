@@ -49,6 +49,9 @@ jobs:
       - name: Run Skill Routing Benchmark
         run: npm run benchmark:skills
 
+      - name: Run Context Retrieval Benchmark
+        run: npm run benchmark:context
+
       - name: Verify Release Contracts & Schema Drift
         run: node scripts/check-release.mjs
 

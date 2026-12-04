@@ -75,6 +75,66 @@ test('inspect indexes code without private .env',()=>withEngine((e,root)=>{
 test('symbol query and relationship graph provide source-backed location',()=>withEngine((e,root)=>{
   const q=e.context({workspace:root,action:'query',query:'login'});assert.ok(q.nodes.some(n=>n.kind==='symbol'&&n.file==='src/auth.js'));assert.ok(q.relations.some(n=>n.kind==='DECLARES'));
 }));
+test('batch symbol query combines bounded results in one context call',()=>withEngine((e,root,write)=>{
+  for(let i=0;i<18;i++)write('src/page'+i+'.js',`export function page${i}(){ return true }\n`);
+  const result=e.context({workspace:root,action:'batch_query',queries:['login','page0'],limit:5});
+  assert.equal(result.action,'batch_query');
+  assert.equal(result.results.length,2);
+  assert.ok(result.nodes.some(n=>n.kind==='symbol'&&n.label==='login'));
+  assert.ok(result.nodes.some(n=>n.label==='page0'));
+  assert.ok(result.results.every(q=>Array.isArray(q.node_ids)&&Array.isArray(q.relation_keys)));
+  assert.ok(result.nodes.length<=24);
+  assert.ok(result.relations.length<=48);
+  assert.equal(result.limits.max_queries,6);
+  assert.equal(result.uncertainty.some(x=>x.includes('not semantic references')),true);
+  assert.throws(()=>e.context({workspace:root,action:'batch_query',queries:['login','LOGIN']}),/Duplicate batch queries/);
+  assert.throws(()=>e.context({workspace:root,action:'batch_query',queries:[]}),/1 to 6/);
+}));
+test('batch symbol query reports deterministic truncation without claiming complete matches',()=>withEngine((e,root,write)=>{
+  for(let i=0;i<30;i++)write('src/feature'+i+'.js',`export function sharedSymbol${i}(){ return ${i} }\n`);
+  const result=e.context({workspace:root,action:'batch_query',queries:['sharedSymbol'],limit:8});
+  assert.equal(result.results[0].nodes_truncated,true);
+  assert.equal(result.results[0].candidate_nodes_seen,5);
+  assert.equal(result.truncation.output_truncated,true);
+  assert.ok(result.nodes.length<=24);
+}));
+test('instruction drift action is revision-bound, read-only and does not rewrite project rules',()=>withEngine((e,root,write)=>{
+  write('AGENTS.md','Always use pnpm for project commands.\n');
+  write('.github/copilot-instructions.md','Do not use pnpm for project commands.\n');
+  const before=fs.readFileSync(path.join(root,'AGENTS.md'),'utf8');
+  const result=e.context({workspace:root,action:'instructions'});
+  assert.equal(result.action,'instructions');
+  assert.equal(result.status,'review_required');
+  assert.equal(typeof result.instruction_revision,'string');
+  assert.ok(result.coverage.files>0);
+  assert.ok(result.instruction_coverage.files>=2);
+  assert.ok(result.possible_conflicts.some(x=>x.subject==='use pnpm for project commands'));
+  assert.equal(result.persisted,false);
+  assert.equal(fs.readFileSync(path.join(root,'AGENTS.md'),'utf8'),before);
+}));
+test('context slices expose bounded source excerpts through the engine',()=>withEngine((e,root)=>{
+  const result=e.context({workspace:root,action:'slices',queries:['src/auth.js:1-3']});
+  assert.equal(result.action,'slices');
+  assert.equal(result.read_only,true);
+  assert.equal(result.slices[0].path,'src/auth.js');
+  assert.equal(result.slices[0].actual.start_line,1);
+  assert.ok(result.slices[0].content.length>0);
+}));
+
+test('task context plan selects budgeted symbols and direct graph evidence',()=>withEngine((e,root,write)=>{
+  const result=e.context({workspace:root,action:'plan',query:'update login page authentication flow',budget_tokens:250});
+  assert.equal(result.action,'plan');
+  assert.equal(result.read_only,true);
+  assert.equal(result.revision,e.resolveMeta(root).revision);
+  assert.ok(result.selected_files.some(file=>file.path==='src/auth.js'));
+  assert.ok(result.selected_files.some(file=>file.path==='src/page.js'));
+  assert.ok(result.selected_files.some(file=>file.path==='tests/auth.test.js'));
+  assert.ok(result.selected_files.find(file=>file.path==='src/auth.js').symbols.some(symbol=>symbol.name==='login'));
+  assert.ok(result.context_budget.estimated_selected_tokens<=result.context_budget.requested_tokens);
+  assert.equal(result.context_budget.requested_tokens,250);
+  assert.throws(()=>validateArgs('pilah_context',{workspace:root,action:'plan',query:'login',budget_tokens:200}),/Invalid integer/);
+}));
+
 test('impact finds reverse import dependencies and suggested tests',()=>withEngine((e,root)=>{
   const r=e.impact({workspace:root,changed:['src/auth.js']});assert.ok(r.affected.some(n=>n.path==='src/page.js'));assert.ok(r.affected.some(n=>n.path==='tests/auth.test.js'));assert.ok(r.related_tests.includes('tests/auth.test.js'));
   assert.equal(r.coverage.graph_visit_limit_reached,false);
@@ -86,6 +146,17 @@ test('risk elevates sensitive area and never claims complete coverage',()=>withE
 test('verification plan is native-only and never marks unrun passed',()=>withEngine((e,root)=>{
   const r=e.verify({workspace:root,criteria:['User login persists after refresh'],operation:'plan'});assert.equal(r.state,'not_run');assert.equal(r.criteria[0].status,'not_run');assert.equal(r.execution,'Use existing Antigravity native terminal/browser with its permissions. A2A does not execute commands.');
 }));
+test('review operation returns context without inventing a verdict or executing project commands',()=>withEngine((e,root)=>{
+  const result=e.verify({workspace:root,operation:'review'});
+  assert.equal(result.operation,'review');
+  assert.equal(result.verdict,'not_assessed');
+  assert.equal(result.execution.read_only_git_diff,true);
+  assert.equal(result.execution.project_commands_executed,false);
+  assert.equal(result.execution.files_modified,false);
+  assert.ok(Array.isArray(result.review_checklist));
+  assert.ok(result.limitations.some(item=>item.includes('not an automated correctness verdict')));
+}));
+
 test('JUnit evidence passes only with tests, then becomes stale after source edits',()=>withEngine((e,root,write)=>{
   write('reports/results.xml','<testsuite tests="2" failures="0" errors="0" skipped="0"><testcase name="one"/><testcase name="two"/></testsuite>');
   const r=e.verify({workspace:root,operation:'assess',criteria:[{id:'auth-works',artifact:'reports/results.xml',test_name:'*'}]});assert.equal(r.verdict,'passed');

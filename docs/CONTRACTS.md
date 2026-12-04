@@ -10,9 +10,9 @@ Four public, JSON-RPC 2.0 **stdio** tools. Every tool requires an authorized abs
 
 | MCP tool | `action` / `operation` | Meaning |
 | --- | --- | --- |
-| `pilah_context` | `inspect`, `query`, `freshness`, `tokens`, `skeleton`, `orchestration` | Code inventory, static graph, tokens, declared native teamwork advisor |
+| `pilah_context` | `inspect`, `query`, `batch_query`, `instructions`, `plan`, `slices`, `freshness`, `tokens`, `skeleton`, `orchestration` | Code inventory, budgeted graph-ranked context plan, bounded multi-file source slices, adaptive task workflow phases, instruction quality audit and revision-bound learning proposals, tokens and native orchestration advice |
 | `pilah_impact` | `changed`, `depth` (1–4), `summary`, `cursor` | Revision- and scope-pinned 25 affected / 10 tests per page; static uncertainty remains |
-| `pilah_verify` | `plan`, `assess`, `verify_handoff`, `assess_release`, `assess_semantic`, `assess_browser` | Test planning, scoped local machine results, independent signed release assessment |
+| `pilah_verify` | `plan`, `review`, `assess`, `verify_handoff`, `assess_release`, `assess_semantic`, `assess_browser` | Test planning, scoped local machine results, independent signed release assessment |
 | `pilah_evidence` | `list`, `runs`, `incidents`, `record_incident`, `add_hypothesis`, `assess_hypothesis`, `hypotheses`, `delete_incident`, `side_questions`, `record_side_question`, `artifact_versions`, `artifact_diff`, `snapshot_artifact`, `task_start`, `task_checkpoint`, `task_status`, `task_handoff`, `task_context_capture`, `task_context_restore`, `task_loop_check`, `save_checkpoint`, `model_recovery`, `tool_recovery` | Revision-bound evidence, incident hypotheses, explicit checkpoints, bounded recovery guidance |
 
 The public operation enums above reflect current `src/tools.mjs`. Additional engine-internal compatibility aliases may exist but are not guaranteed as public input enums. PILAH cannot launch native commands, edit project source, run browsers, force model selection or guarantee upstream agent obedience.
@@ -158,6 +158,41 @@ New installations default to `On-Demand` (**no automatic PILAH calls or SessionS
 In Compact, `pilah_context(action="skeleton")` limits previews to 4,800 characters total, 1,600 per file, and six previewed files out of up to 20 requested. Requested-but-omitted paths are returned with `skipped:true` and reason `compact_file_budget`; partial previews carry `truncated:true`, and summary counters disclose omissions. `action="query"` caps static relation rows at 12 and sets `relations_truncated:true` plus `relations_before_compaction` when necessary. This count refers to the query response *before compaction*, not total possible project edges. Impact `summary:true` retains its existing risk/uncertainty/coverage semantics.
 
 Only local payload bytes/characters and heuristic estimates are measurable by these APIs; neither the skill nor the `pilah tokens` CLI can prove provider billing or net token savings. Tool outputs that are truncated must not be presented as complete analysis. See [token efficiency](TOKEN_EFFICIENCY.md).
+
+## Read-only project instruction audit
+
+`pilah_context(action="instructions")` inventories a bounded set of known
+project instruction files: root `AGENTS.md`, `CLAUDE.md`, `GEMINI.md`,
+common editor/agent rule files, selected `.github` / `.cursor` / `.claude`
+rule directories, and direct-child `AGENTS.md` files. It returns per-file
+SHA-256 fingerprints, a separate `instruction_revision`, Git worktree state,
+separate `instruction_coverage`, exact duplicate directive candidates, and narrowly matched positive/negative
+polarity conflicts.
+
+The `instructions` action is read-only and non-persistent. It never edits, merges, deletes or
+copies project instructions. Limits are 32 files, 64 KiB per file, 512 KiB
+total, and 400 analyzed directives. Possible conflicts are deterministic
+text-pattern candidates, not semantic policy verdicts. `clean` means no
+supported signal was detected, not that the instruction set is complete or
+correct. No source-code revision or verification claim is inferred from the
+instruction fingerprint.
+
+## Bounded batch symbol query
+
+`pilah_context(action="batch_query")` accepts 1–6 distinct, non-empty `queries`
+(up to 160 characters each) and one shared `limit`. It resolves each term
+against the existing static symbol/file graph in one MCP call, deduplicates
+nodes and relations, and returns per-query node/relation keys plus aggregate
+results. The per-query node cap is 8 (4 in Compact); aggregate caps are 24
+nodes / 48 relations (16 / 24 in Compact). Relation candidates are capped at
+12 per query (6 in Compact). Any clipping is disclosed in the result.
+
+This is a transport/context-efficiency improvement, not a semantic index:
+matches are based on names and paths, not compiler-resolved references.
+Candidate counts are bounded observations, not total project match counts.
+Use ordinary `query` when one precise lookup is sufficient; do not batch
+unrelated terms merely because the operation exists. The operation `batch_query` runs a
+fresh integrity sync and reports the same source revision for the batch.
 
 ## Adaptive RCA / 5 Whys contract (issue #48)
 

@@ -3,7 +3,7 @@
   "tools": [
     {
       "name": "pilah_context",
-      "description": "Static project symbols and dependencies.",
+      "description": "Project graph.",
       "inputSchema": {
         "type": "object",
         "additionalProperties": false,
@@ -20,6 +20,10 @@
             "enum": [
               "inspect",
               "query",
+              "batch_query",
+              "instructions",
+              "plan",
+              "slices",
               "freshness",
               "tokens",
               "skeleton",
@@ -27,42 +31,8 @@
             ],
             "default": "inspect"
           },
-          "query": {
-            "type": "string",
-            "maxLength": 160
-          },
-          "limit": {
-            "type": "integer",
-            "minimum": 1,
-            "maximum": 40
-          },
-          "file": {
-            "type": "string",
-            "maxLength": 500
-          },
-          "files": {
-            "type": "array",
-            "items": {
-              "type": "string",
-              "maxLength": 500
-            },
-            "maxItems": 20
-          },
-          "history_scope": {
-            "type": "string",
-            "enum": [
-              "current",
-              "all"
-            ]
-          },
-          "history_limit": {
-            "type": "integer",
-            "minimum": 1,
-            "maximum": 10
-          },
           "task": {
             "type": "object",
-            "description": "Native advice only; launches nothing.",
             "additionalProperties": false,
             "properties": {
               "tier": {
@@ -124,13 +94,59 @@
                 ]
               }
             }
+          },
+          "query": {
+            "type": "string",
+            "maxLength": 4000
+          },
+          "queries": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "maxLength": 160
+            },
+            "maxItems": 6
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 40
+          },
+          "history_scope": {
+            "type": "string",
+            "enum": [
+              "current",
+              "all"
+            ]
+          },
+          "history_limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 10
+          },
+          "file": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "files": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "maxLength": 500
+            },
+            "maxItems": 20
+          },
+          "budget_tokens": {
+            "type": "integer",
+            "minimum": 250,
+            "maximum": 8000
           }
         }
       }
     },
     {
       "name": "pilah_impact",
-      "description": "Static impact and candidate tests; not proof.",
+      "description": "Impact candidates.",
       "inputSchema": {
         "type": "object",
         "additionalProperties": false,
@@ -167,7 +183,7 @@
     },
     {
       "name": "pilah_verify",
-      "description": "Local tests/evidence; not release proof.",
+      "description": "Verification evidence.",
       "inputSchema": {
         "type": "object",
         "additionalProperties": false,
@@ -184,6 +200,7 @@
             "type": "string",
             "enum": [
               "plan",
+              "review",
               "assess",
               "verify_handoff",
               "assess_release",
@@ -200,8 +217,7 @@
             "maxItems": 200
           },
           "persist_plan": {
-            "type": "boolean",
-            "description": "Opt-in, revision-pinned plan."
+            "type": "boolean"
           },
           "plan_id": {
             "type": "string",
@@ -234,7 +250,7 @@
                     "test_name": {
                       "type": "string",
                       "maxLength": 160,
-                      "description": "Exact test; * is legacy only."
+                      "description": "Exact test name."
                     },
                     "blocked": {
                       "type": "boolean"
@@ -306,7 +322,7 @@
           },
           "allow_stale": {
             "type": "boolean",
-            "description": "No-op: stale reports never pass."
+            "description": "stale reports never pass."
           }
         }
       }
@@ -432,7 +448,7 @@
           "expected_criterion_id": {
             "type": "string",
             "maxLength": 160,
-            "description": "Named test only, not causal proof."
+            "description": "Named test; not causal proof."
           },
           "plan_id": {
             "type": "string",
@@ -445,7 +461,7 @@
               "refutes",
               "inconclusive"
             ],
-            "description": "Agent report; not independent proof."
+            "description": "Agent report, not proof."
           },
           "observation": {
             "type": "string",

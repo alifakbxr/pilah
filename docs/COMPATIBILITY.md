@@ -50,6 +50,10 @@ The CI test does not have access to the user's Pop!_OS GUI session; a live Antig
 
 `getHomeDir()` is the shared resolver for user-scoped Antigravity brain, token history, release config, snapshots, and CLI/hook paths, supporting Windows `USERPROFILE` when `HOME` is unset. Storage protects both the OS account home and an overridden `HOME` from permission changes. Relative project snapshots resolve against the authorized workspace root rather than the MCP process CWD. `isSamePath` and `isSameOrDescendantPath` consistently handle Windows/macOS case defaults and macOS `/private/var`, `/private/tmp`, `/private/etc` aliases. The benchmark capture reader canonicalizes the manifest root. These guards do not replace real native IDE/browser tests on each OS.
 
+### Local MCP lifecycle contract probe
+
+Run `npm run mcp:check` from the source checkout to test the local JSON-RPC handshake, advertised tool inventory, configured eager entrypoint and serialized schema sizes. This is a source-level diagnostic only; `host_registry` and `live_agent_selection` remain `not_tested` until inspected in the actual Antigravity IDE/CLI session. See [MCP lifecycle diagnostics](MCP_LIFECYCLE_DIAGNOSTICS.md).
+
 ### Skill inclusion versus plugin MCP availability
 
 The v1.2.0 development branch adds a bounded, read-only Skill metadata catalog, deterministic local ranking and a high-confidence-only `PreInvocation` guidance hook. See [Agent Skills discovery](SKILL_DISCOVERY.md) for the documented App/CLI/IDE path matrix, deduplication rules and activation limitations.

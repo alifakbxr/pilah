@@ -6,17 +6,19 @@ const paths={type:'array',items:{type:'string',maxLength:500},maxItems:200};
 const BASE_SPECS = [
   {
     name:'context',
-    description:'Static project symbols and dependencies.',
+    description:'Project graph.',
     inputSchema:{
       type:'object',
       additionalProperties:false,
       required:['workspace'],
       properties:{
         workspace:ws,
-        action:{type:'string',enum:['inspect','query','freshness','tokens','skeleton','orchestration'],default:'inspect'},
-        task:{type:'object',description:'Native advice only; launches nothing.',additionalProperties:false,properties:{tier:{type:'string',enum:['free','pro','ultra','paid-other','unknown']},available_commands:{type:'array',items:{type:'string',enum:['/swarm','/teamwork','/boost','@subagent']},maxItems:4},workstreams:{type:'array',items:{type:'string',maxLength:120},maxItems:30},dependencies:{type:'string',enum:['low','high','unknown']},milestones:{type:'integer',minimum:0,maximum:100},long_horizon:{type:'boolean'},hard_reasoning:{type:'boolean'},file_ownership:{type:'string',enum:['independent','shared','unknown']}}},
-        query:{type:'string',maxLength:160},
+        action:{type:'string',enum:['inspect','query','batch_query','instructions','plan','slices','freshness','tokens','skeleton','orchestration'],default:'inspect'},
+        task:{type:'object',additionalProperties:false,properties:{tier:{type:'string',enum:['free','pro','ultra','paid-other','unknown']},available_commands:{type:'array',items:{type:'string',enum:['/swarm','/teamwork','/boost','@subagent']},maxItems:4},workstreams:{type:'array',items:{type:'string',maxLength:120},maxItems:30},dependencies:{type:'string',enum:['low','high','unknown']},milestones:{type:'integer',minimum:0,maximum:100},long_horizon:{type:'boolean'},hard_reasoning:{type:'boolean'},file_ownership:{type:'string',enum:['independent','shared','unknown']}}},
+        query:{type:'string',maxLength:4000},
+        queries:{type:'array',items:{type:'string',maxLength:160},maxItems:6},
         limit:{type:'integer',minimum:1,maximum:40},
+        budget_tokens:{type:'integer',minimum:250,maximum:8000,},
         history_scope:{type:'string',enum:['current','all'],},
         history_limit:{type:'integer',minimum:1,maximum:10,},
         file:{type:'string',maxLength:500,},
@@ -26,7 +28,7 @@ const BASE_SPECS = [
   },
   {
     name:'impact',
-    description:'Static impact and candidate tests; not proof.',
+    description:'Impact candidates.',
     inputSchema:{type:'object',additionalProperties:false,required:['workspace'],properties:{
       workspace:ws,changed:paths,depth:{type:'integer',minimum:1,maximum:4},summary:{type:'boolean'},
       cursor:{type:'string',maxLength:96},
@@ -34,8 +36,8 @@ const BASE_SPECS = [
   },
   {
     name:'verify',
-    description:'Local tests/evidence; not release proof.',
-    inputSchema:{type:'object',additionalProperties:false,required:['workspace','operation'],properties:{workspace:ws,operation:{type:'string',enum:['plan','assess','verify_handoff','assess_release','assess_semantic','assess_browser']},changed:paths,worker_name:{type:'string',maxLength:128,},artifact:{type:'string',maxLength:500,},allow_stale:{type:'boolean',description:'No-op: stale reports never pass.'},persist_plan:{type:'boolean',description:'Opt-in, revision-pinned plan.'},plan_id:{type:'string',maxLength:120,},criteria:{type:'array',maxItems:40,items:{oneOf:[string,{type:'object',additionalProperties:false,required:['id'],properties:{id:{type:'string',maxLength:160},description:{type:'string',maxLength:160},given:{type:'string',maxLength:200},when:{type:'string',maxLength:200},then:{type:'string',maxLength:200},evidence_type:{type:'string',enum:['build','unit','integration','browser','visual','hardware','security','independent']},viewport:{type:'string',maxLength:160},ui_state:{type:'string',maxLength:160},reference:{type:'string',maxLength:160},negative:{type:'boolean'},source_revision:{type:'string',maxLength:160},artifact:{type:'string',maxLength:500},test_name:{type:'string',maxLength:160,description:'Exact test; * is legacy only.'},blocked:{type:'boolean'},reason:{type:'string',maxLength:240}}}]}}}}
+    description:'Verification evidence.',
+    inputSchema:{type:'object',additionalProperties:false,required:['workspace','operation'],properties:{workspace:ws,operation:{type:'string',enum:['plan','review','assess','verify_handoff','assess_release','assess_semantic','assess_browser']},changed:paths,worker_name:{type:'string',maxLength:128,},artifact:{type:'string',maxLength:500,},allow_stale:{type:'boolean',description:'stale reports never pass.'},persist_plan:{type:'boolean'},plan_id:{type:'string',maxLength:120,},criteria:{type:'array',maxItems:40,items:{oneOf:[string,{type:'object',additionalProperties:false,required:['id'],properties:{id:{type:'string',maxLength:160},description:{type:'string',maxLength:160},given:{type:'string',maxLength:200},when:{type:'string',maxLength:200},then:{type:'string',maxLength:200},evidence_type:{type:'string',enum:['build','unit','integration','browser','visual','hardware','security','independent']},viewport:{type:'string',maxLength:160},ui_state:{type:'string',maxLength:160},reference:{type:'string',maxLength:160},negative:{type:'boolean'},source_revision:{type:'string',maxLength:160},artifact:{type:'string',maxLength:500},test_name:{type:'string',maxLength:160,description:'Exact test name.'},blocked:{type:'boolean'},reason:{type:'string',maxLength:240}}}]}}}}
   },
   {
     name:'evidence',
@@ -63,9 +65,9 @@ const BASE_SPECS = [
         parent_hypothesis_id:{type:'string',maxLength:128,},
         predicted_observation:{type:'string',maxLength:300,},
         disconfirming_test:{type:'string',maxLength:300,},
-        expected_criterion_id:{type:'string',maxLength:160,description:'Named test only, not causal proof.'},
+        expected_criterion_id:{type:'string',maxLength:160,description:'Named test; not causal proof.'},
         plan_id:{type:'string',maxLength:120,},
-        experiment_outcome:{type:'string',enum:['supports','refutes','inconclusive'],description:'Agent report; not independent proof.'},
+        experiment_outcome:{type:'string',enum:['supports','refutes','inconclusive'],description:'Agent report, not proof.'},
         observation:{type:'string',maxLength:400,},
         conversation_id:{type:'string',maxLength:128},
         parent_conversation_id:{type:'string',maxLength:128},
@@ -96,8 +98,39 @@ export const A2A_COMPAT_TOOLS = BASE_SPECS.map(s => ({name: `a2a_${s.name}`, des
 export const LEGACY_TOOLS = BASE_SPECS.map(s => ({name: `verifykit_${s.name}`, description: s.description, inputSchema: s.inputSchema}));
 export const ALL_TOOLS = [...TOOLS, ...A2A_COMPAT_TOOLS, ...LEGACY_TOOLS];
 export const TOOL_NAMES = new Set(ALL_TOOLS.map(x=>x.name));
-export function getListedTools() {
-  return process.env.A2A_LEGACY_TOOL_ALIASES === '1' ? ALL_TOOLS : TOOLS;
+
+// The minimal profile is an opt-in host-compatibility projection. Only schema
+// keywords that validateValue() independently enforces may be omitted, plus
+// the non-validating "default" annotation. All other constraints stay visible.
+const MINIMAL_SCHEMA_OMIT = new Set(['maxLength','minimum','maximum','maxItems','default']);
+const SCHEMA_MAP_KEYS = new Set(['properties','patternProperties','$defs','definitions','dependentSchemas']);
+const SCHEMA_ARRAY_KEYS = new Set(['oneOf','anyOf','allOf','prefixItems']);
+const SCHEMA_SINGLE_KEYS = new Set([
+  'items','additionalProperties','not','if','then','else','contains',
+  'propertyNames','unevaluatedProperties','unevaluatedItems'
+]);
+export function sanitizeSchemaForHost(schema) {
+  if (Array.isArray(schema)) return schema.map(sanitizeSchemaForHost);
+  if (!schema || typeof schema !== 'object') return schema;
+  const out = {};
+  for (const [key,value] of Object.entries(schema)) {
+    if (MINIMAL_SCHEMA_OMIT.has(key)) continue;
+    if (SCHEMA_MAP_KEYS.has(key) && value && typeof value === 'object' && !Array.isArray(value)) {
+      out[key] = Object.fromEntries(Object.entries(value).map(([name,child])=>[name,sanitizeSchemaForHost(child)]));
+    } else if (SCHEMA_ARRAY_KEYS.has(key) && Array.isArray(value)) {
+      out[key] = value.map(sanitizeSchemaForHost);
+    } else if (SCHEMA_SINGLE_KEYS.has(key)) {
+      out[key] = sanitizeSchemaForHost(value);
+    } else {
+      out[key] = value;
+    }
+  }
+  return out;
+}
+export function getListedTools({schemaProfile=process.env.PILAH_MCP_SCHEMA_PROFILE}={}) {
+  const tools = process.env.A2A_LEGACY_TOOL_ALIASES === '1' ? ALL_TOOLS : TOOLS;
+  if (schemaProfile !== 'minimal') return tools;
+  return tools.map(tool=>({...tool,inputSchema:sanitizeSchemaForHost(tool.inputSchema)}));
 }
 
 function validateValue(spec, value, key) {

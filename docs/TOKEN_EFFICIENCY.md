@@ -10,6 +10,29 @@ For performance, `pilah_context(action="tokens")` defaults to the latest availab
 
 Scanning is local and read-only; single transcripts are limited to 128 MiB, with scans capped at 3,000 conversation directories and 1 GiB total files to prevent unbounded memory usage.
 
+## One-call batch symbol retrieval
+
+For tasks that genuinely require several independent symbol lookups, use
+`pilah_context(action="batch_query", queries=[...])` rather than making one
+MCP call per term. The operation accepts at most six distinct terms, performs
+one integrity sync, deduplicates shared graph nodes/relations and returns a
+single revision-bound result. Standard mode caps each term at eight nodes and
+the aggregate at 24 nodes / 48 relations; Compact caps these at 4, 16 and 24.
+Truncation is explicit. A single exact lookup should continue using
+`action="query"`; batch mode is not a reason to broaden the scope.
+
+This reduces request overhead when multiple lookups are independently needed.
+It does not establish provider token savings. Compare actual provider-reported
+usage in matched runs before making any efficiency claim.
+
+## Budgeted context planning
+
+For genuinely cross-file tasks, pilah_context action=plan ranks indexed files and symbols against a task description in query and optional seed paths. Pass `budget_tokens` (250–8,000; default 2,500) to set the source-window planning budget. Compact mode caps it at 1,600. It uses lexical relevance, explicit seeds, direct import relationships, candidate tests and bounded dependency PageRank. Selected files include approximate symbol line windows and explainable relation evidence; deferred candidates remain visible.
+
+The default budget is 2,500 estimated tokens and the maximum is 8,000. Compact mode caps the requested budget at 1,600. Estimates use bounded source-window bytes and lines at approximately 3.5 characters per token; they are not tokenizer output, active context occupancy, provider usage or measured savings. The planner never exceeds the requested estimate budget to force an explicit seed into the result; oversized seeds are reported as deferred. The planner does not return whole source files. Run `npm run benchmark:context` to evaluate deterministic synthetic retrieval precision, recall, reciprocal rank and budget adherence in CI; this is a regression fixture, not a real-project or provider benchmark. The agent should read selected paths and exact ranges with native tools, then verify important call paths against source.
+
+Use a single precise query for one symbol. Use batch_query for several distinct lookups. Use plan when the task needs a ranked multi-file retrieval set; do not invoke both without a new unresolved question. Use slices only after the relevant paths and line ranges are known; it returns up to six bounded excerpts without dumping whole files.
+
 ## What PILAH can and cannot measure
 
 **Without a provider usage record:** `pilah tokens` reports only an **estimated workspace source inventory** and **estimated tool payload sizes**. These numbers are **not** consumed context, billable tokens, savings, or the Gemini context window. Net savings, percentages, and USD estimates are intentionally `null`. Existing legacy telemetry rows cannot retroactively prove savings.
