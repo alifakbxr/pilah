@@ -1,4 +1,4 @@
-# Agent Skills discovery (v1.2.0)
+# Agent Skills discovery (v1.3.0)
 
 PILAH maintains a bounded, read-only metadata inventory aligned with Antigravity's current customization discovery contract. It does not load Skill bodies, execute scripts, activate a Skill, or prove that a Skill is present in the current model context.
 
@@ -29,7 +29,7 @@ Discovery is capped at 200 Skills, 16 KiB per Skill metadata file, 64 KiB per ma
 
 Ranking is deterministic and local. It normalizes English/Indonesian terms, uses a small explicit domain-synonym map, weights exact Skill-name matches more strongly, applies a coverage threshold and abstains on weak matches. Usage history is a small tie-breaker only. At most two recommendations are returned. No model or network call is made.
 
-The dedicated PreInvocation hook runs before each model invocation, requires always-on, an authorized workspace and a high-confidence match, and injects only a short hint. Host surface is derived from the documented transcript path (App, CLI or IDE); an explicit test override is supported. PILAH never invokes MCP, activates Skills, changes permissions, or overrides native agent choice.
+The dedicated PreInvocation hook runs before each model invocation, requires always-on, an authorized workspace and a high-confidence match, and injects only a short hint. It supplements the latest user input with an explicitly linked task goal, phase and checkpoint; if no task record exists, it may use a recent explicit recovery checkpoint for the same conversation. Repeated recommendations are deduplicated, while a bounded allowance permits new task/phase recommendations. Successful complete `read_file` and legacy `view_file` Skill reads can be observed. The local `pilah://status` resource reports the last guidance decision using only status, timestamp, a conversation hash and up to two Skill names; it never stores prompts, transcript content or project paths. Host surface is derived from the documented transcript path (App, CLI or IDE); an explicit test override is supported. PILAH never invokes MCP, activates Skills, changes permissions, or overrides native agent choice.
 
 Usage learning observes successful, un-ranged PostToolUse/view_file events only when the host explicitly sets IsSkillFile=true for a valid SKILL.md under a discovered Skill root. Missing IsSkillFile metadata is treated as unverified and is not learned. It records a workspace-scoped Skill name, source category, count and timestamp only. Source categories distinguish workspace, repository personal folder, workspace manifest, global folder, global manifest, workspace plugin, personal plugin, global plugin, CLI-only and IDE legacy origins. This is evidence of a completed full-file read, not proof that a Skill improved task quality. Learning is opt-in and stops when the workspace is not authorized.
 
