@@ -48,7 +48,7 @@ function parseDirectives(text,rel,remaining=MAX_DIRECTIVES){
  }
  return out;
 }
-function qualityScore(content,gitState,mtimeMs){
+function qualityScore(content,gitState,root){
  const lines=content.split(/\r?\n/);
  const nonEmpty=lines.filter(line=>line.trim());
  const commandSignal=/(?:\b(?:npm|pnpm|yarn|bun|composer|php artisan|pytest|python -m|go test|cargo test|make|docker compose|agy)\b|\b(?:test|build|lint|check|dev|start)\s+command\b)/i.test(content);
@@ -58,8 +58,9 @@ function qualityScore(content,gitState,mtimeMs){
  const commandScore=commandSignal?20:0;
  const architectureScore=architectureSignal?20:0;
  const conciseScore=nonEmpty.length<=80?15:nonEmpty.length<=160?12:nonEmpty.length<=260?8:4;
- const ageDays=Number.isFinite(mtimeMs)?Math.max(0,(Date.now()-mtimeMs)/86400000):null;
- const currencyScore=gitState==='changed_since_head'?5:ageDays===null?7:ageDays<=180?15:ageDays<=365?10:5;
+ const pathRefs=[...new Set((content.match(/\\b(?:src|app|routes|tests|scripts|docs)\\/[A-Za-z0-9_./-]+/g)||[]).filter(ref=>!/[?*]$/.test(ref))].slice(0,40);
+ const stalePaths=pathRefs.filter(ref=>{try{return !fs.existsSync(safeFile(root,ref))}catch{return true}});
+ const currencyScore=gitState==='changed_since_head'?5:stalePaths.length?Math.max(0,15-stalePaths.length*3):pathRefs.length?15:10;
  const actionabilityScore=nonEmpty.length?Math.round(15*Math.min(1,actionable.length/Math.max(2,nonEmpty.length*.12))):0;
  const score=commandScore+architectureScore+(gotchaSignal?15:0)+conciseScore+currencyScore+actionabilityScore;
  const grade=score>=90?'A':score>=70?'B':score>=50?'C':score>=30?'D':'F';
@@ -68,8 +69,8 @@ function qualityScore(content,gitState,mtimeMs){
  if(!architectureSignal)gaps.push('Describe the project layout, important modules and data flow.');
  if(!gotchaSignal)gaps.push('Capture non-obvious constraints, pitfalls and failure modes.');
  if(actionabilityScore<9)gaps.push('Turn vague guidance into specific, actionable instructions.');
- if(gitState==='changed_since_head'||ageDays===null||ageDays>365)gaps.push('Recheck commands and paths against the current repository before relying on this file.');
- return {score,grade,heuristic:true,criteria:{commands:commandScore,architecture:architectureScore,gotchas:gotchaSignal?15:0,conciseness:conciseScore,currency:currencyScore,actionability:actionabilityScore},signals:{non_empty_lines:nonEmpty.length,actionable_lines:actionable.length,age_days:ageDays===null?null:Math.round(ageDays),git_state:gitState},suggestions:gaps};
+ if(gitState==='changed_since_head'||stalePaths.length)gaps.push('Recheck changed or missing path references against the current repository before relying on this file.');
+ return {score,grade,heuristic:true,criteria:{commands:commandScore,architecture:architectureScore,gotchas:gotchaSignal?15:0,conciseness:conciseScore,currency:currencyScore,actionability:actionabilityScore},signals:{non_empty_lines:nonEmpty.length,actionable_lines:actionable.length,path_references:pathRefs.length,stale_path_references:stalePaths.slice(0,12),git_state:gitState},suggestions:gaps};
 }
 
 function conflictKey(line){
@@ -95,7 +96,7 @@ export function inspectInstructionDrift(root){
    totalBytes+=bytes.length;
    const digest=sha256(bytes);
    const gitState=head?(changed.has(rel)?'changed_since_head':'clean_at_head'):'unknown';
-   files.push({path:rel,bytes:bytes.length,sha256:digest,git_state:gitState,quality:qualityScore(content,gitState,stat.mtimeMs)});
+   files.push({path:rel,bytes:bytes.length,sha256:digest,git_state:gitState,quality:qualityScore(content,gitState,root)});
    if(directives.length<MAX_DIRECTIVES)directives.push(...parseDirectives(content,rel,MAX_DIRECTIVES-directives.length));
   }catch{}
  }
