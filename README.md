@@ -4,7 +4,7 @@
 
 PILAH helps an agent understand a codebase, scope change impact and plan verification without replacing the host's native tools. It does not edit your project, execute tests or switch models on its own.
 
-**Version 1.2.0 — stable source baseline.** CI on the main branch passed **3/3** Node 24 OS jobs ([run](https://github.com/alifakbxr/pilah/actions/runs/47023195694)). `@aliip/pilah@1.2.0` (`latest`, `stable`) is manually published on npmjs and `@alifakbxr/pilah@1.2.0` on GitHub Packages. Independent installed-host and F01–F18 acceptance remain **unverified**, so registry publication is not a claim of measured token savings or signed external certification. See [status](BUILD_STATUS.md).
+**Version 1.3.0 — current source baseline.** The merged source passed the **9-job** Node 22/24/26.13.1 × Ubuntu/macOS/Windows matrix, including **497/497 tests** on Ubuntu/Node 22 ([run](https://github.com/alifakbxr/pilah/actions/runs/47314379483)). The published npmjs and GitHub Packages artifacts remain **1.2.0**; 1.3.0 is a source-only release pending independent installed-host, privacy and F01–F18 acceptance. See [status](BUILD_STATUS.md).
 
 [Getting started](#quick-start) · [Documentation](docs/README.md) · [Changelog](CHANGELOG.md) · [License](LICENSE)
 
@@ -31,7 +31,7 @@ agy plugin install @aliip/pilah
 agy plugin list --json
 ```
 
-Or install the current source from GitHub (v1.2.0):
+Or install the current source from GitHub (v1.3.0 source):
 
 ```sh
 agy plugin install github:alifakbxr/pilah
@@ -54,7 +54,7 @@ node scripts/check-release.mjs
 
 Where supported by your Antigravity version, the plugin can also be added from **Settings → Customizations → Add Plugin** using `@aliip/pilah` or the repository URL. Menu labels and remote-source support can vary by host version.
 
-**Version distinction:** both the npmjs registry (`@aliip/pilah@1.2.0`, `latest` / `stable`), GitHub Packages (`@alifakbxr/pilah@1.2.0`), and the GitHub `main` source baseline are at `1.2.0`. Registry availability does not replace independent installed-host or F01–F18 acceptance.
+**Version distinction:** npmjs (`@aliip/pilah@1.2.0`) and GitHub Packages (`@alifakbxr/pilah@1.2.0`) remain at the published 1.2.0 version. GitHub `main` contains source version 1.3.0. Do not assume 1.3.0 is available from either registry.
 
 An installed plugin or successful CLI preflight is not proof the IDE has loaded and selected its MCP tools; use the [host validation runbook](docs/HOST_VALIDATION.md).
 
