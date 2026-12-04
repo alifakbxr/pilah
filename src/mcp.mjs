@@ -60,7 +60,7 @@ function getActiveSession(){
     if(identities.size>1)return null;
     const active=data?.latest;
     const workspace=active?.workspacePaths?.[0] || active?.cwd;
-    return active?.conversationId && workspace ? {conversationId:active.conversationId,workspace} : null;
+    return active?.conversationId && workspace ? {conversationId:active.conversationId,workspace,updatedAt:active.updatedAt||data.updatedAt||null} : null;
   }catch{return null}
 }
 function dashboardSnapshot(){
