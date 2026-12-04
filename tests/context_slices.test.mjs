@@ -47,6 +47,8 @@ test('source slices reject traversal, sensitive paths, binary files and invalid 
   assert.throws(()=>readContextSlices(f.root,['../outside.js:1-2']),/Blocked unsafe/);
   assert.throws(()=>readContextSlices(f.root,['.env:1-1']),/Sensitive or ignored/);
   assert.throws(()=>readContextSlices(f.root,['src/binary.bin:1-2']),/Binary files/);
+  fs.symlinkSync(path.join(f.root,'src','a.js'),path.join(f.root,'src','linked.js'));
+  assert.throws(()=>readContextSlices(f.root,['src/linked.js:1-2']),/Symlink/);
   assert.throws(()=>readContextSlices(f.root,['src/a.js:0-2']),/positive, ordered/);
   assert.throws(()=>readContextSlices(f.root,['src/a.js:9-2']),/positive, ordered/);
  }finally{f.close()}
