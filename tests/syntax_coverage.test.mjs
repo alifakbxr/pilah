@@ -9,7 +9,7 @@ const root=new URL('../',import.meta.url);
 const read=p=>fs.readFileSync(new URL(p,root),'utf8');
 
 test('exhaustive syntax validator recurses and fails on malformed ESM',()=>{
-  const tmp=fs.mkdtempSync(path.join(os.tmpdir(),'a2a-syntax-gate-'));
+  const tmp=fs.mkdtempSync(path.join(os.tmpdir(),'pilah-syntax-gate-'));
   try{
     fs.mkdirSync(path.join(tmp,'scripts'),{recursive:true});
     fs.mkdirSync(path.join(tmp,'src','nested'),{recursive:true});
