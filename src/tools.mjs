@@ -96,9 +96,11 @@ export const A2A_COMPAT_TOOLS = BASE_SPECS.map(s => ({name: `a2a_${s.name}`, des
 export const LEGACY_TOOLS = BASE_SPECS.map(s => ({name: `verifykit_${s.name}`, description: s.description, inputSchema: s.inputSchema}));
 export const ALL_TOOLS = [...TOOLS, ...A2A_COMPAT_TOOLS, ...LEGACY_TOOLS];
 export const TOOL_NAMES = new Set(ALL_TOOLS.map(x=>x.name));
+// Remove only constraints that validateArgs() independently enforces, plus
+// the non-validating JSON Schema annotation "default". Keep unsupported
+// constraints advertised so the profile cannot silently weaken validation.
 const MINIMAL_SCHEMA_OMIT = new Set([
-  'minimum','maximum','exclusiveMinimum','exclusiveMaximum','multipleOf',
-  'minLength','maxLength','minItems','maxItems','pattern','default'
+  'minimum','maximum','maxLength','maxItems','default'
 ]);
 
 // Optional host-compatibility projection. Recurse only through JSON Schema
