@@ -26,7 +26,7 @@ test('advisories require measured native steps and use cooldown, never auto-comp
 });
 
 test('opt-in hook installer preserves unrelated hooks; disabled costs no recurring invocations',()=>{
- const home=fs.mkdtempSync(path.join(os.tmpdir(),'a2a-guardian-'));
+ const home=fs.mkdtempSync(path.join(os.tmpdir(),'pilah-guardian-'));
  const manifest=path.join(home,'.gemini','config','hooks.json');
  const env={...process.env,HOME:home,USERPROFILE:home};
  const run=(arg,input)=>spawnSync(process.execPath,[fileURLToPath(script),arg],{env,encoding:'utf8',input,timeout:20000});
@@ -35,13 +35,13 @@ test('opt-in hook installer preserves unrelated hooks; disabled costs no recurri
   assert.equal(defaultState.enabled,false);
   assert.equal(fs.existsSync(manifest),false);
   fs.mkdirSync(path.dirname(manifest),{recursive:true});
-  const foreign={other:{PostToolUse:[{type:'command',command:'safe-non-A2A-user-hook',timeout:5}]}};
+  const foreign={other:{PostToolUse:[{type:'command',command:'safe-non-PILAH-user-hook',timeout:5}]}};
   fs.writeFileSync(manifest,JSON.stringify(foreign));
   const enabled=run('enable');
   assert.equal(enabled.status,0,enabled.stderr);
   const configured=JSON.parse(fs.readFileSync(manifest,'utf8'));
   assert.deepEqual(configured.other,foreign.other);
-  assert.equal(configured['a2a-context-guardian'].PreInvocation.length,1);
+  assert.equal(configured['pilah-context-guardian'].PreInvocation.length,1);
   assert.equal(JSON.parse(run('status').stdout).enabled,true);
   const hook=run('hook',JSON.stringify(sample(140,0)));
   assert.equal(hook.status,0,hook.stderr);
@@ -54,13 +54,13 @@ test('opt-in hook installer preserves unrelated hooks; disabled costs no recurri
 });
 
 test('conflicting guardian key and malformed global hooks fail closed without writes',()=>{
- const home=fs.mkdtempSync(path.join(os.tmpdir(),'a2a-guardian-deny-'));
+ const home=fs.mkdtempSync(path.join(os.tmpdir(),'pilah-guardian-deny-'));
  const manifest=path.join(home,'.gemini','config','hooks.json');
  const env={...process.env,HOME:home,USERPROFILE:home};
  const run=arg=>spawnSync(process.execPath,[fileURLToPath(script),arg],{env,encoding:'utf8',timeout:20000});
  try{
   fs.mkdirSync(path.dirname(manifest),{recursive:true});
-  const original='{"a2a-context-guardian":{"PreInvocation":[{"type":"command","command":"other-owner"}]}}';
+  const original='{"pilah-context-guardian":{"PreInvocation":[{"type":"command","command":"other-owner"}]}}';
   fs.writeFileSync(manifest,original);
   assert.notEqual(run('enable').status,0);
   assert.notEqual(run('disable').status,0);
@@ -72,7 +72,7 @@ test('conflicting guardian key and malformed global hooks fail closed without wr
 });
 
 test('guardian persists an absolute executable and refuses non-object manifests',()=>{
- const home=fs.mkdtempSync(path.join(os.tmpdir(),'a2a-guardian-json-'));
+ const home=fs.mkdtempSync(path.join(os.tmpdir(),'pilah-guardian-json-'));
  const manifest=path.join(home,'.gemini','config','hooks.json');
  const env={...process.env,HOME:home,USERPROFILE:home};
  const run=(arg)=>spawnSync(process.execPath,[fileURLToPath(script),arg],{env,encoding:'utf8',timeout:20000});
@@ -83,20 +83,20 @@ test('guardian persists an absolute executable and refuses non-object manifests'
    assert.notEqual(run('enable').status,0);
    assert.equal(fs.readFileSync(manifest,'utf8'),invalid,'Invalid root must not be overwritten');
   }
-  // Existing legacy hook is owned by this plugin; explicit enable upgrades the Node binary.
+  // Existing existing hook is owned by this plugin; explicit enable upgrades the Node binary.
   const old='node "'+fileURLToPath(script)+'" hook';
-  fs.writeFileSync(manifest,JSON.stringify({'a2a-context-guardian':{PreInvocation:[{type:'command',command:old,timeout:5}]}}));
+  fs.writeFileSync(manifest,JSON.stringify({'pilah-context-guardian':{PreInvocation:[{type:'command',command:old,timeout:5}]}}));
   assert.equal(JSON.parse(run('status').stdout).enabled,true);
   const upgraded=run('enable');assert.equal(upgraded.status,0,upgraded.stderr);
   const current=JSON.parse(fs.readFileSync(manifest,'utf8'));
-  assert.equal(current['a2a-context-guardian'].PreInvocation[0].command,guardianHookCommand());
+  assert.equal(current['pilah-context-guardian'].PreInvocation[0].command,guardianHookCommand());
   assert.equal(run('disable').status,0);
   assert.deepEqual(JSON.parse(fs.readFileSync(manifest,'utf8')),{});
  } finally {fs.rmSync(home,{recursive:true,force:true});}
 });
 
 test('optional hook command rejects shell-expanded paths without installing hooks',()=>{
- assert.equal(guardianHookCommand('/path with spaces/a2a.mjs',process.execPath),'"'+process.execPath+'" "/path with spaces/a2a.mjs" hook');
+ assert.equal(guardianHookCommand('/path with spaces/pilah.mjs',process.execPath),'"'+process.execPath+'" "/path with spaces/pilah.mjs" hook');
  for(const code of [0,10,13,34,36,96,37,33,127]){
   const bad='/tmp/unsafe'+String.fromCharCode(code)+'script.mjs';
   assert.throws(()=>guardianHookCommand(bad),/Unsafe plugin or Node binary path/);
