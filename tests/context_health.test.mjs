@@ -32,7 +32,7 @@ test('context-health CLI scopes to explicit session; no writes and no private pa
   Array.from({length:85},(_,i)=>JSON.stringify({type:'PLANNER_RESPONSE',step_index:i,tool_calls:[]})).join('\n')+'\n');
  const env={...process.env,HOME:home,USERPROFILE:home,PILAH_DATA_DIR:path.join(home,'data')};
  delete env.ANTIGRAVITY_APP_DATA_DIR;
- const run=(...args)=>spawnSync(process.execPath,['scripts/a2a.mjs','context-health',...args],
+ const run=(...args)=>spawnSync(process.execPath,['scripts/pilah.mjs','context-health',...args],
   {cwd:path.resolve('.'),env,encoding:'utf8',timeout:20000});
  try{
   const a=run('--conversation',conversation);
@@ -47,7 +47,7 @@ test('context-health CLI scopes to explicit session; no writes and no private pa
   const missing=run('--conversation','other-valid-session');
   assert.equal(missing.status,0,missing.stderr);
   assert.equal(JSON.parse(missing.stdout).status,'insufficient_evidence');
-  assert.equal(fs.existsSync(env.PILAH_DATA_DIR),false,'No A2A data writes permitted');
+  assert.equal(fs.existsSync(env.PILAH_DATA_DIR),false,'No PILAH data writes permitted');
   assert.equal(second.stdout.includes(home),false,'Do not disclose source path');
  }finally{fs.rmSync(home,{recursive:true,force:true});}
 });
