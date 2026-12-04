@@ -97,6 +97,36 @@ test('custom legacy data override is migration-only and never becomes the new PI
  });
 });
 
+test('retired host plugin data directory is a migration source, never the new write target',()=>{
+ withTemp(root=>{
+  const home=path.join(root,'home'),oldPluginData=path.join(home,'.gemini','antigravity','plugin_data','a2a');
+  fs.mkdirSync(oldPluginData,{recursive:true,mode:0o700});
+  const legacyFile=path.join(oldPluginData,'a2a.sqlite');
+  const oldDb=new Database(legacyFile);
+  try{
+   oldDb.exec('CREATE TABLE migration_probe (id TEXT PRIMARY KEY, value TEXT NOT NULL)');
+   oldDb.prepare('INSERT INTO migration_probe(id,value) VALUES(?,?)').run('host','preserved');
+  }finally{oldDb.close()}
+  const keys=['HOME','USERPROFILE','PILAH_DATA_DIR','PLUGIN_DATA','A2A_DATA_DIR','VERIFYKIT_DATA_DIR'];
+  const saved=Object.fromEntries(keys.map(key=>[key,process.env[key]]));
+  try{
+   process.env.HOME=home;process.env.USERPROFILE=home;
+   process.env.PLUGIN_DATA=oldPluginData;
+   delete process.env.PILAH_DATA_DIR;delete process.env.A2A_DATA_DIR;delete process.env.VERIFYKIT_DATA_DIR;
+   const target=path.join(home,'.config','pilah','data');
+   assert.equal(dataDir(),target);
+   const store=new Store();
+   try{
+    assert.equal(store.file,path.join(target,'pilah.sqlite'));
+    assert.equal(store.get("SELECT value FROM migration_probe WHERE id='host'").value,'preserved');
+   }finally{store.close()}
+   assert.ok(fs.existsSync(legacyFile));
+  }finally{
+   for(const key of keys)if(saved[key]===undefined)delete process.env[key];else process.env[key]=saved[key];
+  }
+ });
+});
+
 test('CLI doctor reports running Node version on all supported runtimes',()=>withTemp(root=>{
   const data=path.join(root,'doctor-store');
   const subprocess=spawnSync(process.execPath,['scripts/pilah.mjs','doctor'],{
