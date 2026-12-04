@@ -89,7 +89,7 @@ test('MCP App dashboard separates observed session data from unverified host sta
  assert.ok(!html.includes('Enabled (70% cut)'));
  assert.ok(!html.includes('Native-First Active'));
  assert.ok(!html.includes('window.addEventListener(\'message\''));
- const script=html.match(/<script>([\\s\\S]*?)<\\/script>/)?.[1];
+ const script=html.split('<script>')[1]?.split('</script>')[0];
  assert.ok(script,'Dashboard script must be present');
  assert.doesNotThrow(()=>new vm.Script(script),'Dashboard client script must parse before host rendering');
 });
