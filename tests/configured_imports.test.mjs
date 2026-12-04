@@ -10,10 +10,10 @@ function fixture(fn){
  const base=fs.mkdtempSync(path.join(os.tmpdir(),'pilah-config-imports-'));
  const home=path.join(base,'home'),root=path.join(base,'project');
  fs.mkdirSync(home);fs.mkdirSync(root);
- const env={HOME:process.env.HOME,USERPROFILE:process.env.USERPROFILE,A2A_DATA_DIR:process.env.A2A_DATA_DIR};
+ const env={HOME:process.env.HOME,USERPROFILE:process.env.USERPROFILE,PILAH_DATA_DIR:process.env.PILAH_DATA_DIR};
  let engine;
  try{
-  process.env.HOME=home;process.env.USERPROFILE=home;process.env.A2A_DATA_DIR=path.join(base,'store');
+  process.env.HOME=home;process.env.USERPROFILE=home;process.env.PILAH_DATA_DIR=path.join(base,'store');
   invalidateWorkspaceCache();
   const write=(p,content)=>{const full=path.join(root,p);fs.mkdirSync(path.dirname(full),{recursive:true});fs.writeFileSync(full,content)};
   fn({write,root,make:()=>{authorizeWorkspace(root);engine=new Engine();return engine}});
