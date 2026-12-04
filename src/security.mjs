@@ -9,10 +9,10 @@ export const sha256 = (v) => crypto.createHash('sha256').update(v).digest('hex')
 // Opt-in diagnostics intentionally contain only stable error classes/codes, never paths,
 // raw messages, credentials, or stdout (which would corrupt MCP JSON-RPC framing).
 export function debugLog(scope,error){
-  if(process.env.A2A_DEBUG!=='1')return;
+  if(process.env.PILAH_DEBUG!=='1')return;
   const label=String(scope).replace(/[^a-z0-9_-]/gi,'').slice(0,48);
   const code=String(error?.code||error?.name||'unknown').replace(/[^a-z0-9_-]/gi,'').slice(0,48);
-  process.stderr.write('[A2A debug] '+label+': '+code+'\n');
+  process.stderr.write('[PILAH debug] '+label+': '+code+'\n');
 }
 
 // Bounded, descriptor-pinned metadata reader. Never follows a leaf symlink;
@@ -90,29 +90,29 @@ export function getHomeDir() {
   if (process.env.USERPROFILE && process.env.USERPROFILE.trim()) return process.env.USERPROFILE;
   return os.homedir();
 }
-export const dataDir = () => {
-  if (process.env.A2A_DATA_DIR || process.env.VERIFYKIT_DATA_DIR || process.env.PLUGIN_DATA) {
-    return path.resolve(process.env.A2A_DATA_DIR || process.env.VERIFYKIT_DATA_DIR || process.env.PLUGIN_DATA);
-  }
-  const home = getHomeDir();
-  const pluginData = path.join(home, '.gemini', 'antigravity', 'plugin_data', 'a2a');
-  if (fs.existsSync(pluginData)) return pluginData;
-  const a2aDir = path.join(home, '.config', 'a2a', 'data');
-  if (fs.existsSync(a2aDir)) return a2aDir;
-  const legacyDir = path.join(home, '.config', 'verifykit', 'data');
-  if (fs.existsSync(legacyDir)) return legacyDir;
-  return a2aDir;
+export function legacyDataDirs(){
+  const home=getHomeDir();
+  return [
+    path.join(home,'.gemini','antigravity','plugin_data','a2a'),
+    path.join(home,'.config','a2a','data'),
+    path.join(home,'.config','verifykit','data'),
+  ];
+}
+export const dataDir=()=>{
+  if(process.env.PILAH_DATA_DIR?.trim())return path.resolve(process.env.PILAH_DATA_DIR);
+  if(process.env.PLUGIN_DATA?.trim())return path.resolve(process.env.PLUGIN_DATA);
+  return path.join(getHomeDir(),'.config','pilah','data');
 };
 export const allowlistPath = () => {
   const home = getHomeDir();
-  const p = path.join(home, '.config', 'a2a', 'allowed-workspaces.json');
+  const p = path.join(home, '.config', 'pilah', 'allowed-workspaces.json');
   const legacy = path.join(home, '.config', 'verifykit', 'allowed-workspaces.json');
   if (fs.existsSync(legacy) && !fs.existsSync(p)) return legacy;
   return p;
 };
 export const settingsPath = () => {
   const home = getHomeDir();
-  const p = path.join(home, '.config', 'a2a', 'settings.json');
+  const p = path.join(home, '.config', 'pilah', 'settings.json');
   const legacy = path.join(home, '.config', 'verifykit', 'settings.json');
   if (fs.existsSync(p)) return p;
   if (fs.existsSync(legacy)) return legacy;
@@ -126,7 +126,7 @@ function readSettings() {
 }
 
 function writeSettings(patch) {
-  const target = path.join(getHomeDir(), '.config', 'a2a', 'settings.json');
+  const target = path.join(getHomeDir(), '.config', 'pilah', 'settings.json');
   const parent = path.dirname(target);
   fs.mkdirSync(parent, { recursive: true, mode: 0o700 });
   const data = { ...readSettings(), ...patch, updatedAt: new Date().toISOString() };
@@ -147,13 +147,12 @@ function writeSettings(patch) {
   return data;
 }
 
-export function getVerifyKitMode() {
+export function getPilahMode() {
   const data = readSettings();
   if (data.mode === 'always-on' || data.mode === 'on-demand') return data.mode;
   // Opt-in to proactive analysis; avoid extra model/tool turns for ordinary tasks.
   return 'on-demand';
 }
-export const getA2AMode = getVerifyKitMode;
 
 export function getCompactMode() {
   const data = readSettings();
@@ -190,14 +189,13 @@ export function setCompactMode(val) {
   return boolVal;
 }
 
-export function setVerifyKitMode(mode) {
+export function setPilahMode(mode) {
   if (mode !== 'always-on' && mode !== 'on-demand') {
     throw new Error('Invalid mode. Expected "always-on" or "on-demand"');
   }
   writeSettings({ mode });
   return mode;
 }
-export const setA2AMode = setVerifyKitMode;
 
 const VALID_AUTO_TRUST = new Set(['antigravity-trust', 'active-only', 'project-markers', 'off']);
 export function getAutoTrustMode() {
@@ -619,7 +617,7 @@ export function isWorkspaceAuthorized(ws){
     }
   }
   // Authorization is a security decision: bypass the UI discovery TTL so an
-  // IDE Workspace Trust revocation takes effect on the next A2A request.
+  // IDE Workspace Trust revocation takes effect on the next PILAH request.
   const agWorkspaces = loadAntigravityWorkspaces({bypassCache:true});
   for (const a of agWorkspaces) {
     if (isProtectedRoot(a)) continue;
@@ -633,11 +631,11 @@ export function isWorkspaceAuthorized(ws){
 export function requireAuthorizedWorkspace(input){
   const ws=normalizeWorkspace(input);
   if (isProtectedRoot(ws)) throw new Error('Protected workspace denied; select an ordinary trusted project');
-  if (!isWorkspaceAuthorized(ws)) throw new Error('Workspace is not authorized. Run: node scripts/a2a.mjs allow "'+ws+'" (local user approval).');
+  if (!isWorkspaceAuthorized(ws)) throw new Error('Workspace is not authorized. Run: node scripts/pilah.mjs allow "'+ws+'" (local user approval).');
   return ws;
 }
 function writeAllowlist(allowed,revoked=[]){
-  const target=path.join(getHomeDir(), '.config', 'a2a', 'allowed-workspaces.json');
+  const target=path.join(getHomeDir(), '.config', 'pilah', 'allowed-workspaces.json');
   const parent=path.dirname(target);fs.mkdirSync(parent,{recursive:true,mode:0o700});
   // A replace prevents partial/truncated grant files on interruption and never
   // follows a symlink at the target pathname.
