@@ -4,7 +4,7 @@
 
 PILAH helps an agent understand a codebase, scope change impact and plan verification without replacing the host's native tools. It does not edit your project, execute tests or switch models on its own.
 
-**Version 1.3.0 — current source baseline.** The merged source passed the **9-job** Node 22/24/26.13.1 × Ubuntu/macOS/Windows matrix, including **497/497 tests** on Ubuntu/Node 22 ([run](https://github.com/alifakbxr/pilah/actions/runs/47314379483)). The published npmjs and GitHub Packages artifacts remain **1.2.0**; 1.3.0 is a source-only release pending independent installed-host, privacy and F01–F18 acceptance. See [status](BUILD_STATUS.md).
+**Version 1.3.0 — current source baseline.** The prior stable baseline passed **3/3** Node 24 OS jobs; the merged 1.3.0 source passed the **9-job** Node 22/24/26.13.1 × Ubuntu/macOS/Windows matrix, including **497/497 tests** on Ubuntu/Node 22 ([run](https://github.com/alifakbxr/pilah/actions/runs/47314379483)). The published npmjs and GitHub Packages artifacts remain **1.2.0**; 1.3.0 is a source-only release pending independent installed-host, privacy and F01–F18 acceptance. See [status](BUILD_STATUS.md).
 
 [Getting started](#quick-start) · [Documentation](docs/README.md) · [Changelog](CHANGELOG.md) · [License](LICENSE)
 
