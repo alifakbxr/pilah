@@ -181,8 +181,13 @@ export function planContext(store, workspaceId, {
     file.symbols.sort((a, b) => (a.line || 0) - (b.line || 0) || a.name.localeCompare(b.name));
     file.symbols = file.symbols.slice(0, MAX_SYMBOLS_PER_FILE);
     file.relations = file.relations.slice(0, 8);
-    const snippetLines = file.symbols.length ? Math.min(100, file.symbols.length * 24) : 60;
-    file.estimated_tokens = Math.max(40, Math.min(900, Math.ceil(snippetLines * 10)));
+    const sourceLines = Math.max(1, Math.ceil(file.bytes / 80));
+    const requestedLines = file.symbols.length ? Math.min(100, file.symbols.length * 24) : 60;
+    const boundedLines = Math.min(sourceLines, requestedLines);
+    const estimatedChars = Math.min(file.bytes, boundedLines * 80);
+    // Conservative planning estimate for the source windows the agent is asked
+    // to read. This is not a model tokenizer and is never provider usage.
+    file.estimated_tokens = Math.max(40, Math.min(900, Math.ceil(estimatedChars / 3.5)));
   }
 
   const ranked = [...fileMap.values()]
@@ -197,7 +202,7 @@ export function planContext(store, workspaceId, {
       continue;
     }
     const cost = file.estimated_tokens;
-    if (usedTokens + cost <= requestedBudget || (selected.length === 0 && seedSet.has(file.path))) {
+    if (usedTokens + cost <= requestedBudget) {
       selected.push(file);
       usedTokens += cost;
     } else {
@@ -217,13 +222,13 @@ export function planContext(store, workspaceId, {
 
   return {
     action: 'plan',
-    status: selected.length ? 'planned' : 'no_matches',
+    status: selected.length ? 'planned' : (ranked.length ? 'budget_exhausted' : 'no_matches'),
     task_terms: query,
     context_budget: {
       requested_tokens: requestedBudget,
       estimated_selected_tokens: usedTokens,
       remaining_tokens: Math.max(0, requestedBudget - usedTokens),
-      estimate_basis: 'bounded line-window heuristic; not tokenizer output or provider usage'
+      estimate_basis: 'bounded source-window byte/line heuristic at approximately 3.5 characters per token; not tokenizer output or provider usage'
     },
     selected_files: selected.map(file => ({
       path: file.path,
@@ -262,7 +267,7 @@ export function planContext(store, workspaceId, {
     uncertainty: [
       'Retrieval uses deterministic names, paths and the existing static dependency graph; it is not compiler-resolved semantic search.',
       'Graph edges retain their source basis; heuristic test links are candidates, not verified coverage.',
-      'Estimated context cost is a bounded heuristic, not actual model tokens or provider savings.',
+      'Estimated source-window cost uses a bounded byte/line heuristic, not a model tokenizer, actual model tokens or provider savings.',
       'Files outside the index or graph limits may be missing from this result.'
     ]
   };
