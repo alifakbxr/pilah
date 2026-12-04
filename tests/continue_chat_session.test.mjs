@@ -5,7 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import {handleHookEvent} from '../scripts/hook.mjs';
 
-test('PreInvocation refreshes the active session when continuing an existing conversation',()=>{
+test('PreInvocation refreshes the active session when continuing an existing conversation',async()=>{
   const root=fs.mkdtempSync(path.join(os.tmpdir(),'pilah-continue-session-'));
   const data=path.join(root,'data');
   const workspace=path.join(root,'workspace');
@@ -14,9 +14,15 @@ test('PreInvocation refreshes the active session when continuing an existing con
     handleHookEvent({hookEventName:'SessionStart',conversationId:'conversation-old',workspacePaths:[workspace],cwd:workspace},{baseDir:data});
     let active=JSON.parse(fs.readFileSync(path.join(data,'active-session.json'),'utf8'));
     assert.equal(active.latest.conversationId,'conversation-old');
+    const initialHeartbeat=active.latest.updatedAt;
+    await new Promise(resolve=>setTimeout(resolve,10));
+    // The same conversation ID is also reused by Continue Chat.
+    handleHookEvent({hookEventName:'PreInvocation',conversationId:'conversation-old',workspacePaths:[workspace],cwd:workspace},{baseDir:data});
+    active=JSON.parse(fs.readFileSync(path.join(data,'active-session.json'),'utf8'));
+    assert.notEqual(active.latest.updatedAt,initialHeartbeat);
 
-    // Continue Chat can deliver a new invocation without another SessionStart.
-    const result=handleHookEvent({hookEventName:'PreInvocation',conversationId:'conversation-continued',workspacePaths:[workspace],cwd:workspace},{baseDir:data});
+    // Continue Chat can also resume a conversation without another SessionStart.
+    handleHookEvent({hookEventName:'PreInvocation',conversationId:'conversation-continued',workspacePaths:[workspace],cwd:workspace},{baseDir:data});
     active=JSON.parse(fs.readFileSync(path.join(data,'active-session.json'),'utf8'));
     assert.equal(active.latest.conversationId,'conversation-continued');
     assert.equal(active.byWorkspace[workspace].conversationId,'conversation-continued');
