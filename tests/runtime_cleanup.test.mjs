@@ -30,7 +30,7 @@ test('debug diagnostics remain opt-in, stderr-only and redact raw error text',()
     assert.equal(run.status,0,run.stderr);
     assert.equal(run.stdout,'');
     if(enabled==='1'){
-      assert.match(run.stderr,/\[A2A debug\] ide_trust_db: EACCES/);
+      assert.match(run.stderr,/\[PILAH debug\] ide_trust_db: EACCES/);
       assert.ok(!run.stderr.includes('/home/private'));
     }else assert.equal(run.stderr,'');
   }
