@@ -7,7 +7,7 @@ const MAX_FILES=32;
 const MAX_FILE_BYTES=64*1024;
 const MAX_TOTAL_BYTES=512*1024;
 const MAX_DIRECTIVES=400;
-const SECRET=/(?:password|passwd|api[ _-]?key|token|cookie|authorization|private[_-]?key|secret)\s*[:=]|\bBearer\s+[A-Za-z0-9._~-]{8,}|\bgh[pousr]_[A-Za-z0-9]{10,}|\bsk-[A-Za-z0-9_-]{12,}|-----BEGIN [A-Z ]*PRIVATE KEY-----/i;
+const SECRET=/(?:password|passwd|api[ _-]?key|token|cookie|authorization|private[_-]?key|secret)\s*[:=]|\bBearer\s+[A-Za-z0-9._~-]{8,}|\bgh[pousr]_[A-Za-z0-9]{10,}|\bsk-[A-Za-z0-9_-]{12,}|\bAKIA[0-9A-Z]{16}\b|\bnpm_[A-Za-z0-9]{10,}|-----BEGIN [A-Z ]*PRIVATE KEY-----/i;
 
 function candidates(root){
  const priority=['AGENTS.md','CLAUDE.md','GEMINI.md','CONVENTIONS.md','.windsurfrules','.clinerules','.cursorrules',
@@ -50,7 +50,7 @@ function parseDirectives(text,rel,remaining=MAX_DIRECTIVES){
 }
 function conflictKey(line){
  const positive=/^(?:always|must|should|prefer|use|run|keep|ensure)\s+(.+)$/i.exec(line);
- const negative=/^(?:never|must not|should not|do not|don't|avoid)\s+(.+)$/i.exec(line);
+ const negative=/^(?:never|must not|should not|do not|don t|avoid)\s+(.+)$/i.exec(line);
  if(positive)return {polarity:'positive',subject:normalize(positive[1])};
  if(negative)return {polarity:'negative',subject:normalize(negative[1])};
  return null;
