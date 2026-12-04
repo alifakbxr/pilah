@@ -24,7 +24,7 @@ PILAH is a **local-first, native-first engineering support layer** for Google An
 | [RCA](../src/rca.mjs) | Bounded hypothesis and falsification notes | Local evidence is not independent causal proof |
 | [Router](../src/workflow-router.mjs) and [capability router](../src/capability-router.mjs) | Deterministic native-only versus scoped PILAH advice and Skill capability routing | Does not switch models or auto-call tools |
 | [Context planner](../src/context-planner.mjs) and [task workflow](../src/task-workflow.mjs) | Budgeted graph-ranked file/symbol retrieval and adaptive task phases with approval gates | Static retrieval and task classification remain heuristic; no source writes or phase execution |
-| [Instruction audit](../src/instruction-drift.mjs) | Bounded instruction inventory, quality signals, duplicate/conflict candidates and proposed updates | Scores are heuristic; project rules are never modified automatically |
+| [Instruction audit](../src/instruction-drift.mjs) | Bounded instruction inventory, quality signals, duplicate/conflict candidates and revision-bound learning proposals | Scores are heuristic; project rules are never modified automatically |
 | [Review context](../src/review-context.mjs) | Bounded changed-line diff, secret redaction and review packet with impact, instruction and risk context | Context only; no correctness verdict, untracked-file review or command execution |
 
 ## Versioned graph index
