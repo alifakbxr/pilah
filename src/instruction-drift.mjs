@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import {safeFile,sha256,shouldIgnore} from './security.mjs';
+import {safeFile,sha256,shouldIgnore,readSafeBytesFile} from './security.mjs';
 import {gitChanges,gitHead} from './scanner.mjs';
 
 const MAX_FILES=32;
@@ -86,11 +86,13 @@ export function inspectInstructionDrift(root){
  const discovered=candidates(root),selected=discovered.slice(0,MAX_FILES);
  const files=[];const directives=[];let totalBytes=0;
  for(const rel of selected){
-  let full,stat;
+  let full,stat,bytes;
   try{
-   full=safeFile(root,rel);stat=fs.lstatSync(full);
-   if(!stat.isFile()||stat.isSymbolicLink()||stat.size>MAX_FILE_BYTES||totalBytes+stat.size>MAX_TOTAL_BYTES)continue;
-   const bytes=fs.readFileSync(full);
+   full=safeFile(root,rel);
+   const read=readSafeBytesFile(full,{maxBytes:MAX_FILE_BYTES});
+   if(!read.ok)continue;
+   stat=read.stat;bytes=read.bytes;
+   if(totalBytes+stat.size>MAX_TOTAL_BYTES)continue;
    if(bytes.includes(0))continue;
    const content=bytes.toString('utf8');
    totalBytes+=bytes.length;
