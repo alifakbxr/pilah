@@ -78,20 +78,20 @@ function readResource(uri){
       })(),
     };
   }
-  if(uri.replace(/^a2a:\/\//,'pilah://')==='pilah://tokens/session'){
+  if(uri==='pilah://tokens/session'){
     const active=getActiveSession();
     if(!active)return {status:'unavailable',reason:'No active session found'};
     requireAuthorizedWorkspace(active.workspace);
     return getSessionTokenUsage(active.conversationId,{workspace:active.workspace,dataDirPath:engine.store.base})||{status:'unavailable',reason:'No session transcript found'};
   }
-  if(uri.replace(/^a2a:\/\//,'pilah://')==='pilah://side-questions'){
+  if(uri==='pilah://side-questions'){
     const active=getActiveSession();
     if(!active?.conversationId || !active?.workspace)return {status:'no_active_session',side_questions:[]};
     const root=requireAuthorizedWorkspace(active.workspace);
     const wsId=engine.store.register(root);
     return {side_questions:engine.store.listSideQuestions({workspaceId:wsId,conversationId:active.conversationId,limit:20})};
   }
-  if(uri.replace(/^a2a:\/\//,'pilah://')==='pilah://workspace/summary'){
+  if(uri==='pilah://workspace/summary'){
     const activeWs=getActiveSession()?.workspace;
     if(!activeWs)return {status:'no_active_workspace',reason:'Open an authorized workspace in a session first.'};
     return engine.context({workspace:activeWs,action:'inspect'});
