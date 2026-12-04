@@ -6,7 +6,7 @@ import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {getHomeDir,readSafeBytesFile,readSafeJsonFile} from '../src/security.mjs';
 
-const KEY='a2a-context-guardian';
+const KEY='pilah-context-guardian';
 const SCRIPT=fileURLToPath(import.meta.url);
 const LIMITS=Object.freeze({yellow:80,red:140,yellowCooldown:35,redCooldown:25});
 const hookFile=()=>path.join(getHomeDir(),'.gemini','config','hooks.json');
@@ -48,7 +48,7 @@ export function adviseInvocation(p){
   ? 'Review handoff to a new session only after the current atomic work and tests finish.'
   : 'Review whether native /compact is useful at the next completed milestone.';
  return {injectSteps:[{ephemeralMessage:
-  `A2A Context Guardian (${zone}; ${steps} planner steps, heuristic only): ${advice} Never compact mid-task. No action was taken.`}]};
+  `PILAH Context Guardian (${zone}; ${steps} planner steps, heuristic only): ${advice} Never compact mid-task. No action was taken.`}]};
 }
 function readManifest(){
  const result=readSafeJsonFile(hookFile(),{maxBytes:128*1024,checkParentDir:true});
