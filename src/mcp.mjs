@@ -227,4 +227,10 @@ io.on('line',(line)=>{
 const shutdown=()=>{try{engine.close()}catch{}process.exit(0)};
 process.on('SIGINT',shutdown);
 process.on('SIGTERM',shutdown);
-io.on('close',()=>{try{engine.close()}catch{}});
+io.on('close',()=>{
+  try{engine.close()}catch{}
+  // Once stdio input reaches EOF there can be no further MCP request. Flush
+  // queued JSON-RPC replies before exiting; this avoids platform-specific
+  // child-process hangs after stateless modern discovery probes.
+  if(!process.stdin.isTTY)process.stdout.write('',()=>process.exit(0));
+});
