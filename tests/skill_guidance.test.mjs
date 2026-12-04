@@ -5,6 +5,8 @@ import os from 'node:os';
 import path from 'node:path';
 import {authorizeWorkspace} from '../src/security.mjs';
 import {recommendSkillGuidance} from '../src/skill-guidance.mjs';
+import {Store} from '../src/storage.mjs';
+import {startTask} from '../src/task-continuity.mjs';
 
 function fixture(){
  const root=fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(),'pilah-guidance-hook-')));
@@ -33,8 +35,24 @@ test('PreInvocation injects only high-confidence relevant Skills and suppresses 
   const second=recommendSkillGuidance(payload(f,vue),f.baseDir);
   assert.equal(second.injectSteps.length,1);
   assert.match(second.injectSteps[0].systemMessage.systemMessage,/vue-ui/);
-  assert.deepEqual(recommendSkillGuidance(payload(f,laravel),f.baseDir),{},'third distinct injection is capped');
+  assert.equal(recommendSkillGuidance(payload(f,laravel),f.baseDir).injectSteps.length,1,'a later task-relevant guide can be suggested within the bounded conversation allowance');
+  assert.deepEqual(recommendSkillGuidance(payload(f,laravel),f.baseDir),{},'the same recommendation is suppressed after it has been shown');
  }finally{f.restore()}
+});
+
+
+test('resumed short prompts reuse the explicitly linked task goal and phase',()=>{
+ const f=fixture();let store;
+ try{
+  store=new Store(f.baseDir);
+  const workspaceId=store.register(f.workspace);
+  startTask(store,workspaceId,{goal:'Implement Laravel REST API controllers with request validation and authorization middleware for backend endpoints',conversationId:'conv-guidance-1',phase:'implementation'});
+  const resumed={...payload(f,'lanjutkan bagian berikutnya'),invocationNum:4};
+  const result=recommendSkillGuidance(resumed,f.baseDir);
+  assert.equal(result.injectSteps.length,1);
+  assert.match(result.injectSteps[0].systemMessage.systemMessage,/laravel-api/);
+  assert.match(result.injectSteps[0].systemMessage.systemMessage,/suggested, not confirmed as loaded/);
+ }finally{try{store?.close()}catch{}f.restore()}
 });
 
 test('PreInvocation is silent when learning is on-demand or workspace is not authorized',()=>{
