@@ -3,7 +3,7 @@ import {getA2AMode,getHomeDir,requireAuthorizedWorkspace,debugLog} from './secur
 import {Store} from './storage.mjs';
 import {identifySkillFile} from './skill-catalog.mjs';
 
-// This script is registered only for the host's PostToolUse/view_file matcher.
+// This script observes successful, complete reads of Skill files from supported host tool names.
 // Antigravity's documented payload does not include hookEventName, so validate
 // the event when supplied but rely on the hook registration when it is absent.
 // Learn only from successful, un-ranged reads of a validated Skill manifest.
@@ -12,7 +12,7 @@ export function recordObservedSkillUse(payload,baseDir){
  const eventName=payload?.hookEventName||payload?.hook_event_name;
  if((eventName&&eventName!=='PostToolUse')||payload?.error)return false;
  const call=payload?.toolCall,args=call?.args;
- if(call?.name!=='view_file'||!args||typeof args!=='object'||Array.isArray(args))return false;
+ if(!['read_file','view_file'].includes(call?.name)||!args||typeof args!=='object'||Array.isArray(args))return false;
  if(args.IsSkillFile!==true||args.StartLine!=null||args.EndLine!=null)return false;
  const filePath=args.AbsolutePath;
  if(typeof filePath!=='string'||filePath.length>4096||!path.isAbsolute(filePath))return false;
