@@ -65,10 +65,6 @@ test('missing eager entrypoint or unknown configured tools fails local preflight
 
 test('local MCP process uses and removes an isolated data directory',()=>{
  let isolated;
- const messages=[
-  {jsonrpc:'2.0',id:1,result:initialize.result},
-  {jsonrpc:'2.0',id:2,result:{tools}}
- ];
  const report=runMcpCheck({exec:(_command,_args,options)=>{
   isolated=options.env.A2A_DATA_DIR;
   assert.ok(isolated);
@@ -80,6 +76,11 @@ test('local MCP process uses and removes an isolated data directory',()=>{
   const requests=options.input.trim().split(/\r?\n/).map(line=>JSON.parse(line));
   assert.deepEqual(requests.map(x=>x.method),['initialize','notifications/initialized','tools/list']);
   assert.equal(requests[1].id,undefined);
+  const requestedProtocol=requests.find(x=>x.id===1)?.params?.protocolVersion;
+  const messages=[
+   {jsonrpc:'2.0',id:1,result:{...initialize.result,protocolVersion:requestedProtocol}},
+   {jsonrpc:'2.0',id:2,result:{tools}}
+  ];
   return {status:0,stdout:messages.map(x=>JSON.stringify(x)).join('\n')+'\n',stderr:''};
  }});
  assert.equal(report.status,'passed');
