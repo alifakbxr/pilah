@@ -7,6 +7,7 @@ import {authorizeWorkspace} from '../src/security.mjs';
 import {recommendSkillGuidance} from '../src/skill-guidance.mjs';
 import {Store} from '../src/storage.mjs';
 import {startTask} from '../src/task-continuity.mjs';
+import {saveRecoveryCheckpoint} from '../src/model-recovery.mjs';
 
 function fixture(){
  const root=fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(),'pilah-guidance-hook-')));
@@ -52,6 +53,25 @@ test('resumed short prompts reuse the explicitly linked task goal and phase',()=
   assert.equal(result.injectSteps.length,1);
   assert.match(result.injectSteps[0].systemMessage.systemMessage,/laravel-api/);
   assert.match(result.injectSteps[0].systemMessage.systemMessage,/suggested, not confirmed as loaded/);
+ }finally{try{store?.close()}catch{}f.restore()}
+});
+
+
+test('resumed conversations reuse an explicit recovery checkpoint when no task record exists',()=>{
+ const f=fixture();let store;
+ try{
+  store=new Store(f.baseDir);
+  const workspaceId=store.register(f.workspace);
+  saveRecoveryCheckpoint(store,workspaceId,{
+   conversationId:'conv-guidance-1',
+   revision:'revision-1',
+   taskSummary:'Implement Laravel REST API controllers with request validation and authorization middleware for backend endpoints',
+   nextSteps:['Continue implementing request validation and authorization middleware'],
+   pendingTests:['Run Laravel API feature tests']
+  });
+  const result=recommendSkillGuidance(payload(f,'lanjutkan bagian berikutnya'),f.baseDir);
+  assert.equal(result.injectSteps.length,1);
+  assert.match(result.injectSteps[0].systemMessage.systemMessage,/laravel-api/);
  }finally{try{store?.close()}catch{}f.restore()}
 });
 
