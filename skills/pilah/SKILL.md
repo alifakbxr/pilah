@@ -21,5 +21,3 @@ Antigravity owns reasoning, edits, commands, browser actions, permissions and op
 7. **Handoff:** report changed files, tests actually run, failures and remaining risks. For linked tasks with repeated reads, edits or errors, use pilah_evidence(operation="task_loop_check",id="<task-id>") as advisory feedback.
 
 Discover the lazy schemas before calling pilah_impact, pilah_verify or pilah_evidence. Never invent MCP calls or claim a tool was used because this skill was read. Native workers require explicit approval and independent file ownership. No automatic commands, agent launches, settings changes, forced compaction or unverified token-savings claims.
-
-**Compatibility:** legacy tool aliases and data remain supported. Public discovery exposes four PILAH operations.
