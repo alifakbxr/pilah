@@ -20,6 +20,12 @@ test('PreInvocation refreshes the active session when continuing an existing con
     handleHookEvent({hookEventName:'PreInvocation',conversationId:'conversation-old',workspacePaths:[workspace],cwd:workspace},{baseDir:data});
     active=JSON.parse(fs.readFileSync(path.join(data,'active-session.json'),'utf8'));
     assert.notEqual(active.latest.updatedAt,initialHeartbeat);
+    // Some host continuation payloads omit workspace metadata; retain the
+    // previously observed workspace for the same conversation identity.
+    handleHookEvent({hookEventName:'PreInvocation',conversationId:'conversation-old'},{baseDir:data});
+    active=JSON.parse(fs.readFileSync(path.join(data,'active-session.json'),'utf8'));
+    assert.deepEqual(active.latest.workspacePaths,[workspace]);
+    assert.equal(active.latest.cwd,workspace);
 
     // Continue Chat can also resume a conversation without another SessionStart.
     handleHookEvent({hookEventName:'PreInvocation',conversationId:'conversation-continued',workspacePaths:[workspace],cwd:workspace},{baseDir:data});
