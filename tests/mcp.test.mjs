@@ -63,6 +63,12 @@ test('MCP handshake, default 4-tool listing, legacy alias routing, resources, an
     assert.ok(!skelJson.files[0].skeleton.includes('// comment'));
     assert.ok(skelJson.files[0].skeleton.includes('https://a.com//b'));
 
+    const dataDir=path.join(temp,'db');
+    fs.mkdirSync(dataDir,{recursive:true});
+    fs.writeFileSync(path.join(dataDir,'active-session.json'),JSON.stringify({
+      latest:{conversationId:'dashboard-session',workspacePaths:[work],cwd:work,updatedAt:new Date().toISOString()},
+      byWorkspace:{}
+    }));
     const resList=await ask({jsonrpc:'2.0',id:5,method:'resources/list',params:{}});
     assert.ok(resList.result.resources.length>=4);
     assert.ok(resList.result.resources.some(r=>r.uri==='ui://pilah/app.html'));
@@ -73,6 +79,8 @@ test('MCP handshake, default 4-tool listing, legacy alias routing, resources, an
     assert.ok(appRead.result.contents[0].text.includes('Memory Graph'));
     assert.ok(appRead.result.contents[0].text.includes('Capability inventory'));
     assert.ok(appRead.result.contents[0].text.includes('Task memory graph'));
+    assert.ok(appRead.result.contents[0].text.includes('src/app.js'),'Dashboard should include authorized workspace graph data');
+    assert.ok(!appRead.result.contents[0].text.includes(temp),'Dashboard must not disclose absolute workspace or home paths');
     assert.ok(!appRead.result.contents[0].text.includes('Illustrative Dependency Flow'));
     const resRead=await ask({jsonrpc:'2.0',id:6,method:'resources/read',params:{uri:'pilah://status'}});
     const statusObj=JSON.parse(resRead.result.contents[0].text);
