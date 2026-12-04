@@ -12,10 +12,12 @@ npm run mcp:check
 node scripts/mcp-check.mjs
 ```
 
-The probe starts the repository's own `src/mcp.mjs` process, sends an MCP
-`initialize` request and `tools/list`, then checks. It creates a private
-throwaway data directory for SQLite startup and removes it after the child
-process exits; it does not read or modify the user's existing PILAH database.
+The probe starts the repository's own `src/mcp.mjs` process and sends the
+MCP lifecycle in order: `initialize`, the `notifications/initialized`
+notification, then `tools/list`. It creates an isolated temporary `HOME`,
+`USERPROFILE`, application-data roots and plugin data directory for SQLite
+startup, then removes the temporary tree after the child exits. It does not
+read or modify the user's existing PILAH database, settings or host registry.
 
 - `mcp_config.json` points to the expected plugin-local MCP entrypoint;
 - the server negotiates the pinned compatibility protocol;
