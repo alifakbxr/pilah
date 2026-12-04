@@ -9,15 +9,15 @@ import path from 'node:path';
 // Real JSON-RPC/stdio process E2E with an ephemeral on-disk workspace+SQLite.
 // This is NOT a real installed Antigravity browser/hardware or STOCKROOM E2E.
 function start(){
- const base=fs.mkdtempSync(path.join(os.tmpdir(),'a2a-behavioral-mcp-'));
+ const base=fs.mkdtempSync(path.join(os.tmpdir(),'pilah-behavioral-mcp-'));
  const work=path.join(base,'project'),home=path.join(base,'home');
  fs.mkdirSync(home);fs.mkdirSync(path.join(work,'src'),{recursive:true});
  fs.writeFileSync(path.join(work,'package.json'),'{"name":"behavioral-e2e"}');
  fs.writeFileSync(path.join(work,'src','checkin.js'),'export function shouldPrint(isRepeat){return !isRepeat}');
  const child=spawn(process.execPath,['src/mcp.mjs'],{
   cwd:path.resolve('.'),
-  env:{...process.env,HOME:home,USERPROFILE:home,A2A_DATA_DIR:path.join(base,'db'),
-   A2A_LEGACY_TOOL_ALIASES:'0',PLUGIN_DATA:'',VERIFYKIT_DATA_DIR:''},
+  env:{...process.env,HOME:home,USERPROFILE:home,PILAH_DATA_DIR:path.join(base,'db'),
+   PILAH_RETIRED_ALIAS_FLAG:'0',PLUGIN_DATA:'',PLUGIN_DATA:''},
   stdio:['pipe','pipe','pipe']
  });
  let id=0;const pending=new Map(),errors=[];
@@ -61,7 +61,7 @@ test('real MCP stdio: deny untrusted, plan, reject false UI PASS, checkpoint/rec
   const denied=await io.call('pilah_context',{workspace:io.work,action:'inspect'});
   assert.equal(denied.isError,true);
 
-  const allowDir=path.join(io.home,'.config','a2a');
+  const allowDir=path.join(io.home,'.config','pilah');
   fs.mkdirSync(allowDir,{recursive:true});
   fs.writeFileSync(path.join(allowDir,'allowed-workspaces.json'),JSON.stringify({
    version:1,allowed:[fs.realpathSync(io.work)]
@@ -84,7 +84,7 @@ test('real MCP stdio: deny untrusted, plan, reject false UI PASS, checkpoint/rec
 
   fs.mkdirSync(path.join(io.work,'reports'));
   fs.writeFileSync(path.join(io.work,'reports','suite.json'),JSON.stringify({
-   format:'a2a-test-report-v1',completed:true,cases:[{name:'build succeeded',state:'passed'}]
+   format:'pilah-test-report-v1',completed:true,cases:[{name:'build succeeded',state:'passed'}]
   }));
   const assessed=await io.call('pilah_verify',{workspace:io.work,operation:'assess',
    criteria:[{...acceptance,artifact:'reports/suite.json',test_name:'build succeeded'}]});
@@ -135,7 +135,7 @@ test('re-audit real MCP stdio: immutable acceptance coverage, permission precede
  try{
   const initialized=await io.request('initialize',{protocolVersion:'2025-03-26',capabilities:{}});
   assert.equal(initialized.result.serverInfo.name,'pilah');
-  const allowDir=path.join(io.home,'.config','a2a');
+  const allowDir=path.join(io.home,'.config','pilah');
   fs.mkdirSync(allowDir,{recursive:true});
   fs.writeFileSync(path.join(allowDir,'allowed-workspaces.json'),
    JSON.stringify({version:1,allowed:[fs.realpathSync(io.work)]}));
@@ -155,7 +155,7 @@ test('re-audit real MCP stdio: immutable acceptance coverage, permission precede
   fs.mkdirSync(reportDir,{recursive:true});
   const report='reports/suite.json';
   fs.writeFileSync(path.join(io.work,report),JSON.stringify({
-    format:'a2a-test-report-v1',completed:true,cases:[{name:'named backend assertion',state:'passed'}]}));
+    format:'pilah-test-report-v1',completed:true,cases:[{name:'named backend assertion',state:'passed'}]}));
   const result=await io.call('pilah_verify',{workspace:io.work,operation:'assess',
     plan_id:plan.body.plan_id,
     criteria:[{id:'native-checkin',artifact:report,test_name:'named backend assertion'}]});
@@ -176,7 +176,7 @@ test('re-audit real MCP stdio: immutable acceptance coverage, permission precede
   assert.equal(permission.body.requires_user_approval,true);
   assert.equal(permission.body.automatic_execution,false);
 
-  const commandEnv={...process.env,HOME:io.home,USERPROFILE:io.home,A2A_DATA_DIR:path.join(io.base,'db')};
+  const commandEnv={...process.env,HOME:io.home,USERPROFILE:io.home,PILAH_DATA_DIR:path.join(io.base,'db')};
   const hookPayload={hookEventName:'PostToolUse',conversationId:'reaudit-mcp-e2e',workspacePaths:[io.work],
     toolCall:{name:'run_command',args:{CommandLine:'npm test',Cwd:io.work}},exitCode:1};
   const hooked=spawnSync(process.execPath,['scripts/hook.mjs'],{
@@ -210,7 +210,7 @@ test('adaptive RCA through real MCP stdio: consent, competing causes, strict evi
   assert.equal(init.result.serverInfo.name,'pilah');
   const tools=await io.request('tools/list');
   assert.equal(tools.result.tools.length,4);
-  const folder=path.join(io.home,'.config','a2a');
+  const folder=path.join(io.home,'.config','pilah');
   fs.mkdirSync(folder,{recursive:true});
   fs.writeFileSync(path.join(folder,'allowed-workspaces.json'),JSON.stringify({
    version:1,allowed:[fs.realpathSync(io.work)]
@@ -221,7 +221,7 @@ test('adaptive RCA through real MCP stdio: consent, competing causes, strict evi
   const report='reports/rca-synthetic.json';
   fs.mkdirSync(path.join(io.work,'reports'),{recursive:true});
   fs.writeFileSync(path.join(io.work,report),JSON.stringify({
-   format:'a2a-test-report-v1',completed:true,
+   format:'pilah-test-report-v1',completed:true,
    cases:[{name:'repeated QR print guard',state:'passed'}]
   }));
   const check={id:'qr-guard',given:'Guest has checked in',
@@ -282,7 +282,7 @@ test('task continuity through real MCP stdio: schema, explicit handoff, durable 
  const io=start();
  try{
   await io.request('initialize',{protocolVersion:'2025-03-26',capabilities:{}});
-  const allowed=path.join(io.home,'.config','a2a');
+  const allowed=path.join(io.home,'.config','pilah');
   fs.mkdirSync(allowed,{recursive:true});
   fs.writeFileSync(path.join(allowed,'allowed-workspaces.json'),JSON.stringify({
    version:1,allowed:[fs.realpathSync(io.work)]
@@ -325,7 +325,7 @@ test('real MCP stdio: task loop check is explicit, bounded and read-only',async(
  const io=start();
  try{
   await io.request('initialize',{protocolVersion:'2025-03-26',capabilities:{}});
-  const allowed=path.join(io.home,'.config','a2a');
+  const allowed=path.join(io.home,'.config','pilah');
   fs.mkdirSync(allowed,{recursive:true});
   fs.writeFileSync(path.join(allowed,'allowed-workspaces.json'),JSON.stringify({version:1,allowed:[fs.realpathSync(io.work)]}));
   const started=await io.call('pilah_evidence',{workspace:io.work,operation:'task_start',
@@ -344,13 +344,13 @@ test('real PostToolUse hook records linked task activity and MCP detects repeate
  const io=start();
  try{
   await io.request('initialize',{protocolVersion:'2025-03-26',capabilities:{}});
-  const allowed=path.join(io.home,'.config','a2a');
+  const allowed=path.join(io.home,'.config','pilah');
   fs.mkdirSync(allowed,{recursive:true});
   fs.writeFileSync(path.join(allowed,'allowed-workspaces.json'),JSON.stringify({version:1,allowed:[fs.realpathSync(io.work)]}));
   const conversation='mcp-hook-loop-owner-2026';
   const started=await io.call('pilah_evidence',{workspace:io.work,operation:'task_start',task_summary:'Detect repeated native file reads',conversation_id:conversation});
   assert.equal(started.isError,false);
-  const hookEnv={...process.env,HOME:io.home,USERPROFILE:io.home,A2A_DATA_DIR:path.join(io.base,'db')};
+  const hookEnv={...process.env,HOME:io.home,USERPROFILE:io.home,PILAH_DATA_DIR:path.join(io.base,'db')};
   const payload={hookEventName:'PostToolUse',conversationId:conversation,workspacePaths:[io.work],toolCall:{name:'read_file',args:{path:'src/checkin.js'}}};
   for(let i=0;i<3;i++){
    const observed=spawnSync(process.execPath,['scripts/hook.mjs'],{cwd:path.resolve('.'),input:JSON.stringify(payload),env:hookEnv,encoding:'utf8',timeout:15000});
@@ -377,7 +377,7 @@ test('real MCP stdio: task context capture and selective invalidation',async()=>
  const io=start();
  try{
   await io.request('initialize',{protocolVersion:'2025-03-26',capabilities:{}});
-  const allowed=path.join(io.home,'.config','a2a');
+  const allowed=path.join(io.home,'.config','pilah');
   fs.mkdirSync(allowed,{recursive:true});
   fs.writeFileSync(path.join(allowed,'allowed-workspaces.json'),JSON.stringify({version:1,allowed:[fs.realpathSync(io.work)]}));
   fs.writeFileSync(path.join(io.work,'src','service.js'),'export const charge = (amount) => amount;');
