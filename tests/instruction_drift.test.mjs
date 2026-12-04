@@ -20,7 +20,7 @@ test('instruction audit reports exact duplicates and narrow polarity conflicts w
  try{
   f.write('AGENTS.md','# Project rules\nAlways use pnpm for project commands.\nAlways keep secrets out of source files.\n');
   f.write('.github/copilot-instructions.md','Always use pnpm for project commands.\nPrefer small, reviewed changes.\n');
-  f.write('src/AGENTS.md','Do not use pnpm for project commands.\nAlways use api_key=private-value for local tests.\n');
+  f.write('src/AGENTS.md','Do not use pnpm for project commands.\nAlways use api_key=private-value for local tests.\nDo not use api_key=private-value for local tests.\n');
   const before=fs.readFileSync(path.join(f.root,'AGENTS.md'),'utf8');
   const report=inspectInstructionDrift(f.root);
   assert.equal(report.action,'instructions');
@@ -33,6 +33,7 @@ test('instruction audit reports exact duplicates and narrow polarity conflicts w
   assert.equal(report.persisted,false);
   assert.equal(fs.readFileSync(path.join(f.root,'AGENTS.md'),'utf8'),before);
   assert.ok(report.possible_conflicts.flatMap(x=>x.signals).every(x=>!x.text.includes('private-value')));
+  assert.equal(JSON.stringify(report).includes('private-value'),false);
  }finally{f.close()}
 });
 
