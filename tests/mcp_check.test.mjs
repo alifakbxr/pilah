@@ -60,9 +60,9 @@ test('real source checkout completes modern and legacy standard/minimal stdio pr
 
 test('modern MCP discovery requires resultType, identity, capabilities and cache hints',()=>{
  const discover={result:{resultType:'complete',supportedVersions:[MODERN_PROTOCOL,'2025-11-25'],
-  capabilities:{tools:{},resources:{}},_meta:{'io.modelcontextprotocol/serverInfo':{name:'pilah',version:'1.3.0'}},
+  capabilities:{tools:{},resources:{},prompts:{}},_meta:{'io.modelcontextprotocol/serverInfo':{name:'pilah',version:'1.3.0'}},
   ttlMs:60000,cacheScope:'public'}};
- const listed={resultType:'complete',tools};
+ const listed={resultType:'complete',tools,ttlMs:300000,cacheScope:'public'};
  const report=inspectModernMcpContract({config,discover,listedTools:listed});
  assert.equal(report.status,'passed');
  assert.equal(report.protocol_era,'modern');
@@ -100,7 +100,7 @@ test('local MCP process probes modern and legacy eras in isolated data directori
    assert.equal(meta['io.modelcontextprotocol/protocolVersion'],MODERN_PROTOCOL);
    messages=[
     {jsonrpc:'2.0',id:1,result:{resultType:'complete',supportedVersions:[MODERN_PROTOCOL,'2024-10-07','2024-11-05','2025-03-26','2025-06-18','2025-11-25'],capabilities:{tools:{},resources:{}},_meta:{'io.modelcontextprotocol/serverInfo':{name:'pilah',version:'1.3.0'}},ttlMs:3600000,cacheScope:'public'}},
-    {jsonrpc:'2.0',id:2,result:{resultType:'complete',tools}}
+    {jsonrpc:'2.0',id:2,result:{resultType:'complete',tools,ttlMs:300000,cacheScope:'public'}}
    ];
   }else{
    assert.deepEqual(requests.map(x=>x.method),['initialize','notifications/initialized','tools/list']);
