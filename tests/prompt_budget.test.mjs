@@ -13,12 +13,12 @@ const read=relative=>fs.readFileSync(new URL('../'+relative,import.meta.url),'ut
 
 function fixture(){
  const base=fs.mkdtempSync(path.join(os.tmpdir(),'pilah-low-token-'));
- const keys=['HOME','USERPROFILE','PILAH_DATA_DIR','PLUGIN_DATA','PLUGIN_DATA'];
+ const keys=['HOME','USERPROFILE','PILAH_DATA_DIR' ,'PLUGIN_DATA'];
  const env=Object.fromEntries(keys.map(k=>[k,process.env[k]]));
  const home=path.join(base,'home'),root=path.join(base,'work');
  fs.mkdirSync(home);fs.mkdirSync(path.join(root,'src'),{recursive:true});
  process.env.HOME=home;process.env.USERPROFILE=home;process.env.PILAH_DATA_DIR=path.join(base,'data');
- delete process.env.PLUGIN_DATA;delete process.env.PLUGIN_DATA;
+ delete process.env.PLUGIN_DATA;
  fs.writeFileSync(path.join(root,'package.json'),'{"name":"token-budget-test"}');
  authorizeWorkspace(root);
  const engine=new Engine();
