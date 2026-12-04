@@ -112,6 +112,15 @@ test('instruction drift action is revision-bound, read-only and does not rewrite
   assert.equal(result.persisted,false);
   assert.equal(fs.readFileSync(path.join(root,'AGENTS.md'),'utf8'),before);
 }));
+test('context slices expose bounded source excerpts through the engine',()=>withEngine((e,root)=>{
+  const result=e.context({workspace:root,action:'slices',queries:['src/auth.js:1-3']});
+  assert.equal(result.action,'slices');
+  assert.equal(result.read_only,true);
+  assert.equal(result.slices[0].path,'src/auth.js');
+  assert.equal(result.slices[0].actual.start_line,1);
+  assert.ok(result.slices[0].content.length>0);
+}));
+
 test('task context plan selects budgeted symbols and direct graph evidence',()=>withEngine((e,root,write)=>{
   const result=e.context({workspace:root,action:'plan',query:'update login page authentication flow',budget_tokens:2500});
   assert.equal(result.action,'plan');
