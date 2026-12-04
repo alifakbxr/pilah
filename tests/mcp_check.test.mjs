@@ -39,10 +39,15 @@ test('unexpected configured tools are disclosed without leaking local paths',()=
  assert.equal(JSON.stringify(report).includes('/private/home'),false);
 });
 
-test('real source checkout completes the stdio contract probe',()=>{
- const report=runMcpCheck();
- assert.equal(report.status,'passed',JSON.stringify(report));
- assert.equal(report.scope,'local_stdio_contract_only');
- assert.equal(report.server_info.name,'pilah');
- assert.equal(report.advertised_tools.length,4);
+test('real source checkout completes standard and minimal stdio probes',()=>{
+ const standard=runMcpCheck();
+ const minimal=runMcpCheck({env:{...process.env,PILAH_MCP_SCHEMA_PROFILE:'minimal'}});
+ assert.equal(standard.status,'passed',JSON.stringify(standard));
+ assert.equal(minimal.status,'passed',JSON.stringify(minimal));
+ assert.equal(standard.scope,'local_stdio_contract_only');
+ assert.equal(standard.server_info.name,'pilah');
+ assert.equal(standard.advertised_tools.length,4);
+ assert.equal(standard.schema_profile,'standard');
+ assert.equal(minimal.schema_profile,'minimal');
+ assert.ok(minimal.schema_bytes.total<standard.schema_bytes.total);
 });
