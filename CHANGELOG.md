@@ -5,7 +5,7 @@ All notable PILAH source changes are documented here. Versions in this file desc
 ## Unreleased — v1.3 upgrade track
 
 ### Added
-- **Budgeted graph-ranked context planning:** pilah_context action=plan selects relevant files and symbols from task intent, explicit seed paths and direct dependency/test relationships. It provides approximate line windows, explainable graph evidence, deferred candidates and explicit context-budget uncertainty.
+- **Budgeted graph-ranked context planning:** pilah_context action=plan selects relevant files and symbols from task intent in query, explicit seed paths and direct dependency/test relationships. It provides approximate line windows, explainable graph evidence, deferred candidates and explicit context-budget uncertainty.
 - **Adaptive task workflow:** pilah_context action=workflow builds a risk- and complexity-aware lifecycle from discovery through handoff, with approval gates and verification requirements. It does not execute phases or launch workers.
 - **Instruction quality audit:** pilah_context action=instructions fingerprints bounded instruction files, identifies drift, duplicates and possible conflicts, scores quality signals, and proposes targeted improvements without editing project rules.
 - **Positive and negative skill-routing evaluations:** adds representative specialist prompts and routine-task abstention checks to measure routing precision and coverage.
