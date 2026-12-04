@@ -169,23 +169,33 @@ function table(headers,rows){
  return '<table><thead><tr>'+headers.map(x=>'<th>'+esc(x)+'</th>').join('')+'</tr></thead><tbody>'+rows.map(row=>'<tr>'+row.map(v=>'<td>'+esc(v)+'</td>').join('')+'</tr>').join('')+'</tbody></table>';
 }
 const capabilities=[
- ['MCP context','Bounded code context, query, planning and source skeletons','pilah_context',true],
- ['Impact analysis','Reverse dependency traversal and test candidates','pilah_impact',true],
- ['Verification','Acceptance plans and revision-scoped evidence','pilah_verify',true],
- ['Task continuity','Tasks, checkpoints, handoff and context restore','pilah_evidence',true],
- ['Source graph','Files, symbols, feature groups and relation basis','workspace index',true],
- ['Skill guidance','Pre-invocation skill recommendations','PreInvocation hook',true],
- ['Skill usage','Caller-attested skill reads; not full task attribution','skill_usage table',true],
- ['Recovery / RCA','Incidents, hypotheses and model/tool recovery','pilah_evidence',true],
- ['Context Guardian','Optional planner-linked hook','configuration-dependent',true],
- ['Token diagnostics','Payload estimates and optional CLI usage import','selected telemetry paths',true]
+ ['MCP context','Bounded code context, query, planning and source skeletons','pilah_context'],
+ ['Impact analysis','Reverse dependency traversal and test candidates','pilah_impact'],
+ ['Verification','Acceptance plans and revision-scoped evidence','verification'],
+ ['Task continuity','Tasks, checkpoints, handoff and context restore','tasks'],
+ ['Source graph','Files, symbols, feature groups and relation basis','graph'],
+ ['Skill guidance','Pre-invocation skill recommendations','skill_guidance'],
+ ['Skill usage','Caller-attested skill reads; not full task attribution','skills'],
+ ['Recovery / RCA','Incidents, hypotheses and model/tool recovery','recovery'],
+ ['Context Guardian','Optional planner-linked hook','context_guardian'],
+ ['Token diagnostics','Payload estimates and optional CLI usage import','tokens']
 ];
+function capabilityObserved(source){
+ if(source==='pilah_context'||source==='pilah_impact')return activity.some(x=>x.tool_name===source);
+ if(source==='verification')return activity.some(x=>x.tool_name==='pilah_verify')||Number(DATA.evidence?.runs)>0;
+ if(source==='tasks')return (DATA.tasks||[]).length>0;
+ if(source==='graph')return Number(DATA.graph?.counts?.nodes)>0;
+ if(source==='skill_guidance')return DATA.skill_guidance?.status&&DATA.skill_guidance.status!=='unknown';
+ if(source==='skills')return (DATA.skills||[]).length>0;
+ if(source==='recovery')return Number(DATA.recovery?.incidents)>0||Number(DATA.recovery?.hypotheses)>0;
+ if(source==='tokens')return activity.some(x=>/token/i.test(String(x.action)));
+ return false;
+}
 function renderCapabilities(){
  $('cap-list').innerHTML=capabilities.map(([name,desc,source])=>{
-  const uses=activity.filter(x=>x.tool_name===source||x.action===source).length;
-  const toolUse=activity.filter(x=>x.tool_name===source).length;
-  const observed=toolUse>0||((source==='PreInvocation hook')&&DATA.session?.status==='observed');
-  return '<article class="cap"><div class="cap-top"><strong>'+esc(name)+'</strong>'+tag('Implemented','good')+'</div><p>'+esc(desc)+'</p><small>Evidence source: '+esc(source)+' · '+(observed?'Observed in available records':'No usage evidence in this snapshot')+'</small></article>';
+  const observed=capabilityObserved(source);
+  const evidence=source==='context_guardian'?'Configuration not verifiable':observed?'Observed in available records':'No usage evidence in this snapshot';
+  return '<article class="cap"><div class="cap-top"><strong>'+esc(name)+'</strong>'+tag('Available','good')+'</div><p>'+esc(desc)+'</p><small>Usage: '+esc(evidence)+'</small></article>';
  }).join('');
 }
 function renderGraph(){
