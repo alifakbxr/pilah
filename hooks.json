@@ -1,13 +1,82 @@
 {
- "pilah-session-telemetry":{
-  "PreInvocation":[{"type":"command","command":"node ./scripts/skill-hook.mjs","timeout":5}],
-  "SessionStart":[{"type":"command","command":"node ./scripts/hook.mjs","timeout":5}],
-  "PostToolUse":[
-   {"matcher":"run_command","hooks":[{"type":"command","command":"node ./scripts/hook.mjs","timeout":5}]},
-   {"matcher":"read_file|view_file","hooks":[{"type":"command","command":"node ./scripts/skill-usage-hook.mjs","timeout":5},{"type":"command","command":"node ./scripts/hook.mjs","timeout":5}]},
-   {"matcher":"read_file|read_multiple_files|read_many_files|open_file","hooks":[{"type":"command","command":"node ./scripts/hook.mjs","timeout":5}]},
-   {"matcher":"write_file|edit_file|write_to_file|replace_file_content|multi_replace_file_content","hooks":[{"type":"command","command":"node ./scripts/hook.mjs","timeout":5}]}
+ "pilah-session-telemetry": {
+  "PreInvocation": [
+   {
+    "type": "command",
+    "command": "node ./scripts/skill-hook.mjs",
+    "timeout": 5
+   },
+   {
+    "type": "command",
+    "command": "node ./scripts/hook.mjs",
+    "timeout": 5
+   }
   ],
-  "PreToolUse":[{"matcher":"run_command","hooks":[{"type":"command","command":"node ./scripts/hook.mjs","timeout":5}]}]
+  "SessionStart": [
+   {
+    "type": "command",
+    "command": "node ./scripts/hook.mjs",
+    "timeout": 5
+   }
+  ],
+  "PostToolUse": [
+   {
+    "matcher": "run_command",
+    "hooks": [
+     {
+      "type": "command",
+      "command": "node ./scripts/hook.mjs",
+      "timeout": 5
+     }
+    ]
+   },
+   {
+    "matcher": "read_file|view_file",
+    "hooks": [
+     {
+      "type": "command",
+      "command": "node ./scripts/skill-usage-hook.mjs",
+      "timeout": 5
+     },
+     {
+      "type": "command",
+      "command": "node ./scripts/hook.mjs",
+      "timeout": 5
+     }
+    ]
+   },
+   {
+    "matcher": "read_file|read_multiple_files|read_many_files|open_file",
+    "hooks": [
+     {
+      "type": "command",
+      "command": "node ./scripts/hook.mjs",
+      "timeout": 5
+     }
+    ]
+   },
+   {
+    "matcher": "write_file|edit_file|write_to_file|replace_file_content|multi_replace_file_content",
+    "hooks": [
+     {
+      "type": "command",
+      "command": "node ./scripts/hook.mjs",
+      "timeout": 5
+     }
+    ]
+   }
+  ],
+  "PreToolUse": [
+   {
+    "matcher": "run_command",
+    "hooks": [
+     {
+      "type": "command",
+      "command": "node ./scripts/hook.mjs",
+      "timeout": 5
+     }
+    ]
+   }
+  ]
  }
 }
