@@ -5,7 +5,7 @@ import path from 'node:path';
 import readline from 'node:readline';
 import {Engine} from './engine.mjs';
 import {getListedTools,validateArgs} from './tools.mjs';
-import {dataDir,getA2AMode,getCompactMode,getAutoTrustMode,loadAllowlist,loadAntigravityWorkspaces,requireAuthorizedWorkspace} from './security.mjs';
+import {dataDir,getPilahMode,getCompactMode,getAutoTrustMode,loadAllowlist,loadAntigravityWorkspaces,requireAuthorizedWorkspace} from './security.mjs';
 import {getSessionTokenUsage} from './tokens.mjs';
 import {classifyMcpFailure} from './mcp-diagnostics.mjs';
 import {getMcpAppHtml} from './mcp-app.mjs';
@@ -65,9 +65,9 @@ function getActiveSession(){
 }
 function readResource(uri){
   if(uri==='ui://pilah/app.html')return {type:'html',html:getMcpAppHtml()};
-  if(uri.replace(/^a2a:\/\//,'pilah://')==='pilah://status'){
+  if(uri==='pilah://status'){
     return {
-      name:'pilah',version:server.version,mode:getA2AMode(),compact_mode:getCompactMode(),
+      name:'pilah',version:server.version,mode:getPilahMode(),compact_mode:getCompactMode(),
       auto_trust:getAutoTrustMode(),data_dir_configured:fs.existsSync(dataDir()),
       authorized_workspace_count:loadAllowlist().length,
       antigravity_workspace_count:loadAntigravityWorkspaces().length,
@@ -175,10 +175,10 @@ function route(req){
       const {name,arguments:args={}}=req.params||{};validateArgs(name,args);
       let result;
       switch(name){
-        case 'pilah_context':case 'a2a_context':case 'verifykit_context':result=engine.context(args);break;
-        case 'pilah_impact':case 'a2a_impact':case 'verifykit_impact':result=engine.impact(args);break;
-        case 'pilah_verify':case 'a2a_verify':case 'verifykit_verify':result=engine.verify(args);break;
-        case 'pilah_evidence':case 'a2a_evidence':case 'verifykit_evidence':result=engine.evidence(args);break;
+        case 'pilah_context':result=engine.context(args);break;
+        case 'pilah_impact':result=engine.impact(args);break;
+        case 'pilah_verify':result=engine.verify(args);break;
+        case 'pilah_evidence':result=engine.evidence(args);break;
         default:throw new Error('Unknown tool: '+name);
       }
       const text=JSON.stringify(result);
