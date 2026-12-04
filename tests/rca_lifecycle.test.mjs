@@ -161,10 +161,9 @@ test('RCA: branching, bounded Why depth, recurrence hints and plan references',(
 test('RCA: old SQLite incident/hypothesis tables migrate without losing rows',()=>{
  const root=fs.mkdtempSync(path.join(os.tmpdir(),'pilah-rca-legacy-'));
  try{
-  const dbRoot=path.join(root,'private');let s=new Store(dbRoot);s.close();
+  const dbRoot=path.join(root,'private');fs.mkdirSync(dbRoot,{recursive:true,mode:0o700});let s;
   const db=new Database(path.join(dbRoot,'a2a.sqlite'));
   try{
-   db.exec('DROP TABLE hypotheses; DROP TABLE incidents;');
    db.exec('CREATE TABLE incidents (id TEXT PRIMARY KEY, workspace_id TEXT NOT NULL, title TEXT NOT NULL, root_cause TEXT NOT NULL, state TEXT NOT NULL, revision_id TEXT NOT NULL, related_paths_json TEXT NOT NULL, criteria_json TEXT NOT NULL, evidence_ids_json TEXT NOT NULL, created_at TEXT NOT NULL);');
    db.exec('CREATE TABLE hypotheses (id TEXT PRIMARY KEY, workspace_id TEXT NOT NULL, incident_id TEXT, description TEXT NOT NULL, status TEXT NOT NULL, experiment TEXT, evidence_ids_json TEXT NOT NULL, created_at TEXT NOT NULL);');
    db.prepare('INSERT INTO incidents VALUES(?,?,?,?,?,?,?,?,?,?)').run('old-incident','old-ws','Legacy issue','old conjecture','evidence-linked','rev','[]','[]','[]','2026-01-01');
