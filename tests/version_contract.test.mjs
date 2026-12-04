@@ -18,7 +18,7 @@ test('package, plugin, doctor and MCP initialize expose the same version',()=>{
   const env={...process.env,HOME:home,USERPROFILE:home,PILAH_DATA_DIR:path.join(base,'data')};
   assert.equal(pkg.version,plugin.version);
   assert.match(getMcpAppHtml(),new RegExp('>v'+pkg.version.replaceAll('.',String.raw`\.`)+'<'));
-  assert.ok(getMcpAppHtml().includes('Status not verified'),'Dashboard cannot claim live validation');
+  assert.ok(getMcpAppHtml().includes('cannot independently verify whether the host has disabled or unloaded the plugin'),'Dashboard must not claim host-level activation state');
   const doctor=spawnSync(process.execPath,['scripts/pilah.mjs','doctor'],{cwd:root,env,encoding:'utf8',timeout:10000});
   assert.equal(doctor.status,0,doctor.stderr);
   assert.equal(JSON.parse(doctor.stdout).version,pkg.version);
