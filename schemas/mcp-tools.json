@@ -23,6 +23,7 @@
               "batch_query",
               "instructions",
               "plan",
+              "slices",
               "freshness",
               "tokens",
               "skeleton",
