@@ -5,15 +5,15 @@ import os from 'node:os';
 import path from 'node:path';
 import {spawnSync} from 'node:child_process';
 
-test('deterministic benchmark runs in a private temporary DB, never the caller A2A_DATA_DIR',()=>{
- const base=fs.mkdtempSync(path.join(os.tmpdir(),'a2a-bench-isolation-'));
+test('deterministic benchmark runs in a private temporary DB, never the caller PILAH_DATA_DIR',()=>{
+ const base=fs.mkdtempSync(path.join(os.tmpdir(),'pilah-bench-isolation-'));
  try{
    const userStore=path.join(base,'sensitive-user-state');
    fs.mkdirSync(userStore);
    fs.writeFileSync(path.join(userStore,'important.txt'),'UNCHANGED');
    const result=spawnSync(process.execPath,['benchmarks/bench.mjs'],{
      cwd:path.resolve('.'),
-     env:{...process.env,A2A_DATA_DIR:userStore,BENCH_FILES:'12'},
+     env:{...process.env,PILAH_DATA_DIR:userStore,BENCH_FILES:'12'},
      encoding:'utf8',timeout:15000
    });
    assert.equal(result.status,0,result.stderr);
