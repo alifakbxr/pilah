@@ -93,11 +93,7 @@ const BASE_SPECS = [
 ];
 
 export const TOOLS = BASE_SPECS.map(s => ({name: `pilah_${s.name}`, description: s.description, inputSchema: s.inputSchema}));
-// Compatibility aliases are callable, but never exposed by default to the model.
-export const A2A_COMPAT_TOOLS = BASE_SPECS.map(s => ({name: `a2a_${s.name}`, description: s.description, inputSchema: s.inputSchema}));
-export const LEGACY_TOOLS = BASE_SPECS.map(s => ({name: `verifykit_${s.name}`, description: s.description, inputSchema: s.inputSchema}));
-export const ALL_TOOLS = [...TOOLS, ...A2A_COMPAT_TOOLS, ...LEGACY_TOOLS];
-export const TOOL_NAMES = new Set(ALL_TOOLS.map(x=>x.name));
+export const TOOL_NAMES = new Set(TOOLS.map(x=>x.name));
 
 // The minimal profile is an opt-in host-compatibility projection. Only schema
 // keywords that validateValue() independently enforces may be omitted, plus
@@ -128,7 +124,7 @@ export function sanitizeSchemaForHost(schema) {
   return out;
 }
 export function getListedTools({schemaProfile=process.env.PILAH_MCP_SCHEMA_PROFILE}={}) {
-  const tools = process.env.A2A_LEGACY_TOOL_ALIASES === '1' ? ALL_TOOLS : TOOLS;
+  const tools = TOOLS;
   if (schemaProfile !== 'minimal') return tools;
   return tools.map(tool=>({...tool,inputSchema:sanitizeSchemaForHost(tool.inputSchema)}));
 }
@@ -189,7 +185,7 @@ function validateValue(spec, value, key) {
 }
 
 export function validateArgs(name,args){
-  const tool=ALL_TOOLS.find(t=>t.name===name);if(!tool)throw new Error('Unknown tool');
+  const tool=TOOLS.find(t=>t.name===name);if(!tool)throw new Error('Unknown tool');
   if(!args||typeof args!=='object'||Array.isArray(args))throw new Error('Arguments must be an object');
   const props=tool.inputSchema.properties;
   for(const key of Object.keys(args))if(!Object.hasOwn(props,key))throw new Error('Unknown argument: '+key);
