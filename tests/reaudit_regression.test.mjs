@@ -10,13 +10,13 @@ import {handleHookEvent,nativeProcessExitStatus} from '../scripts/hook.mjs';
 import {classifyNativeToolFailure} from '../src/native-tool-recovery.mjs';
 
 function fixture(){
-  const dir=fs.mkdtempSync(path.join(os.tmpdir(),'a2a-reaudit-'));
-  const saved=Object.fromEntries(['HOME','USERPROFILE','A2A_DATA_DIR','PLUGIN_DATA','VERIFYKIT_DATA_DIR'].map(k=>[k,process.env[k]]));
+  const dir=fs.mkdtempSync(path.join(os.tmpdir(),'pilah-reaudit-'));
+  const saved=Object.fromEntries(['HOME','USERPROFILE','PILAH_DATA_DIR','PLUGIN_DATA','PLUGIN_DATA'].map(k=>[k,process.env[k]]));
   const home=path.join(dir,'home'),workspace=path.join(dir,'workspace');
   fs.mkdirSync(home);fs.mkdirSync(path.join(workspace,'src'),{recursive:true});
   process.env.HOME=home;process.env.USERPROFILE=home;
-  process.env.A2A_DATA_DIR=path.join(dir,'private-data');
-  delete process.env.PLUGIN_DATA;delete process.env.VERIFYKIT_DATA_DIR;
+  process.env.PILAH_DATA_DIR=path.join(dir,'private-data');
+  delete process.env.PLUGIN_DATA;delete process.env.PLUGIN_DATA;
   fs.writeFileSync(path.join(workspace,'package.json'),JSON.stringify({name:'reaudit-fixture'}));
   fs.writeFileSync(path.join(workspace,'src','checkin.js'),'export const noDuplicatePrint = true;\n');
   authorizeWorkspace(workspace);
@@ -44,7 +44,7 @@ const hardwareCriteria={
 function report(f){
   fs.mkdirSync(path.join(f.workspace,'reports'),{recursive:true});
   const rel='reports/report.json';
-  const bytes=JSON.stringify({format:'a2a-test-report-v1',completed:true,
+  const bytes=JSON.stringify({format:'pilah-test-report-v1',completed:true,
     cases:[{name:'build',state:'passed'},{name:'second QR does not print',state:'passed'}]});
   fs.writeFileSync(path.join(f.workspace,rel),bytes);
   return rel;
@@ -205,7 +205,7 @@ test('P2 #42: automatic brain Markdown retention is disabled by default, require
     fs.writeFileSync(artifact,'# Public synthetic checklist\n- Different state\n');
     handleHookEvent(event,{baseDir:f.engine.store.base});
     assert.equal(list().length,1);
-    const cli=spawnSync(process.execPath,['scripts/a2a.mjs','artifact-autosnapshot','status'],
+    const cli=spawnSync(process.execPath,['scripts/pilah.mjs','artifact-autosnapshot','status'],
       {cwd:process.cwd(),encoding:'utf8'});
     assert.equal(cli.status,0,cli.stderr);
     assert.equal(JSON.parse(cli.stdout).artifact_auto_snapshot,'disabled');
