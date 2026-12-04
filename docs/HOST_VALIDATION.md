@@ -1,5 +1,7 @@
 # PILAH — installed Antigravity acceptance runbook
 
+Before host-level checks, run [`npm run mcp:check`](MCP_LIFECYCLE_DIAGNOSTICS.md) to verify the local MCP stdio contract. A local PASS is not evidence of IDE registration or model tool selection.
+
 This is a **manual, evidence-based** host acceptance plan. Repository CI and a CLI plugin listing cannot prove an agent loaded the skill, selected the right tool, or completed a coding task.
 
 ## Host preflight
