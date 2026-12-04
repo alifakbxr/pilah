@@ -17,7 +17,7 @@ function start(){
  const child=spawn(process.execPath,['src/mcp.mjs'],{
   cwd:path.resolve('.'),
   env:{...process.env,HOME:home,USERPROFILE:home,PILAH_DATA_DIR:path.join(base,'db'),
-   PILAH_RETIRED_ALIAS_FLAG:'0',PLUGIN_DATA:'',PLUGIN_DATA:''},
+   A2A_LEGACY_TOOL_ALIASES:'1',PLUGIN_DATA:''},
   stdio:['pipe','pipe','pipe']
  });
  let id=0;const pending=new Map(),errors=[];
