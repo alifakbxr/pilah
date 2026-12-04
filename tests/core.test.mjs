@@ -139,7 +139,8 @@ test('review operation returns context without inventing a verdict or executing 
   const result=e.verify({workspace:root,operation:'review'});
   assert.equal(result.operation,'review');
   assert.equal(result.verdict,'not_assessed');
-  assert.equal(result.execution.commands_executed,false);
+  assert.equal(result.execution.read_only_git_diff,true);
+  assert.equal(result.execution.project_commands_executed,false);
   assert.equal(result.execution.files_modified,false);
   assert.ok(Array.isArray(result.review_checklist));
   assert.ok(result.limitations.some(item=>item.includes('not an automated correctness verdict')));
