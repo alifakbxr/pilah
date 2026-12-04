@@ -1,5 +1,4 @@
-import fs from 'node:fs';
-import {safeFile,sha256} from './security.mjs';
+import {safeFile,sha256,readSafeBytesFile} from './security.mjs';
 
 const TASK_ID=/^[A-Za-z0-9_-]{12,64}$/;
 const MAX_FILE_BYTES=512*1024;
@@ -9,11 +8,11 @@ const MAX_CONTEXT_FILES=24;
 
 function readFingerprint(root,rel){
  const full=safeFile(root,rel);
- const stat=fs.statSync(full);
- if(!stat.isFile()||stat.size>MAX_FILE_BYTES)throw Error('Context file exceeds the supported size limit');
- const bytes=fs.readFileSync(full);
+ const read=readSafeBytesFile(full,{maxBytes:MAX_FILE_BYTES});
+ if(!read.ok)throw Error('Context file could not be safely read: '+read.reason);
+ const bytes=read.bytes;
  if(bytes.includes(0))throw Error('Binary files cannot be captured as task context');
- return {path:rel,content_sha:sha256(bytes),bytes:bytes.length,mtime_ms:stat.mtimeMs,ctime_ms:stat.ctimeMs};
+ return {path:rel,content_sha:sha256(bytes),bytes:bytes.length,mtime_ms:read.stat.mtimeMs,ctime_ms:read.stat.ctimeMs};
 }
 
 export function captureTaskContext(store,workspaceId,root,{taskId,expectedVersion,sourceRevision,paths=[]}={}){
@@ -77,6 +76,10 @@ export function restoreTaskContext(store,workspaceId,root,{taskId,currentRevisio
  const unchanged=[],changed=[],unavailable=[];let bytesRead=0;
  for(const file of files){
   try{
+   if(bytesRead+Number(file.bytes||0)>MAX_TOTAL_BYTES){
+    unavailable.push({path:file.file_path,role:file.role,reason:'restore_budget_exceeded'});
+    continue;
+   }
    const fingerprint=readFingerprint(root,file.file_path);
    bytesRead+=fingerprint.bytes;
    if(fingerprint.content_sha===file.content_sha)unchanged.push({path:file.file_path,role:file.role});
@@ -90,6 +93,9 @@ export function restoreTaskContext(store,workspaceId,root,{taskId,currentRevisio
   status:'checked',task_id:taskId,version:task.version,checkpoint_sequence:checkpoint.sequence,
   captured_revision:checkpoint.source_revision,current_revision:currentRevision,
   workspace_revision_changed:Boolean(currentRevision&&checkpoint.source_revision!==currentRevision),
+  revision_note:currentRevision&&checkpoint.source_revision!==currentRevision
+   ?'Workspace revision changed; only captured file fingerprints can establish whether these specific files remain reusable.'
+   :'Captured file fingerprints are scoped to this checkpoint, not a workspace-wide freshness proof.',
   checked_files:files.length,bytes_read:bytesRead,unchanged,changed,unavailable,
   captured_files_unchanged:reusable,requires_reread:!reusable,
   reread_paths:[...changed,...unavailable].map(x=>x.path),
