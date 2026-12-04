@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import {inspectMcpContract,runMcpCheck} from '../scripts/mcp-check.mjs';
 
 const config={mcpServers:{pilah:{command:'node',args:['${PLUGIN_ROOT}/src/mcp.mjs'],tools:{pilah_context:{eager:true}}}}};
@@ -50,4 +51,30 @@ test('real source checkout completes standard and minimal stdio probes',()=>{
  assert.equal(standard.schema_profile,'standard');
  assert.equal(minimal.schema_profile,'minimal');
  assert.ok(minimal.schema_bytes.total<standard.schema_bytes.total);
+});
+
+test('missing eager entrypoint or unknown configured tools fails local preflight',()=>{
+ const noEager={mcpServers:{pilah:{command:'node',args:['${PLUGIN_ROOT}/src/mcp.mjs'],tools:{}}}};
+ const result=inspectMcpContract({config:noEager,initialize,listedTools:tools});
+ assert.ok(result.errors.includes('pilah_context_not_configured_eager'));
+ const unknown={mcpServers:{pilah:{command:'node',args:['${PLUGIN_ROOT}/src/mcp.mjs'],tools:{pilah_context:{eager:true},not_a_tool:{eager:true}}}}};
+ const other=inspectMcpContract({config:unknown,initialize,listedTools:tools});
+ assert.ok(other.errors.includes('unrecognized_configured_tools'));
+});
+
+test('local MCP process uses and removes an isolated data directory',()=>{
+ let isolated;
+ const messages=[
+  {jsonrpc:'2.0',id:1,result:initialize.result},
+  {jsonrpc:'2.0',id:2,result:{tools}}
+ ];
+ const report=runMcpCheck({exec:(_command,_args,options)=>{
+  isolated=options.env.A2A_DATA_DIR;
+  assert.ok(isolated);
+  assert.notEqual(isolated,options.env.HOME);
+  assert.ok(fs.existsSync(isolated));
+  return {status:0,stdout:messages.map(x=>JSON.stringify(x)).join('\n')+'\n',stderr:''};
+ }});
+ assert.equal(report.status,'passed');
+ assert.equal(fs.existsSync(isolated),false);
 });
