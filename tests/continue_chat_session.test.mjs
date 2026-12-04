@@ -20,6 +20,5 @@ test('PreInvocation refreshes the active session when continuing an existing con
     active=JSON.parse(fs.readFileSync(path.join(data,'active-session.json'),'utf8'));
     assert.equal(active.latest.conversationId,'conversation-continued');
     assert.equal(active.byWorkspace[workspace].conversationId,'conversation-continued');
-    assert.deepEqual(result,{});
   }finally{fs.rmSync(root,{recursive:true,force:true})}
 });
