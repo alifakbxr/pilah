@@ -18,6 +18,7 @@ import {saveRecoveryCheckpoint,recoveryStatus} from './model-recovery.mjs';
 import {startTask,checkpointTask,getTask,linkTaskAgent} from './task-continuity.mjs';
 import {captureTaskContext,restoreTaskContext} from './task-context.mjs';
 import {analyzeTaskActivity} from './task-activity.mjs';
+import {inspectInstructionDrift} from './instruction-drift.mjs';
 import {classifyNativeToolFailure} from './native-tool-recovery.mjs';
 import {recordRcaIncident,addRcaHypothesis,assessRcaHypothesis,listRcaIncidents,listRcaHypotheses,deleteRcaIncident} from './rca.mjs';
 
@@ -151,7 +152,7 @@ export class Engine {
       return payload;
     }
 
-    const s=this.sync(workspace,{verifyIntegrity:action==='freshness'||action==='query'||action==='batch_query'||action==='inspect'});
+    const s=this.sync(workspace,{verifyIntegrity:action==='freshness'||action==='query'||action==='batch_query'||action==='instructions'||action==='inspect'});
     const base={
       workspace_id:s.wsId,
       revision:s.revision,
@@ -195,6 +196,10 @@ export class Engine {
       for(const fp of matchedFiles) rawBytes+=fileBytes.get(fp)||0;
       this.store.recordTelemetry(s.wsId,{toolName:'pilah_context',action:'query',rawScopeTokens:estimateTokens(rawBytes),responseTokens:estimateTokens(JSON.stringify(payload)),scanStats:s.scan_stats});
       return payload;
+    }
+    if(action==='instructions'){
+      const report=inspectInstructionDrift(s.root);
+      return {...base,...report,...(compact?{compact:true}:{})};
     }
     if(action==='freshness'){
       return {...base,evidence:freshness(this.store,s.wsId,s.root,s.revision),...(compact?{compact:true}:{})};
