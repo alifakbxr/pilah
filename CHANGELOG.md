@@ -19,7 +19,7 @@ All notable PILAH source changes are documented here. Versions in this file desc
 - **Bounded recommendation lifecycle:** Skill guidance deduplicates repeated recommendations while allowing a limited number of new task/phase recommendations within one conversation.
 - **Modern Skill-read observation:** successful complete `read_file` Skill reads are observed alongside legacy `view_file` reads.
 - **Human-readable guidance:** recommendations use plain language and clearly distinguish suggested Skills from Skills confirmed as loaded.
-- **Privacy-safe hook status:** the last Skill-guidance decision is stored locally as a bounded status record without prompts, transcripts, project paths or raw conversation IDs, and is exposed through `pilah://status.
+- **Privacy-safe hook status:** the last Skill-guidance decision is stored locally as a bounded status record without prompts, transcripts, project paths or raw conversation IDs, and is exposed through `pilah://status`.
 - **MCP protocol matrix fixture correction:** local lifecycle tests now simulate the exact protocol version requested for each compatibility probe.
 
 ## [1.2.0] - 2026-12-03
