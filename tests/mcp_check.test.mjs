@@ -1,0 +1,48 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {inspectMcpContract,runMcpCheck} from '../scripts/mcp-check.mjs';
+
+const config={mcpServers:{pilah:{command:'node',args:['${PLUGIN_ROOT}/src/mcp.mjs'],tools:{pilah_context:{eager:true}}}}};
+const tools=['pilah_context','pilah_impact','pilah_verify','pilah_evidence'].map(name=>({name,inputSchema:{type:'object',properties:{workspace:{type:'string'}}}}));
+const initialize={result:{protocolVersion:'2024-11-05',serverInfo:{name:'pilah',version:'1.2.0'}}};
+
+test('local MCP contract reports all expected tools and eager/lazy split',()=>{
+ const report=inspectMcpContract({config,initialize,listedTools:tools});
+ assert.equal(report.status,'passed');
+ assert.deepEqual(report.advertised_tools,['pilah_context','pilah_impact','pilah_verify','pilah_evidence']);
+ assert.deepEqual(report.eager_tools,['pilah_context']);
+ assert.deepEqual(report.lazy_tools,['pilah_impact','pilah_verify','pilah_evidence']);
+ assert.equal(report.host_registry,'not_tested');
+ assert.equal(report.live_agent_selection,'not_tested');
+});
+
+test('missing eager context is a failure, not a host-level diagnosis',()=>{
+ const report=inspectMcpContract({config,initialize,listedTools:tools.slice(1)});
+ assert.equal(report.status,'failed');
+ assert.deepEqual(report.missing_expected_tools,['pilah_context']);
+ assert.deepEqual(report.eager_tools_missing_from_server,['pilah_context']);
+ assert.equal(report.host_registry,'not_tested');
+});
+
+test('duplicate names and incompatible protocol fail closed',()=>{
+ const report=inspectMcpContract({config,initialize:{result:{protocolVersion:'2026-07-28'}},listedTools:[...tools,tools[0]]});
+ assert.equal(report.status,'failed');
+ assert.ok(report.errors.includes('mcp_initialize_failed'));
+ assert.ok(report.errors.includes('duplicate_tool_names'));
+});
+
+test('unexpected configured tools are disclosed without leaking local paths',()=>{
+ const altered={mcpServers:{pilah:{command:'node',args:['/private/home/plugin/src/mcp.mjs'],tools:{secret_tool:{eager:true}}}}};
+ const report=inspectMcpContract({config:altered,initialize,listedTools:tools});
+ assert.ok(report.errors.includes('plugin_mcp_config_invalid'));
+ assert.ok(report.unrecognized_configured_tools.includes('secret_tool'));
+ assert.equal(JSON.stringify(report).includes('/private/home'),false);
+});
+
+test('real source checkout completes the stdio contract probe',()=>{
+ const report=runMcpCheck();
+ assert.equal(report.status,'passed',JSON.stringify(report));
+ assert.equal(report.scope,'local_stdio_contract_only');
+ assert.equal(report.server_info.name,'pilah');
+ assert.equal(report.advertised_tools.length,4);
+});
