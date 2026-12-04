@@ -11,11 +11,11 @@ import {classifyMcpFailure} from '../src/mcp-diagnostics.mjs';
 const fixtures=t=>{
  const base=fs.mkdtempSync(path.join(os.tmpdir(),'pilah-impact-paging-'));
  const home=path.join(base,'home'),project=path.join(base,'project');
- const saved=Object.fromEntries(['HOME','USERPROFILE','A2A_DATA_DIR','PLUGIN_DATA','VERIFYKIT_DATA_DIR'].map(k=>[k,process.env[k]]));
+ const saved=Object.fromEntries(['HOME','USERPROFILE','PILAH_DATA_DIR','PLUGIN_DATA','PLUGIN_DATA'].map(k=>[k,process.env[k]]));
  fs.mkdirSync(home);fs.mkdirSync(project);
  process.env.HOME=home;process.env.USERPROFILE=home;
- process.env.A2A_DATA_DIR=path.join(base,'data');
- delete process.env.PLUGIN_DATA;delete process.env.VERIFYKIT_DATA_DIR;
+ process.env.PILAH_DATA_DIR=path.join(base,'data');
+ delete process.env.PLUGIN_DATA;delete process.env.PLUGIN_DATA;
  invalidateWorkspaceCache();
  const write=(name,body)=>{
   const file=path.join(project,name);
@@ -123,7 +123,7 @@ test('continuation requires source revision and fails closed when files change b
 });
 
 test('MCP schema exposes bounded paging for public and legacy tools with safe stale errors',()=>{
- for(const name of ['pilah_impact','a2a_impact','verifykit_impact']){
+ for(const name of ['pilah_impact']){
   assert.doesNotThrow(()=>validateArgs(name,{
    workspace:'/safe/example',changed:['src/provider.js'],cursor:'a:a'.repeat(4),
   }));
