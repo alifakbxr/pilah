@@ -154,7 +154,7 @@ export function planContext(store, workspaceId, {
     file.symbols = file.symbols.slice(0, MAX_SYMBOLS_PER_FILE);
     file.relations = file.relations.slice(0, 8);
     const snippetLines = file.symbols.length ? Math.min(100, file.symbols.length * 24) : 60;
-    file.estimated_tokens = Math.max(40, Math.min(900, Math.ceil(snippetLines * 18)));
+    file.estimated_tokens = Math.max(40, Math.min(900, Math.ceil(snippetLines * 10)));
   }
 
   const ranked = [...fileMap.values()]
