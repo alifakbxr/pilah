@@ -11,10 +11,10 @@ test('Python relative imports and src-layout module imports appear in directiona
  const base=fs.mkdtempSync(path.join(os.tmpdir(),'pilah-python-imports-'));
  const home=path.join(base,'home'),root=path.join(base,'app');
  fs.mkdirSync(home);fs.mkdirSync(root);
- const env={HOME:process.env.HOME,USERPROFILE:process.env.USERPROFILE,A2A_DATA_DIR:process.env.A2A_DATA_DIR};
+ const env={HOME:process.env.HOME,USERPROFILE:process.env.USERPROFILE,PILAH_DATA_DIR:process.env.PILAH_DATA_DIR};
  let engine;
  try{
-  process.env.HOME=home;process.env.USERPROFILE=home;process.env.A2A_DATA_DIR=path.join(base,'data');
+  process.env.HOME=home;process.env.USERPROFILE=home;process.env.PILAH_DATA_DIR=path.join(base,'data');
   invalidateWorkspaceCache();
   const write=(p,s)=>{const f=path.join(root,p);fs.mkdirSync(path.dirname(f),{recursive:true});fs.writeFileSync(f,s)};
   write('pyproject.toml','[project]\nname="pilah-test"\n');
