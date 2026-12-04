@@ -25,10 +25,16 @@ const META_SERVER_INFO='io.modelcontextprotocol/serverInfo';
 let connectionEra=null;
 let legacyProtocolVersion=null;
 const io=readline.createInterface({input:process.stdin,crlfDelay:Infinity,terminal:false});
-const answer=(id,result,error)=>{
+const answer=(id,result,error,method)=>{
   const modern=connectionEra==='modern'&&!error;
+  const cacheable=modern&&['tools/list','prompts/list','resources/list','resources/read'].includes(method);
+  const cacheHints=cacheable?{
+    ttlMs:method==='resources/read'?0:300000,
+    cacheScope:method==='resources/read'?'private':'public'
+  }:{};
   const payload=modern?{
     ...result,
+    ...cacheHints,
     resultType:'complete',
     _meta:{...(result?._meta||{}),[META_SERVER_INFO]:server}
   }:result;
@@ -117,7 +123,7 @@ function selectModernRequest(req){
   return requested;
 }
 function modernCapabilities(){
-  return {tools:{},resources:{}};
+  return {tools:{},resources:{},prompts:{}};
 }
 
 function route(req){
@@ -209,8 +215,8 @@ io.on('line',(line)=>{
     if(req.params?._meta!==undefined)try{selectModernRequest(req)}catch{}
     return;
   }
-  try{answer(req.id,route(req))}catch(e){
-    if(req.method==='tools/call'){answer(req.id,{content:[{type:'text',text:JSON.stringify(classifyMcpFailure(req.params?.name,e))}],isError:true});return}
+  try{answer(req.id,route(req),null,req.method)}catch(e){
+    if(req.method==='tools/call'){answer(req.id,{content:[{type:'text',text:JSON.stringify(classifyMcpFailure(req.params?.name,e))}],isError:true},null,req.method);return}
     if(req.method==='resources/read'&&e?.code!==-32002&&e?.code!==-32602){
       const safe=classifyMcpFailure('resources/read',e);
       answer(req.id,null,{code:-32000,message:safe.code+': '+safe.message});return;
