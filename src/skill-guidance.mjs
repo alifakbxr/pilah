@@ -4,6 +4,7 @@ import {sanitizeConversationId} from './tokens.mjs';
 import {Store} from './storage.mjs';
 import {routeCapabilities} from './capability-router.mjs';
 import {getTask} from './task-continuity.mjs';
+import {recoveryStatus} from './model-recovery.mjs';
 export function recommendSkillGuidance(payload,baseDir,{throwErrors=false}={}){
  const conversationId=sanitizeConversationId(payload?.conversationId),latestInput=typeof payload?.lastUserInput==='string'?payload.lastUserInput:'';
  if(getA2AMode()!=='always-on'||!conversationId||!latestInput.trim()||latestInput.length>4000)return{};
@@ -16,13 +17,16 @@ export function recommendSkillGuidance(payload,baseDir,{throwErrors=false}={}){
   const saved=getTask(store,workspaceId,{conversationId});
   const taskState=saved.status==='found'?saved.task:null;
   const checkpoint=taskState?.latest_checkpoint;
-  const continuity=[taskState?.goal,taskState?.phase,checkpoint?.next_action,
-   ...(Array.isArray(checkpoint?.pending)?checkpoint.pending.slice(0,3):[])].filter(Boolean).join(' ');
+  const recovery=taskState?null:recoveryStatus(store,workspaceId,{conversationId}).checkpoint;
+  const continuity=[taskState?.goal||recovery?.task_summary,taskState?.phase,
+   checkpoint?.next_action||recovery?.next_steps?.[0],
+   ...(Array.isArray(checkpoint?.pending)?checkpoint.pending.slice(0,3):[]),
+   ...(Array.isArray(recovery?.pending_tests)?recovery.pending_tests.slice(0,2):[])].filter(Boolean).join(' ');
   const task=[continuity,latestInput].filter(Boolean).join(' ').slice(0,4000);
   const routing=routeCapabilities({task,host,home:getHomeDir(),workspace,workspaceId,store}),r=routing.skills;
   if(r.status!=='recommended'||r.confidence!=='high'||!r.recommendations.length)return{};
   const names=r.recommendations.slice(0,2).map(x=>x.name);
-  const taskScope=taskState?taskState.id+'|'+taskState.phase:'untracked';
+  const taskScope=taskState?taskState.id+'|'+taskState.phase:recovery?'checkpoint|'+sha256(recovery.task_summary):'untracked';
   const fingerprint=sha256(names.join('|')+'|'+taskScope);
   if(!store.shouldInjectSkillRecommendation({workspaceId,conversationId,fingerprint}))return{};
   return{injectSteps:[{systemMessage:{systemMessage:'PILAH found project guides that may help with this step: '+names.join(', ')+'. Consider them only if they are available and relevant. They have been suggested, not confirmed as loaded; continue with the project’s normal workflow.'}}]};
