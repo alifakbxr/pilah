@@ -76,12 +76,15 @@ test('skill and opt-in hook document real host MCP namespace without forcing use
  assert.match(ALWAYS_ON_POLICY,/No chains without new evidence/);
 });
 
-test('MCP App reference panel never fabricates measured savings, live status or verified permissions',()=>{
- const html=getMcpAppHtml();
- assert.ok(html.includes('Status not verified'));
- assert.ok(html.includes('Unknown (no live query)'));
- assert.ok(html.includes('Not tested by this view'));
- assert.ok(html.includes('Illustration only'));
+test('MCP App dashboard separates observed session data from unverified host state',()=>{
+ const html=getMcpAppHtml({session:{status:'not_observed'},mode:'on-demand',graph:{nodes:[],edges:[]}});
+ assert.ok(html.includes('Session not observed'));
+ assert.ok(html.includes('Session observed'));
+ assert.ok(html.includes('No usage evidence in this snapshot'));
+ assert.ok(html.includes('Token and payload estimates are not provider billing'));
+ assert.ok(html.includes('cannot independently verify whether the host has disabled or unloaded the plugin'));
+ assert.ok(html.includes('Memory Graph'));
+ assert.ok(html.includes('Task memory graph'));
  assert.ok(!html.includes('Enabled (70% cut)'));
  assert.ok(!html.includes('Native-First Active'));
  assert.ok(!html.includes('window.addEventListener(\'message\''));
