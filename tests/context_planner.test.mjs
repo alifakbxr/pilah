@@ -66,6 +66,21 @@ test('context plan enforces context budget and exposes deferred files',()=>{
   assert.equal(result.context_budget.estimate_basis.includes('not tokenizer output'),true);
 });
 
+test('retrieval evaluation measures precision, recall and reciprocal rank within budget',()=>{
+ const expected=['src/billing/payment-service.ts','src/billing/money.ts','src/api/checkout.ts','tests/payment.test.ts'];
+ const result=planContext(fixtureStore(),'workspace-1',{task:'reconcile invoice payment totals and checkout',budgetTokens:5000});
+ const ranked=result.selected_files.map(file=>file.path);
+ const relevant=ranked.filter(file=>expected.includes(file));
+ const precision=relevant.length/Math.max(1,ranked.length);
+ const recall=relevant.length/expected.length;
+ const firstRelevant=ranked.findIndex(file=>expected.includes(file));
+ const reciprocalRank=firstRelevant<0?0:1/(firstRelevant+1);
+ assert.ok(precision>=0.75,'precision='+precision+' ranked='+ranked.join(','));
+ assert.equal(recall,1);
+ assert.equal(reciprocalRank,1);
+ assert.ok(result.context_budget.estimated_selected_tokens<=result.context_budget.requested_tokens);
+});
+
 test('context plan validates task, budget and relative seed paths',()=>{
   assert.throws(()=>planContext(fixtureStore(),'workspace-1',{task:'   '}),/non-empty/);
   assert.throws(()=>planContext(fixtureStore(),'workspace-1',{task:'payment',budgetTokens:100}),/250 to 8000/);
