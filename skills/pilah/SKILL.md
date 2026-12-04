@@ -11,7 +11,7 @@ Antigravity executes and chooses native tools. PILAH is optional, read-first cod
 
 1. **0 calls:** trivial UI text, isolated edits, already-understood bugs. Inspect existing project code and edit with native tools; don't invoke PILAH just because the skill was mentioned.
 2. **Scope:** before risky code, identify callers, affected tests, config, permission boundaries and available platform primitives. Prefer the smallest complete change.
-3. **Cross-file uncertainty:** one eager `pilah_context` query for a specific symbol. Discover its actual MCP name in `/mcp` (commonly `mcp_pilah_pilah_pilah_context`); never assume. For lazy `pilah_impact`, inspect its schema and call the exact `ServerName`, `ToolName` and `Arguments` via `call_mcp_tool`. Never invent MCP proof; if unavailable, proceed natively and disclose.
+3. **Cross-file uncertainty:** one eager `pilah_context` query for a specific symbol. Use `/mcp` to discover the actual server from `/mcp` (commonly `mcp_pilah_pilah_pilah_context`); never assume. For advanced impact, discover lazy `pilah_impact` schema and call exact `ServerName`, `ToolName` and `Arguments` via `call_mcp_tool`. Never invent MCP proof; if unavailable, proceed natively and disclose.
    **Batch:** use `batch_query` only for 2–6 distinct, necessary symbols. **Instruction audit:** use `instructions` only when project rules may be stale, duplicated or conflicting; it reports candidates and never edits them.
    **Truncated impact:** only when missing entries matter, follow `pagination.*.next_cursor` using `pilah_impact(cursor)`. Stop at null; never infer runtime proof.
 4. **Debug:** reproduce the failure; form a falsifiable hypothesis. Apply 5 Whys only to repeated, risky or unclear defects, not trivial work.
