@@ -386,7 +386,7 @@ export class Engine {
           'Confirm regression tests cover both success and negative paths.',
           'Report only actionable findings with a changed location, failure mechanism and supporting evidence.'
         ],
-        execution:{read_only:true,commands_executed:false,files_modified:false,automatic_workers_launched:false},
+        execution:{read_only:true,read_only_git_diff:true,project_commands_executed:false,files_modified:false,automatic_workers_launched:false},
         limitations:[
           'This is a review context packet, not an automated correctness verdict or a model-generated finding list.',
           'Tracked git diff only; untracked files are not included unless explicitly inspected by the host.',
