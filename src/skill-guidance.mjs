@@ -26,6 +26,5 @@ export function recommendSkillGuidance(payload,baseDir,{throwErrors=false}={}){
   const fingerprint=sha256(names.join('|')+'|'+taskScope);
   if(!store.shouldInjectSkillRecommendation({workspaceId,conversationId,fingerprint}))return{};
   return{injectSteps:[{systemMessage:{systemMessage:'PILAH found project guides that may help with this step: '+names.join(', ')+'. Consider them only if they are available and relevant. They have been suggested, not confirmed as loaded; continue with the project’s normal workflow.'}}]};
- }
  }catch(e){debugLog('skill_recommendation',e);if(throwErrors)throw e;return{}}finally{try{store?.close()}catch{}}
 }
