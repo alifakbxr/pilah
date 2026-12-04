@@ -44,7 +44,7 @@ test('source slices enforce per-slice, aggregate and compact line budgets',()=>{
 test('source slices reject traversal, sensitive paths, binary files and invalid ranges',()=>{
  const f=workspace();
  try{
-  assert.throws(()=>readContextSlices(f.root,['../outside.js:1-2']),/relative\/path/);
+  assert.throws(()=>readContextSlices(f.root,['../outside.js:1-2']),/Blocked unsafe/);
   assert.throws(()=>readContextSlices(f.root,['.env:1-1']),/Sensitive or ignored/);
   assert.throws(()=>readContextSlices(f.root,['src/binary.bin:1-2']),/Binary files/);
   assert.throws(()=>readContextSlices(f.root,['src/a.js:0-2']),/positive, ordered/);
