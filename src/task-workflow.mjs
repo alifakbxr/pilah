@@ -3,15 +3,15 @@ const COMPLEXITIES = new Set(['low','medium','high']);
 const RISKS = new Set(['low','medium','high','critical']);
 
 function inferType(task) {
-  if (/\\b(?:bug|fix|broken|error|crash|regression|fails?)\\b/i.test(task)) return 'bugfix';
-  if (/\\b(?:add|build|create|implement|introduce|support)\\b/i.test(task)) return 'feature';
-  if (/\\b(?:refactor|restructure|rewrite|migrate|upgrade)\\b/i.test(task)) return 'refactor';
-  if (/\\b(?:review|audit|inspect|security|risk)\\b/i.test(task)) return 'review';
-  if (/\\b(?:research|investigate|compare|understand)\\b/i.test(task)) return 'research';
+  if (/\b(?:bug|fix|broken|error|crash|regression|fails?)\b/i.test(task)) return 'bugfix';
+  if (/\b(?:add|build|create|implement|introduce|support)\b/i.test(task)) return 'feature';
+  if (/\b(?:refactor|restructure|rewrite|migrate|upgrade)\b/i.test(task)) return 'refactor';
+  if (/\b(?:review|audit|inspect|security|risk)\b/i.test(task)) return 'review';
+  if (/\b(?:research|investigate|compare|understand)\b/i.test(task)) return 'research';
   return 'maintenance';
 }
 function inferRisk(task) {
-  return /\\b(?:auth|authorization|permission|tenant|payment|billing|checkout|refund|migration|secret|credential|security|delete|purge)\\b/i.test(task)
+  return /\b(?:auth|authorization|permission|tenant|payment|billing|checkout|refund|migration|secret|credential|security|delete|purge)\b/i.test(task)
     ? 'high' : 'low';
 }
 function phase(id, objective, doneWhen, evidence, skipIf = null) {
