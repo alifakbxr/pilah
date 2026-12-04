@@ -30,12 +30,12 @@ function fixture(){
     scenarios.push({id,requirement,critical:true,required_evidence_types,verdict:'passed',evidence:[evidence]});
     requirements.push({id,requirement_sha256:crypto.createHash('sha256').update(requirement).digest('hex'),critical:true,required_evidence_types});
   }
-  const registry={schema:'a2a-acceptance-registry-v1',scenarios:requirements};
+  const registry={schema:'pilah-acceptance-registry-v1',scenarios:requirements};
   const manifest={
     revision,evaluator:{independent:true,name:'independent-fixture'},
     scenarios,critical_defects:[],
     release_target:{
-      repository:'alifakbxr/a2a',commit_sha:sha,version:'2.0.1',
+      repository:'alifakbxr/pilah',commit_sha:sha,version:'2.0.1',
       acceptance_registry_sha256:crypto.createHash('sha256').update(JSON.stringify(registry)).digest('hex'),
       real_antigravity_validation:true,privacy_reviewed:true,repeated_benchmark_verified:true
     }
@@ -49,7 +49,7 @@ function fixture(){
     })),reviewerPriv).toString('base64')
   };
   return {
-    repository:'alifakbxr/a2a',eventName:'release',ref:'refs/tags/v2.0.1',
+    repository:'alifakbxr/pilah',eventName:'release',ref:'refs/tags/v2.0.1',
     checkoutSha:sha,mainSha:sha,approvedSha:sha,packageVersion:'2.0.1',
     manifest,trustKeys,registry
   };
@@ -110,10 +110,10 @@ test('all package workflows run the release gate before publishing',()=>{
   for(const file of ['.github/workflows/publish-npm.yml','.github/workflows/publish-github-package.yml']){
     const txt=fs.readFileSync(new URL('../'+file,import.meta.url),'utf8');
     assert.match(txt,/node scripts\/release-authorization\.mjs/);
-    assert.match(txt,/A2A_RELEASE_APPROVED_SHA/);
-    assert.match(txt,/A2A_RELEASE_EVIDENCE_B64/);
-    assert.match(txt,/A2A_RELEASE_TRUST_KEYS_B64/);
-    assert.match(txt,/A2A_RELEASE_REGISTRY_B64/);
+    assert.match(txt,/PILAH_RELEASE_APPROVED_SHA/);
+    assert.match(txt,/PILAH_RELEASE_EVIDENCE_B64/);
+    assert.match(txt,/PILAH_RELEASE_TRUST_KEYS_B64/);
+    assert.match(txt,/PILAH_RELEASE_REGISTRY_B64/);
     assert.ok(txt.indexOf('node scripts/release-authorization.mjs')<txt.indexOf('npm publish'));
     assert.ok(!txt.includes('force_publish'));
   }
@@ -125,13 +125,13 @@ test('publish CLI refuses missing authorization and emits no secret contents',()
     cwd:path.resolve('.'),
     env:{
       ...process.env,
-      GITHUB_REPOSITORY:'alifakbxr/a2a',
+      GITHUB_REPOSITORY:'alifakbxr/pilah',
       GITHUB_EVENT_NAME:'workflow_dispatch',
       GITHUB_REF:'refs/heads/v2.0.1',
-      A2A_RELEASE_APPROVED_SHA:'',
-      A2A_RELEASE_EVIDENCE_B64:'',
-      A2A_RELEASE_TRUST_KEYS_B64:'',
-      A2A_RELEASE_REGISTRY_B64:''
+      PILAH_RELEASE_APPROVED_SHA:'',
+      PILAH_RELEASE_EVIDENCE_B64:'',
+      PILAH_RELEASE_TRUST_KEYS_B64:'',
+      PILAH_RELEASE_REGISTRY_B64:''
     },
     encoding:'utf8',timeout:10000
   });
@@ -157,7 +157,7 @@ test('publish workflows always require signed release evidence, without bypass',
   const gates=yaml.match(/node scripts\/release-authorization\.mjs/g)||[];
   assert.ok(gates.length>=1,file+' must invoke authorization');
   assert.match(yaml,/node scripts\/release-authorization\.mjs/);
-  assert.doesNotMatch(yaml,/skipping external gate|if \[ -n "\$A2A_RELEASE_EVIDENCE_B64" \]/,
+  assert.doesNotMatch(yaml,/skipping external gate|if \[ -n "\$PILAH_RELEASE_EVIDENCE_B64" \]/,
     'Missing signed evidence must fail closed');
   assert.match(yaml,/git fetch origin main --no-tags\s*\n\s*node scripts\/release-authorization\.mjs/,
     'Authorization must not be conditional on secret presence');
