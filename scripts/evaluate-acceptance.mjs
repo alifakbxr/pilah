@@ -12,7 +12,7 @@ const statuses=new Set(['passed','failed','partial','blocked','not-tested']);
 const types=new Set(['junit','tap','browser','security','performance','accessibility','manual','integration']);
 const digest=v=>typeof v==='string'&&/^[0-9a-f]{64}$/i.test(v);
 export function attestationPayload({revision,scenarioId,evidence}){
- return JSON.stringify({schema:'a2a-attestation-v2',revision,scenario_id:scenarioId,outcome:evidence.outcome,type:evidence.type,reference:evidence.reference,checked_at:evidence.checked_at,artifact_sha256:evidence.artifact_sha256,assertion_count:evidence.assertion_count});
+ return JSON.stringify({schema:'pilah-attestation-v2',revision,scenario_id:scenarioId,outcome:evidence.outcome,type:evidence.type,reference:evidence.reference,checked_at:evidence.checked_at,artifact_sha256:evidence.artifact_sha256,assertion_count:evidence.assertion_count});
 }
 export function validateEvidenceSignature({revision,scenarioId,evidence,trustKeys={}}){
  if(!isObj(evidence)||evidence.outcome!=='passed'||evidence.revision!==revision||!types.has(evidence.type)||!digest(evidence.artifact_sha256)||!Number.isSafeInteger(evidence.assertion_count)||evidence.assertion_count<1||typeof evidence.reference!=='string'||!evidence.reference.trim()||typeof evidence.checked_at!=='string'||Number.isNaN(Date.parse(evidence.checked_at)))return false;
@@ -81,7 +81,7 @@ export function assessRelease(input,{trustKeys={},requiredScenarios=null}={}){
  for(const d of defects){check(isObj(d)&&typeof d.id==='string'&&d.id.trim(),'Invalid critical defect record');if(d.status!=='resolved-and-retested')blockers.push({defect_id:d.id,reason:'Unresolved or unverified critical defect'});}
  const passed=results.filter(x=>x.verdict==='passed').length;
  const release_ready=scopeVerified&&passed===results.length&&blockers.length===0;
- return {schema:'a2a-release-gate-v2',revision:input.revision,verdict:release_ready?'eligible-for-review':'blocked',release_ready,scope_verified:scopeVerified,scenarios:{passed,total:results.length,results},blockers,limits:['Key verification attests the claimed issuer, not that tests were executed honestly','An independent assessor must review runner provenance, scenario semantics, browser/build identity and hidden dependencies','Missing or untrusted evidence never counts as passed','Independent frozen acceptance registry must be pinned outside the implementation repository','An eligible-for-review result is NOT production security certification']};
+ return {schema:'pilah-release-gate-v2',revision:input.revision,verdict:release_ready?'eligible-for-review':'blocked',release_ready,scope_verified:scopeVerified,scenarios:{passed,total:results.length,results},blockers,limits:['Key verification attests the claimed issuer, not that tests were executed honestly','An independent assessor must review runner provenance, scenario semantics, browser/build identity and hidden dependencies','Missing or untrusted evidence never counts as passed','Independent frozen acceptance registry must be pinned outside the implementation repository','An eligible-for-review result is NOT production security certification']};
 }
 export function assessFile(file,{trustKeyFile=null,requiredScenarioFile=null}={}){
  const evidence=readSafeJsonFile(file,{maxBytes:1024*1024});
@@ -98,7 +98,7 @@ export function assessFile(file,{trustKeyFile=null,requiredScenarioFile=null}={}
   const registry=readSafeJsonFile(requiredScenarioFile,{maxBytes:64*1024});
   check(registry.ok,'Unsafe or invalid pinned acceptance registry');
   const pinned=registry.value;
-  check(isObj(pinned)&&pinned.schema==='a2a-acceptance-registry-v1'&&Array.isArray(pinned.scenarios),'Invalid frozen acceptance registry');
+  check(isObj(pinned)&&pinned.schema==='pilah-acceptance-registry-v1'&&Array.isArray(pinned.scenarios),'Invalid frozen acceptance registry');
   requiredScenarios=pinned.scenarios;
  }
  return assessRelease(evidence.value,{trustKeys:keys,requiredScenarios});
