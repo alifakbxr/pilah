@@ -75,6 +75,29 @@ test('inspect indexes code without private .env',()=>withEngine((e,root)=>{
 test('symbol query and relationship graph provide source-backed location',()=>withEngine((e,root)=>{
   const q=e.context({workspace:root,action:'query',query:'login'});assert.ok(q.nodes.some(n=>n.kind==='symbol'&&n.file==='src/auth.js'));assert.ok(q.relations.some(n=>n.kind==='DECLARES'));
 }));
+test('batch symbol query combines bounded results in one context call',()=>withEngine((e,root,write)=>{
+  for(let i=0;i<18;i++)write('src/page'+i+'.js',`export function page${i}(){ return true }\n`);
+  const result=e.context({workspace:root,action:'batch_query',queries:['login','page'],limit:5});
+  assert.equal(result.action,'batch_query');
+  assert.equal(result.results.length,2);
+  assert.ok(result.nodes.some(n=>n.kind==='symbol'&&n.label==='login'));
+  assert.ok(result.nodes.some(n=>n.kind==='symbol'&&n.label==='page0'));
+  assert.ok(result.results.every(q=>Array.isArray(q.node_ids)&&Array.isArray(q.relation_keys)));
+  assert.ok(result.nodes.length<=24);
+  assert.ok(result.relations.length<=48);
+  assert.equal(result.limits.max_queries,6);
+  assert.equal(result.uncertainty.some(x=>x.includes('not semantic references')),true);
+  assert.throws(()=>e.context({workspace:root,action:'batch_query',queries:['login','LOGIN']}),/Duplicate batch queries/);
+  assert.throws(()=>e.context({workspace:root,action:'batch_query',queries:[]}),/1 to 6/);
+}));
+test('batch symbol query reports deterministic truncation without claiming complete matches',()=>withEngine((e,root,write)=>{
+  for(let i=0;i<30;i++)write('src/feature'+i+'.js',`export function sharedSymbol${i}(){ return ${i} }\n`);
+  const result=e.context({workspace:root,action:'batch_query',queries:['sharedSymbol'],limit:8});
+  assert.equal(result.results[0].nodes_truncated,true);
+  assert.equal(result.results[0].candidate_nodes_seen,9);
+  assert.equal(result.truncation.output_truncated,true);
+  assert.ok(result.nodes.length<=24);
+}));
 test('impact finds reverse import dependencies and suggested tests',()=>withEngine((e,root)=>{
   const r=e.impact({workspace:root,changed:['src/auth.js']});assert.ok(r.affected.some(n=>n.path==='src/page.js'));assert.ok(r.affected.some(n=>n.path==='tests/auth.test.js'));assert.ok(r.related_tests.includes('tests/auth.test.js'));
   assert.equal(r.coverage.graph_visit_limit_reached,false);
