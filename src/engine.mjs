@@ -22,6 +22,7 @@ import {inspectInstructionDrift,collectInstructionLearnings} from './instruction
 import {planContext} from './context-planner.mjs';
 import {planTaskWorkflow} from './task-workflow.mjs';
 import {collectReviewDiff} from './review-context.mjs';
+import {readContextSlices} from './context-slices.mjs';
 import {proposeRiskTests} from './risk-guidance.mjs';
 import {classifyNativeToolFailure} from './native-tool-recovery.mjs';
 import {recordRcaIncident,addRcaHypothesis,assessRcaHypothesis,listRcaIncidents,listRcaHypotheses,deleteRcaIncident} from './rca.mjs';
@@ -83,6 +84,11 @@ export class Engine {
     const compact=getCompactMode();
     if(action==='query'&&query.length>160)throw new Error('query must be at most 160 characters');
     if(action==='orchestration'){requireAuthorizedWorkspace(workspace);return adviseOrchestration(task)}
+    if(action==='slices'){
+      const s=this.sync(workspace,{verifyIntegrity:true});
+      const sliced=readContextSlices(s.root,queries,{compact});
+      return {workspace_id:s.wsId,revision:s.revision,read_only:true,...sliced};
+    }
     if(action==='plan'){
       const s=this.sync(workspace,{verifyIntegrity:true});
       const planned=planContext(this.store,s.wsId,{task:query,seedFiles:files,budgetTokens:2500,compact});
