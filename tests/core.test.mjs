@@ -122,7 +122,7 @@ test('context slices expose bounded source excerpts through the engine',()=>with
 }));
 
 test('task context plan selects budgeted symbols and direct graph evidence',()=>withEngine((e,root,write)=>{
-  const result=e.context({workspace:root,action:'plan',query:'update login page authentication flow',budget_tokens:2500});
+  const result=e.context({workspace:root,action:'plan',query:'update login page authentication flow',budget_tokens:250});
   assert.equal(result.action,'plan');
   assert.equal(result.read_only,true);
   assert.equal(result.revision,e.resolveMeta(root).revision);
@@ -131,6 +131,8 @@ test('task context plan selects budgeted symbols and direct graph evidence',()=>
   assert.ok(result.selected_files.some(file=>file.path==='tests/auth.test.js'));
   assert.ok(result.selected_files.find(file=>file.path==='src/auth.js').symbols.some(symbol=>symbol.name==='login'));
   assert.ok(result.context_budget.estimated_selected_tokens<=result.context_budget.requested_tokens);
+  assert.equal(result.context_budget.requested_tokens,250);
+  assert.throws(()=>validateArgs('pilah_context',{workspace:root,action:'plan',query:'login',budget_tokens:200}),/Invalid integer/);
 }));
 
 test('impact finds reverse import dependencies and suggested tests',()=>withEngine((e,root)=>{
