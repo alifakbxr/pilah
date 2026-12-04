@@ -11,7 +11,9 @@ All notable PILAH source changes are documented here. Versions in this file desc
 - **Instruction quality audit:** pilah_context action=instructions fingerprints bounded instruction files, identifies drift, duplicates and possible conflicts, scores quality signals and surfaces revision-matched decisions from completed task handoffs as approval-gated proposals without editing project rules.
 - **Positive and negative skill-routing evaluations:** adds representative specialist prompts and routine-task abstention checks to measure routing precision and coverage.
 - **Bounded batch symbol queries:** pilah_context action=batch_query resolves up to six distinct symbols/terms in one read-only call, deduplicates shared nodes/relations and reports explicit per-query and aggregate truncation.
-- **Local MCP lifecycle diagnostics:** npm run mcp:check performs a read-only local stdio initialize/tools-list probe and validates the configured entrypoint, tool inventory and eager/lazy split without claiming live Antigravity registry acceptance.
+- **Local MCP lifecycle diagnostics:** npm run mcp:check performs the complete initialize/initialized-notification/tools-list stdio lifecycle in isolated HOME, user-profile, application-data and plugin-data roots; it validates the configured entrypoint, tool inventory and eager/lazy split without claiming live Antigravity registry acceptance.
+- **Adaptive source-window budgets:** `pilah_context(action="plan", budget_tokens=...)` now honors the caller's bounded 250–8,000 estimate budget, applies the Compact cap, uses a conservative byte/line source-window estimate and never exceeds the selected budget to force seed files.
+- **Descriptor-pinned source slices:** bounded source excerpts now use no-follow, size-limited descriptor reads with inode and metadata checks to reduce symlink and time-of-check/time-of-use risks.
 - **Opt-in schema compatibility profile:** PILAH_MCP_SCHEMA_PROFILE=minimal omits only schema bounds independently enforced by PILAH's runtime validator plus the non-validating default annotation. Standard schema output remains the default; runtime validation is unchanged.
 
 ## [1.2.0] - 2026-12-03
