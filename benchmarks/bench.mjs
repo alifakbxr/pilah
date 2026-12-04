@@ -5,10 +5,10 @@ import os from 'node:os';
 import {performance} from 'node:perf_hooks';
 import {Engine} from '../src/engine.mjs';
 import {authorizeWorkspace} from '../src/security.mjs';
-const base=fs.mkdtempSync(path.join(os.tmpdir(),'verifykit-bench-'));
-const old={HOME:process.env.HOME,USERPROFILE:process.env.USERPROFILE,A2A_DATA_DIR:process.env.A2A_DATA_DIR,VERIFYKIT_DATA_DIR:process.env.VERIFYKIT_DATA_DIR};
+const base=fs.mkdtempSync(path.join(os.tmpdir(),'pilah-bench-'));
+const old={HOME:process.env.HOME,USERPROFILE:process.env.USERPROFILE,PILAH_DATA_DIR:process.env.PILAH_DATA_DIR,PLUGIN_DATA:process.env.PLUGIN_DATA};
 try{
-  process.env.HOME=base;process.env.USERPROFILE=base;process.env.A2A_DATA_DIR=path.join(base,'data');process.env.VERIFYKIT_DATA_DIR=path.join(base,'data');
+  process.env.HOME=base;process.env.USERPROFILE=base;process.env.PILAH_DATA_DIR=path.join(base,'data');delete process.env.PLUGIN_DATA;
   const work=path.join(base,'fixture');fs.mkdirSync(path.join(work,'src'),{recursive:true});
   fs.writeFileSync(path.join(work,'package.json'),'{"scripts":{"test":"node --test"}}');
   const count=process.env.BENCH_FILES===undefined?300:Number(process.env.BENCH_FILES);
