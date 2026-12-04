@@ -36,7 +36,7 @@ Do not automatically increment this version for documentation changes. Bump it w
 ## Engineering flow
 
 1. **Native first.** If the task is clear, use zero PILAH calls. Prefer existing project code or platform primitives before adding code.
-2. **Bound uncertainty.** For cross-file tasks, use `pilah_context(action="plan")` to select a budgeted set of relevant files and symbols. Use `action="workflow"` when the task needs adaptive phases and approval gates. Use `pilah_impact` after identifying actual changed entry points; do not automatically chain.
+2. **Bound uncertainty.** For cross-file tasks, use `pilah_context(action="plan")` to select a budgeted set of relevant files and symbols. The same plan includes adaptive phases and approval gates based on task complexity, risk and available scope. Use `pilah_impact` after identifying actual changed entry points; do not automatically chain.
 3. **Reproduce and implement.** Antigravity executes approved project commands and changes source. Use a minimal complete patch, preserving validation, permissions, accessibility and public contracts.
 4. **Verify at the right level.** Define typed plans for risk, run existing native test tools, attach exact named evidence where available. Changed source revisions invalidate stale evidence. Browser/security/hardware/independent claims need independent execution.
 5. **Handoff.** State changed scope, observed results, failures, `not tested` cases and provenance. Never derive savings from response sizes or call counts.
