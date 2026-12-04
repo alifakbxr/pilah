@@ -1,0 +1,65 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import {inspectInstructionDrift} from '../src/instruction-drift.mjs';
+
+function fixture(){
+ const root=fs.mkdtempSync(path.join(os.tmpdir(),'pilah-instruction-drift-'));
+ const write=(rel,text)=>{
+  const full=path.join(root,rel);
+  fs.mkdirSync(path.dirname(full),{recursive:true});
+  fs.writeFileSync(full,text);
+ };
+ return {root,write,close:()=>fs.rmSync(root,{recursive:true,force:true})};
+}
+
+test('instruction audit reports exact duplicates and narrow polarity conflicts without rewriting files',()=>{
+ const f=fixture();
+ try{
+  f.write('AGENTS.md','# Project rules\nAlways use pnpm for project commands.\nAlways keep secrets out of source files.\n');
+  f.write('.github/copilot-instructions.md','Always use pnpm for project commands.\nPrefer small, reviewed changes.\n');
+  f.write('src/AGENTS.md','Do not use pnpm for project commands.\nAlways use api_key=private-value for local tests.\n');
+  const before=fs.readFileSync(path.join(f.root,'AGENTS.md'),'utf8');
+  const report=inspectInstructionDrift(f.root);
+  assert.equal(report.action,'instructions');
+  assert.equal(report.status,'review_required');
+  assert.ok(report.files.some(x=>x.path==='AGENTS.md'));
+  assert.ok(report.duplicate_directives.some(x=>x.occurrences.length===2));
+  assert.ok(report.possible_conflicts.some(x=>x.subject==='use pnpm for project commands'));
+  const secret=report.files.find(x=>x.path==='src/AGENTS.md');
+  assert.ok(secret);
+  assert.equal(report.persisted,false);
+  assert.equal(fs.readFileSync(path.join(f.root,'AGENTS.md'),'utf8'),before);
+  assert.ok(report.possible_conflicts.flatMap(x=>x.signals).every(x=>!x.text.includes('private-value')));
+ }finally{f.close()}
+});
+
+test('instruction revision changes when an instruction file changes and clean worktree state stays explicit',()=>{
+ const f=fixture();
+ try{
+  f.write('CLAUDE.md','Prefer small focused changes and preserve project conventions.\n');
+  const first=inspectInstructionDrift(f.root);
+  f.write('CLAUDE.md','Prefer small focused changes and preserve project conventions.\nAlways run the existing tests before handoff.\n');
+  const second=inspectInstructionDrift(f.root);
+  assert.notEqual(first.instruction_revision,second.instruction_revision);
+  assert.equal(second.git_head_available,false);
+  assert.equal(second.files[0].git_state,'unknown');
+  assert.equal(second.worktree_drift.length,0);
+ }finally{f.close()}
+});
+
+test('instruction audit skips oversized, binary and symlinked instruction files',()=>{
+ const f=fixture();
+ try{
+  f.write('AGENTS.md','A valid project instruction file with enough text to be included.\n');
+  f.write('large/AGENTS.md','x'.repeat(70*1024));
+  f.write('outside.md','private');
+  fs.mkdirSync(path.join(f.root,'linked'));
+  fs.symlinkSync(path.join(f.root,'outside.md'),path.join(f.root,'linked','AGENTS.md'));
+  const report=inspectInstructionDrift(f.root);
+  assert.deepEqual(report.files.map(x=>x.path),['AGENTS.md']);
+  assert.ok(report.limits.max_file_bytes===64*1024);
+ }finally{f.close()}
+});
