@@ -23,8 +23,8 @@ function parseJsonLines(raw){
 export function inspectMcpContract({config,initialize,listedTools,schemaProfile='standard'}={}){
   const errors=[];
   const server=config?.mcpServers?.pilah;
-  if(!server||server.command!=='node'||!Array.isArray(server.args)||
-     !server.args.some(x=>x==='${PLUGIN_ROOT}/src/mcp.mjs'||x==='src/mcp.mjs')){
+  if(!server||server.command!=='node'||!Array.isArray(server.args)||server.args.length!==1||
+     !(server.args[0]==='${PLUGIN_ROOT}/src/mcp.mjs'||server.args[0]==='src/mcp.mjs')){
     errors.push('plugin_mcp_config_invalid');
   }
   const advertised=Array.isArray(listedTools)?listedTools:[];
@@ -41,6 +41,8 @@ export function inspectMcpContract({config,initialize,listedTools,schemaProfile=
   const configuredUnknown=Object.keys(configured).filter(name=>!EXPECTED.includes(name));
   const eagerMissing=eager.filter(name=>!names.includes(name));
   if(eagerMissing.length)errors.push('configured_eager_tool_not_advertised');
+  if(!eager.includes('pilah_context'))errors.push('pilah_context_not_configured_eager');
+  if(configuredUnknown.length)errors.push('unrecognized_configured_tools');
   const schemas=advertised.map(tool=>({name:tool.name,bytes:Buffer.byteLength(JSON.stringify(tool.inputSchema||{}),'utf8')}));
   return {
     schema:'pilah-local-mcp-contract-v1',
