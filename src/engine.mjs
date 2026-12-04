@@ -80,7 +80,7 @@ export class Engine {
     if(!current) return this.sync(workspace);
     return {root,wsId,revision:current.id,git:current.git_head};
   }
-  context({workspace,action='inspect',query='',queries=[],limit=12,history_scope='current',history_limit=10,file=null,files=[],task={},path:targetPath=null}={}){
+  context({workspace,action='inspect',query='',queries=[],limit=12,budget_tokens=2500,history_scope='current',history_limit=10,file=null,files=[],task={},path:targetPath=null}={}){
     const compact=getCompactMode();
     if(action==='query'&&query.length>160)throw new Error('query must be at most 160 characters');
     if(action==='orchestration'){requireAuthorizedWorkspace(workspace);return adviseOrchestration(task)}
@@ -91,7 +91,7 @@ export class Engine {
     }
     if(action==='plan'){
       const s=this.sync(workspace,{verifyIntegrity:true});
-      const planned=planContext(this.store,s.wsId,{task:query,seedFiles:files,budgetTokens:2500,compact});
+      const planned=planContext(this.store,s.wsId,{task:query,seedFiles:files,budgetTokens:budget_tokens,compact});
       const workflow=planTaskWorkflow({task:query,scope_known:files.length>0});
       return {workspace_id:s.wsId,revision:s.revision,git_head:s.git,read_only:true,...planned,workflow};
     }
