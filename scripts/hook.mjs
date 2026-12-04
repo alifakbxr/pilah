@@ -132,6 +132,15 @@ function recordActiveSession(payload, baseDir) {
   const prevWs = Array.isArray(prev.workspacePaths) ? prev.workspacePaths.join('|') : '';
   const nextWs = workspacePaths.join('|');
   if (prev.conversationId === convId && prev.transcriptPath === transcriptPath && prevWs === nextWs && prev.cwd === cwd) {
+    // Continue Chat reuses the same conversation identity. Refresh its
+    // observation timestamp instead of leaving a stale SessionStart heartbeat.
+    const now=new Date().toISOString();
+    const byWorkspace={...(existing.byWorkspace||{})};
+    for(const ws of workspacePaths){
+      if(byWorkspace[ws]?.conversationId===convId)byWorkspace[ws]={...byWorkspace[ws],updatedAt:now};
+    }
+    if(cwd&&byWorkspace[cwd]?.conversationId===convId)byWorkspace[cwd]={...byWorkspace[cwd],updatedAt:now};
+    writeJsonSecure(sessionFile,{...existing,updatedAt:now,latest:{...prev,updatedAt:now},byWorkspace});
     return;
   }
 
