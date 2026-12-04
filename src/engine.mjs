@@ -19,6 +19,7 @@ import {startTask,checkpointTask,getTask,linkTaskAgent} from './task-continuity.
 import {captureTaskContext,restoreTaskContext} from './task-context.mjs';
 import {analyzeTaskActivity} from './task-activity.mjs';
 import {inspectInstructionDrift} from './instruction-drift.mjs';
+import {planContext} from './context-planner.mjs';
 import {classifyNativeToolFailure} from './native-tool-recovery.mjs';
 import {recordRcaIncident,addRcaHypothesis,assessRcaHypothesis,listRcaIncidents,listRcaHypotheses,deleteRcaIncident} from './rca.mjs';
 
@@ -75,9 +76,14 @@ export class Engine {
     if(!current) return this.sync(workspace);
     return {root,wsId,revision:current.id,git:current.git_head};
   }
-  context({workspace,action='inspect',query='',queries=[],limit=12,history_scope='current',history_limit=10,file=null,files=[],task={},path:targetPath=null}={}){
+  context({workspace,action='inspect',query='',queries=[],limit=12,history_scope='current',history_limit=10,file=null,files=[],task={},task_description='',budget_tokens=2500,path:targetPath=null}={}){
     const compact=getCompactMode();
     if(action==='orchestration'){requireAuthorizedWorkspace(workspace);return adviseOrchestration(task)}
+    if(action==='plan'){
+      const s=this.sync(workspace,{verifyIntegrity:true});
+      const planned=planContext(this.store,s.wsId,{task:task_description||query,seedFiles:files,budgetTokens:budget_tokens,compact});
+      return {workspace_id:s.wsId,revision:s.revision,git_head:s.git,read_only:true,...planned};
+    }
     if(action==='tokens'&&history_scope==='all'){
       // This must be an explicit tokens action. Do not walk private transcripts
       // as a side effect of ordinary inspect/impact calls.
