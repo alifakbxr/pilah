@@ -108,21 +108,30 @@ function dashboardSnapshot(){
       .map(e=>({source:e.source,target:e.target,kind:e.kind,basis:e.basis,state:e.state}));
     const tasks=engine.store.all('SELECT id,goal,status,phase,version,updated_at FROM tasks WHERE workspace_id=? ORDER BY updated_at DESC LIMIT 30',wsId);
     const workNodes=[],workEdges=[];
+    const taskIds=tasks.map(task=>task.id);
+    const checkpoints=taskIds.length?engine.store.all(
+      'SELECT task_id,sequence,source_revision,created_at FROM task_checkpoints WHERE task_id IN ('+taskIds.map(()=>'?').join(',')+') ORDER BY sequence DESC LIMIT 160',
+      ...taskIds
+    ):[];
+    const contextFiles=taskIds.length?engine.store.all(
+      'SELECT task_id,checkpoint_sequence,file_path,role FROM task_context_files WHERE task_id IN ('+taskIds.map(()=>'?').join(',')+') ORDER BY checkpoint_sequence DESC LIMIT 200',
+      ...taskIds
+    ):[];
     for(const task of tasks){
       const taskId='task:'+task.id;
       workNodes.push({id:taskId,kind:'task',label:task.goal.slice(0,90),status:task.status,phase:task.phase});
-      const checkpoints=engine.store.all('SELECT sequence,source_revision,created_at FROM task_checkpoints WHERE task_id=? ORDER BY sequence DESC LIMIT 8',task.id);
-      for(const cp of checkpoints){
-        const cpId='checkpoint:'+task.id+':'+cp.sequence;
-        workNodes.push({id:cpId,kind:'checkpoint',label:'Checkpoint '+cp.sequence,revision:cp.source_revision,created_at:cp.created_at});
-        workEdges.push({source:taskId,target:cpId,kind:'HAS_CHECKPOINT',basis:'recorded',state:'observed'});
-        const contextFiles=engine.store.all('SELECT file_path,role FROM task_context_files WHERE task_id=? AND checkpoint_sequence=? LIMIT 30',task.id,cp.sequence);
-        for(const file of contextFiles){
-          const fileId='taskfile:'+task.id+':'+cp.sequence+':'+file.file_path;
-          workNodes.push({id:fileId,kind:'file',label:file.file_path,path:file.file_path,role:file.role});
-          workEdges.push({source:cpId,target:fileId,kind:'CAPTURED_FILE',basis:'recorded',state:'observed'});
-        }
-      }
+    }
+    for(const cp of checkpoints){
+      const taskId='task:'+cp.task_id,cpId='checkpoint:'+cp.task_id+':'+cp.sequence;
+      workNodes.push({id:cpId,kind:'checkpoint',label:'Checkpoint '+cp.sequence,revision:cp.source_revision,created_at:cp.created_at});
+      workEdges.push({source:taskId,target:cpId,kind:'HAS_CHECKPOINT',basis:'recorded',state:'observed'});
+    }
+    for(const file of contextFiles){
+      const cpId='checkpoint:'+file.task_id+':'+file.checkpoint_sequence;
+      const fileId='taskfile:'+file.task_id+':'+file.checkpoint_sequence+':'+file.file_path;
+      if(!checkpoints.some(cp=>cp.task_id===file.task_id&&cp.sequence===file.checkpoint_sequence))continue;
+      workNodes.push({id:fileId,kind:'file',label:file.file_path,path:file.file_path,role:file.role});
+      workEdges.push({source:cpId,target:fileId,kind:'CAPTURED_FILE',basis:'recorded',state:'observed'});
     }
     const incidents=engine.store.all('SELECT id,title,state,related_paths_json,created_at FROM incidents WHERE workspace_id=? ORDER BY created_at DESC LIMIT 25',wsId);
     for(const incident of incidents){
