@@ -51,7 +51,7 @@ test('real source checkout completes modern and legacy standard/minimal stdio pr
  assert.equal(standard.advertised_tools.length,4);
  assert.equal(standard.protocol_matrix_total,6);
  assert.equal(standard.protocol_matrix_passed,6);
- assert.equal(standard.protocol.protocol,MODERN_PROTOCOL);
+ assert.equal(standard.protocol.requested,MODERN_PROTOCOL);
  assert.ok(standard.protocol_matrix.some(x=>x.protocol===MODERN_PROTOCOL&&x.era==='modern'&&x.status==='passed'));
  assert.equal(standard.schema_profile,'standard');
  assert.equal(minimal.schema_profile,'minimal');
@@ -91,7 +91,7 @@ test('local MCP process probes modern and legacy eras in isolated data directori
   assert.equal(options.env.PILAH_DATA_DIR,isolated);
   assert.ok(options.env.APPDATA.startsWith(options.env.HOME));
   assert.ok(fs.existsSync(path.dirname(isolated)));
-  const requests=options.input.trim().split(/\\r?\\n/).map(line=>JSON.parse(line));
+  const requests=options.input.trim().split(/\r?\n/).map(line=>JSON.parse(line));
   seen.push(requests.map(x=>x.method));
   let messages;
   if(requests[0].method==='server/discover'){
@@ -111,7 +111,7 @@ test('local MCP process probes modern and legacy eras in isolated data directori
     {jsonrpc:'2.0',id:2,result:{tools}}
    ];
   }
-  return {status:0,stdout:messages.map(x=>JSON.stringify(x)).join('\\n')+'\\n',stderr:''};
+  return {status:0,stdout:messages.map(x=>JSON.stringify(x)).join('\n')+'\n',stderr:''};
  }});
  assert.equal(report.status,'passed',JSON.stringify(report));
  assert.equal(seen.length,6);
