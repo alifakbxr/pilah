@@ -4,7 +4,7 @@ import os from 'node:os';
 import {Store,uniqueId} from './storage.mjs';
 import {requireAuthorizedWorkspace,sha256,cleanError,safeFile,getCompactMode,getHomeDir,isSamePath,isSameOrDescendantPath,readSafeJsonFile} from './security.mjs';
 import {discover,createGraph,snapshotOf,gitHead,discoverTestCommands} from './scanner.mjs';
-import {contextQuery,analyzeImpact,shortGraphSummary,validateChangedPaths} from './graph.mjs';
+import {contextQuery,batchContextQuery,analyzeImpact,shortGraphSummary,validateChangedPaths} from './graph.mjs';
 import {planVerification,assessVerification,listEvidence,freshness,verifyHandoff} from './verification.mjs';
 import {estimateTokens,getSessionTokenUsage,analyzeWorkspaceTokens,skeletonizeCode} from './tokens.mjs';
 import {scanConversationHistory,attachReportSize} from './conversations.mjs';
@@ -74,7 +74,7 @@ export class Engine {
     if(!current) return this.sync(workspace);
     return {root,wsId,revision:current.id,git:current.git_head};
   }
-  context({workspace,action='inspect',query='',limit=12,history_scope='current',history_limit=10,file=null,files=[],task={},path:targetPath=null}={}){
+  context({workspace,action='inspect',query='',queries=[],limit=12,history_scope='current',history_limit=10,file=null,files=[],task={},path:targetPath=null}={}){
     const compact=getCompactMode();
     if(action==='orchestration'){requireAuthorizedWorkspace(workspace);return adviseOrchestration(task)}
     if(action==='tokens'&&history_scope==='all'){
@@ -164,6 +164,17 @@ export class Engine {
       },
       read_only:true,
     };
+
+    if(action==='batch_query'){
+      const qRes=batchContextQuery(this.store,s.wsId,{queries,limit,compact});
+      const payload={...base,...qRes,...(compact?{compact:true}:{})};
+      const fileBytes=new Map(s.index.files.map(f=>[f.path,f.bytes]));
+      const matchedFiles=new Set(qRes.nodes.map(n=>n.file).filter(Boolean));
+      let rawBytes=0;
+      for(const fp of matchedFiles)rawBytes+=fileBytes.get(fp)||0;
+      this.store.recordTelemetry(s.wsId,{toolName:'pilah_context',action:'batch_query',rawScopeTokens:estimateTokens(rawBytes),responseTokens:estimateTokens(JSON.stringify(payload)),scanStats:s.scan_stats});
+      return payload;
+    }
 
     if(action==='query'){
       const qRes=contextQuery(this.store,s.wsId,{query,limit});
