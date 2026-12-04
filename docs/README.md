@@ -2,7 +2,7 @@
 
 Technical documentation index for **PILAH** (*Project Intelligence, Logic, Analysis & Handoffs*) on Google Antigravity.
 
-Official repository: [alifakbxr/pilah](https://github.com/alifakbxr/pilah). Stable source baseline: **1.2.0**. Registry publication requires independent authorization.
+Official repository: [alifakbxr/pilah](https://github.com/alifakbxr/pilah). Stable source baseline: **1.3.0**. Package publication for 1.3.0 remains blocked by independent authorization. Registry publication requires independent authorization.
 
 [Changelog](../CHANGELOG.md) · [Build status](../BUILD_STATUS.md) · [Quick start](../README.md).
 
@@ -15,7 +15,7 @@ Official repository: [alifakbxr/pilah](https://github.com/alifakbxr/pilah). Stab
 - [MCP Schema Contracts](CONTRACTS.md): Full parameter definitions, type validations, and outputs for all 4 MCP tools.
 - [Native-First Workflow](NATIVE_FIRST_WORKFLOW.md): Decision matrix on when to use native Antigravity capabilities vs PILAH.
 - [System Compatibility](COMPATIBILITY.md): Node.js versions, operating systems (Linux, macOS, Windows), and Antigravity environments.
-- [Agent Skills Discovery](SKILL_DISCOVERY.md): v1.2.0 Skill catalog, host-specific paths, deterministic ranking and activation boundaries.
+- [Agent Skills Discovery](SKILL_DISCOVERY.md): v1.3.0 Skill catalog, host-specific paths, deterministic ranking and activation boundaries.
 - [Task Continuity Phase 0 Audit](TASK_CONTINUITY_PHASE_0.md): Existing recovery architecture, task lifecycle gaps, failure scenarios and Phase 1 acceptance criteria.
 - [Task Continuity Phase 1](TASK_CONTINUITY_PHASE_1.md): Durable task state, versioned checkpoints, explicit handoff, migration and concurrency validation.
 - [Task Continuity Phase 2](TASK_CONTINUITY_PHASE_2.md): Bounded file-context snapshots, direct-import dependencies, and selective recovery checks.
