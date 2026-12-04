@@ -489,7 +489,7 @@ test('engine: skeleton action, measured telemetry, and compact mode output strip
 
   const tok=e.context({workspace:root,action:'tokens'});
   assert.ok(tok.workspace_tokens.compact_index_tokens>0);
-  assert.equal(tok.workspace_tokens.efficiency.pilah_compact_tokens,undefined);
+  assert.equal(tok.workspace_tokens.efficiency.verifykit_compact_tokens,undefined);
   assert.ok(tok.workspace_tokens.tool_payload_estimates.calls>=1);
   assert.equal(tok.workspace_tokens.net_token_savings_pct,null);
 
