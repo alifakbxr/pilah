@@ -102,7 +102,10 @@ test('MCP handshake, default 4-tool listing, legacy alias routing, resources, an
     const notTrusted=path.join(temp,'untrusted');
     fs.mkdirSync(notTrusted);
     fs.writeFileSync(path.join(notTrusted,'package.json'),JSON.stringify({name:'untrusted'}));
-    fs.writeFileSync(path.join(temp,'db','active-session.json'),JSON.stringify({latest:{conversationId:'untrusted-session',workspacePaths:[notTrusted]}}));
+    fs.writeFileSync(path.join(temp,'db','active-session.json'),JSON.stringify({
+      latest:{conversationId:'untrusted-session',workspacePaths:[notTrusted]},
+      byWorkspace:{[notTrusted]:{conversationId:'untrusted-session'}}
+    }));
     const deniedResource=await ask({jsonrpc:'2.0',id:16,method:'resources/read',params:{uri:'pilah://side-questions'}});
     assert.equal(deniedResource.error.code,-32000);
     assert.ok(!JSON.stringify(deniedResource).includes(temp),'Denied resources must not echo the host path');
