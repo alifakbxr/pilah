@@ -63,8 +63,70 @@ function getActiveSession(){
     return active?.conversationId && workspace ? {conversationId:active.conversationId,workspace} : null;
   }catch{return null}
 }
+function dashboardSnapshot(){
+  const active=getActiveSession();
+  const mode=getPilahMode();
+  const guidance=readSkillGuidanceStatus(engine.store.base);
+  const snapshot={
+    version:server.version,
+    mode,
+    compact_mode:getCompactMode(),
+    auto_trust:getAutoTrustMode(),
+    authorized_workspace_count:loadAllowlist().length,
+    antigravity_workspace_count:loadAntigravityWorkspaces().length,
+    session:{status:active?'observed':'not_observed',last_seen:active?.updatedAt||null},
+    skill_guidance:guidance?{status:guidance.status,skills:guidance.skills,updated_at:guidance.updated_at}:{status:'unknown'},
+    workspace:null,
+    graph:{nodes:[],edges:[],counts:{files:0,nodes:0,relations:0,tests:0},status:'unavailable'},
+    tasks:[],
+    activity:[],
+    evidence:{runs:0,passed:0,failed:0,blocked:0},
+    skills:[],
+    limitations:[
+      'Static source relationships are not runtime call traces.',
+      'MAY_TEST and derived edges are candidates, not verified test coverage.',
+      'Skill usage is caller-attested and does not prove every task step.',
+      'Token and payload estimates are not provider billing or proven savings.'
+    ]
+  };
+  if(!active?.workspace)return snapshot;
+  try{
+    const root=requireAuthorizedWorkspace(active.workspace);
+    const wsId=engine.store.register(root);
+    const revision=engine.store.latest(wsId);
+    const counts={
+      files:engine.store.get('SELECT COUNT(*) AS n FROM files WHERE workspace_id=?',wsId)?.n||0,
+      nodes:engine.store.get('SELECT COUNT(*) AS n FROM nodes WHERE workspace_id=?',wsId)?.n||0,
+      relations:engine.store.get('SELECT COUNT(*) AS n FROM edges WHERE workspace_id=?',wsId)?.n||0,
+      tests:engine.store.get("SELECT COUNT(*) AS n FROM nodes WHERE workspace_id=? AND kind='test'",wsId)?.n||0
+    };
+    const nodes=engine.store.all('SELECT id,kind,label,file_path,line,basis FROM nodes WHERE workspace_id=? ORDER BY kind,label LIMIT 240',wsId)
+      .map(n=>({id:n.id,kind:n.kind,label:n.label,path:n.file_path,line:n.line,basis:n.basis}));
+    const ids=new Set(nodes.map(n=>n.id));
+    const edges=engine.store.all('SELECT source,target,kind,basis,state FROM edges WHERE workspace_id=? ORDER BY kind,source LIMIT 480',wsId)
+      .filter(e=>ids.has(e.source)&&ids.has(e.target))
+      .map(e=>({source:e.source,target:e.target,kind:e.kind,basis:e.basis,state:e.state}));
+    const tasks=engine.store.all('SELECT id,goal,status,phase,version,updated_at FROM tasks WHERE workspace_id=? ORDER BY updated_at DESC LIMIT 30',wsId);
+    const skillRows=engine.store.all('SELECT skill_name,source,usage_count,last_used_at FROM skill_usage WHERE workspace_id=? ORDER BY last_used_at DESC LIMIT 30',wsId);
+    const activity=engine.store.all('SELECT tool_name,action,raw_scope_tokens,response_tokens,tokens_saved,created_at,scan_duration_ms,scan_read_files,scan_reused_files FROM telemetry WHERE workspace_id=? ORDER BY created_at DESC LIMIT 30',wsId);
+    const runs=engine.store.all('SELECT verdict,COUNT(*) AS n FROM runs WHERE workspace_id=? GROUP BY verdict',wsId);
+    const evidence={runs:0,passed:0,failed:0,blocked:0};
+    for(const row of runs){evidence.runs+=row.n;if(Object.hasOwn(evidence,row.verdict))evidence[row.verdict]=row.n}
+    snapshot.workspace={name:path.basename(root),revision:revision?.id||null,indexed:counts.files>0};
+    snapshot.graph={nodes,edges,counts,status:counts.nodes?'available':'empty'};
+    snapshot.tasks=tasks;
+    snapshot.skills=skillRows;
+    snapshot.activity=activity;
+    snapshot.evidence=evidence;
+  }catch{
+    snapshot.workspace={status:'not_authorized'};
+    snapshot.graph.status='not_authorized';
+  }
+  return snapshot;
+}
+
 function readResource(uri){
-  if(uri==='ui://pilah/app.html')return {type:'html',html:getMcpAppHtml()};
+  if(uri==='ui://pilah/app.html')return {type:'html',html:getMcpAppHtml(dashboardSnapshot())};
   if(uri==='pilah://status'){
     return {
       name:'pilah',version:server.version,mode:getPilahMode(),compact_mode:getCompactMode(),
