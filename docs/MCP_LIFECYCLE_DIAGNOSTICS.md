@@ -24,6 +24,23 @@ The probe starts the repository's own `src/mcp.mjs` process, sends an MCP
 The output is a bounded JSON report. It does not print raw stderr, workspace
 paths, prompts, tool arguments or source content.
 
+## Optional schema compatibility profile
+
+The default server advertises the complete standard schema. For controlled
+comparison with hosts that reject selected JSON Schema constraint keywords,
+run:
+
+```sh
+PILAH_MCP_SCHEMA_PROFILE=minimal npm run mcp:check
+```
+
+The minimal projection omits only `maxLength`, `minimum`, `maximum`,
+`maxItems` and the non-validating `default` annotation. PILAH's runtime
+argument validator continues enforcing all supported runtime limits. Schema
+constraints that the runtime validator does not independently enforce remain
+advertised. The option is diagnostic and opt-in; it is not a default change
+or proof that a particular Antigravity version requires this profile.
+
 ## Evidence boundary
 
 A `passed` result proves only that the local source checkout can start its
