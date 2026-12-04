@@ -11,10 +11,10 @@ test('upgrading scanner graph semantics rebuilds old persisted relations even wh
  const root=fs.mkdtempSync(path.join(os.tmpdir(),'pilah-reindex-upgrade-'));
  const home=path.join(root,'home'),project=path.join(root,'project');
  fs.mkdirSync(home);fs.mkdirSync(project);
- const prior={HOME:process.env.HOME,USERPROFILE:process.env.USERPROFILE,A2A_DATA_DIR:process.env.A2A_DATA_DIR};
+ const prior={HOME:process.env.HOME,USERPROFILE:process.env.USERPROFILE,PILAH_DATA_DIR:process.env.PILAH_DATA_DIR};
  let engine;
  try{
-  process.env.HOME=home;process.env.USERPROFILE=home;process.env.A2A_DATA_DIR=path.join(root,'data');
+  process.env.HOME=home;process.env.USERPROFILE=home;process.env.PILAH_DATA_DIR=path.join(root,'data');
   invalidateWorkspaceCache();
   const write=(p,c)=>{const f=path.join(project,p);fs.mkdirSync(path.dirname(f),{recursive:true});fs.writeFileSync(f,c)};
   write('package.json','{"name":"graph-index-fixture"}');
