@@ -3,7 +3,7 @@
   "tools": [
     {
       "name": "pilah_context",
-      "description": "Static project symbols and dependencies.",
+      "description": "Static project graph.",
       "inputSchema": {
         "type": "object",
         "additionalProperties": false,
@@ -20,6 +20,7 @@
             "enum": [
               "inspect",
               "query",
+              "batch_query",
               "freshness",
               "tokens",
               "skeleton",
@@ -62,7 +63,7 @@
           },
           "task": {
             "type": "object",
-            "description": "Native advice only; launches nothing.",
+            "description": "Native advice.",
             "additionalProperties": false,
             "properties": {
               "tier": {
@@ -124,13 +125,21 @@
                 ]
               }
             }
+          },
+          "queries": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "maxLength": 160
+            },
+            "maxItems": 6
           }
         }
       }
     },
     {
       "name": "pilah_impact",
-      "description": "Static impact and candidate tests; not proof.",
+      "description": "Static impact candidates.",
       "inputSchema": {
         "type": "object",
         "additionalProperties": false,
@@ -167,7 +176,7 @@
     },
     {
       "name": "pilah_verify",
-      "description": "Local tests/evidence; not release proof.",
+      "description": "Local verification evidence.",
       "inputSchema": {
         "type": "object",
         "additionalProperties": false,
@@ -201,7 +210,7 @@
           },
           "persist_plan": {
             "type": "boolean",
-            "description": "Opt-in, revision-pinned plan."
+            "description": "Opt-in persisted plan."
           },
           "plan_id": {
             "type": "string",
@@ -234,7 +243,7 @@
                     "test_name": {
                       "type": "string",
                       "maxLength": 160,
-                      "description": "Exact test; * is legacy only."
+                      "description": "Exact test name."
                     },
                     "blocked": {
                       "type": "boolean"
