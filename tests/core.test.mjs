@@ -135,6 +135,16 @@ test('risk elevates sensitive area and never claims complete coverage',()=>withE
 test('verification plan is native-only and never marks unrun passed',()=>withEngine((e,root)=>{
   const r=e.verify({workspace:root,criteria:['User login persists after refresh'],operation:'plan'});assert.equal(r.state,'not_run');assert.equal(r.criteria[0].status,'not_run');assert.equal(r.execution,'Use existing Antigravity native terminal/browser with its permissions. A2A does not execute commands.');
 }));
+test('review operation returns context without inventing a verdict or executing commands',()=>withEngine((e,root)=>{
+  const result=e.verify({workspace:root,operation:'review'});
+  assert.equal(result.operation,'review');
+  assert.equal(result.verdict,'not_assessed');
+  assert.equal(result.execution.commands_executed,false);
+  assert.equal(result.execution.files_modified,false);
+  assert.ok(Array.isArray(result.review_checklist));
+  assert.ok(result.limitations.some(item=>item.includes('not an automated correctness verdict')));
+}));
+
 test('JUnit evidence passes only with tests, then becomes stale after source edits',()=>withEngine((e,root,write)=>{
   write('reports/results.xml','<testsuite tests="2" failures="0" errors="0" skipped="0"><testcase name="one"/><testcase name="two"/></testsuite>');
   const r=e.verify({workspace:root,operation:'assess',criteria:[{id:'auth-works',artifact:'reports/results.xml',test_name:'*'}]});assert.equal(r.verdict,'passed');
