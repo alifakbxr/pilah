@@ -37,7 +37,7 @@ test('file URL conversion preserves OS-native paths including encoded spaces',()
 
 test('fresh installations default to on-demand with no SessionStart instruction injection',()=>{
   const base=fs.mkdtempSync(path.join(os.tmpdir(),'pilah-opt-in-'));
-  const keys=['HOME','USERPROFILE','PILAH_DATA_DIR','PLUGIN_DATA','PLUGIN_DATA'];
+  const keys=['HOME','USERPROFILE','PILAH_DATA_DIR' ,'PLUGIN_DATA'];
   const saved=Object.fromEntries(keys.map(k=>[k,process.env[k]]));
   try{
     process.env.HOME=base;
@@ -60,7 +60,7 @@ test('fresh installations default to on-demand with no SessionStart instruction 
 
 test('Always-On bounded impact summary preserves risk, uncertainty and full counts',()=>{
   const base=fs.mkdtempSync(path.join(os.tmpdir(),'pilah-impact-summary-'));
-  const keys=['HOME','USERPROFILE','PILAH_DATA_DIR','PLUGIN_DATA','PLUGIN_DATA'];
+  const keys=['HOME','USERPROFILE','PILAH_DATA_DIR' ,'PLUGIN_DATA'];
   const saved=Object.fromEntries(keys.map(k=>[k,process.env[k]]));
   let engine;
   try{
