@@ -54,6 +54,12 @@ A finding should identify the changed location, explain the failure mechanism, c
 
 Verification records must remain bound to the source revision and the exact test evidence. Missing, skipped, stale, incomplete or unattested results remain unresolved. No score, plan, screenshot, local artifact or agent handoff can silently promote itself into independent release proof.
 
+## Lean evaluation loop
+
+Keep project instructions concise and useful. Preserve environment settings and local databases unless an explicit, reviewed migration requires a change. Treat every proposed rule update as a diff for human review.
+
+## Lean evaluation loop and measurement
+
 ## Measurement and evaluation
 
 PILAH improvements are evaluated with matched tasks and the same model, host, project snapshot, permissions and task acceptance criteria.
