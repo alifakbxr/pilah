@@ -26,7 +26,7 @@ test('same-path and descendant comparisons respect platform case and /private al
 });
 
 test('data directory can never chmod override HOME even when OS home differs',()=>{
- const tmp=fs.mkdtempSync(path.join(os.tmpdir(),'a2a-home-protect-'));
+ const tmp=fs.mkdtempSync(path.join(os.tmpdir(),'pilah-home-protect-'));
  const old=process.env.HOME;
  try{
   process.env.HOME=tmp;
@@ -41,12 +41,12 @@ test('data directory can never chmod override HOME even when OS home differs',()
 });
 
 test('relative workspace artifact snapshot resolves against workspace rather than MCP server CWD',()=>{
- const tmp=fs.mkdtempSync(path.join(os.tmpdir(),'a2a-relative-snapshot-'));
- const oldHome=process.env.HOME,oldData=process.env.A2A_DATA_DIR;
+ const tmp=fs.mkdtempSync(path.join(os.tmpdir(),'pilah-relative-snapshot-'));
+ const oldHome=process.env.HOME,oldData=process.env.PILAH_DATA_DIR;
  let engine=null;
  try{
   process.env.HOME=tmp;
-  process.env.A2A_DATA_DIR=path.join(tmp,'db');
+  process.env.PILAH_DATA_DIR=path.join(tmp,'db');
   const work=path.join(tmp,'project');fs.mkdirSync(work);
   fs.writeFileSync(path.join(work,'package.json'),'{"name":"snapshot"}');
   fs.writeFileSync(path.join(work,'notes.md'),'Verified local note');
@@ -59,7 +59,7 @@ test('relative workspace artifact snapshot resolves against workspace rather tha
  }finally{
   if(engine)engine.close();
   if(oldHome===undefined)delete process.env.HOME;else process.env.HOME=oldHome;
-  if(oldData===undefined)delete process.env.A2A_DATA_DIR;else process.env.A2A_DATA_DIR=oldData;
+  if(oldData===undefined)delete process.env.PILAH_DATA_DIR;else process.env.PILAH_DATA_DIR=oldData;
   fs.rmSync(tmp,{recursive:true,force:true});
  }
 });
