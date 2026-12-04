@@ -32,7 +32,7 @@ Phases are conditional. A trivial, fully scoped edit does not need a full design
 
 ## Context selection contract
 
-pilah_context action=plan accepts a task description in query and optional seed paths. It ranks indexed files and symbols using lexical matches, explicit seeds, direct import relationships, test candidates and graph connectivity. Each relationship retains its evidence basis and state.
+pilah_context action=plan accepts a task description in query and optional seed paths. It ranks indexed files and symbols using lexical matches, explicit seeds, direct import relationships, candidate tests and bounded dependency PageRank. Each relationship retains its evidence basis and state.
 
 The result contains selected files, approximate symbol line windows, deferred candidates, graph evidence and explicit uncertainty. It does not return entire source files or claim compiler-resolved semantics. The token estimate is a planning heuristic, not tokenizer output, provider usage or measured savings.
 
