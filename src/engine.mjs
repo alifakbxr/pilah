@@ -20,6 +20,7 @@ import {captureTaskContext,restoreTaskContext} from './task-context.mjs';
 import {analyzeTaskActivity} from './task-activity.mjs';
 import {inspectInstructionDrift} from './instruction-drift.mjs';
 import {planContext} from './context-planner.mjs';
+import {planTaskWorkflow} from './task-workflow.mjs';
 import {classifyNativeToolFailure} from './native-tool-recovery.mjs';
 import {recordRcaIncident,addRcaHypothesis,assessRcaHypothesis,listRcaIncidents,listRcaHypotheses,deleteRcaIncident} from './rca.mjs';
 
@@ -79,6 +80,7 @@ export class Engine {
   context({workspace,action='inspect',query='',queries=[],limit=12,history_scope='current',history_limit=10,file=null,files=[],task={},task_description='',budget_tokens=2500,path:targetPath=null}={}){
     const compact=getCompactMode();
     if(action==='orchestration'){requireAuthorizedWorkspace(workspace);return adviseOrchestration(task)}
+    if(action==='workflow'){requireAuthorizedWorkspace(workspace);return planTaskWorkflow({task:task_description,...task})}
     if(action==='plan'){
       const s=this.sync(workspace,{verifyIntegrity:true});
       const planned=planContext(this.store,s.wsId,{task:task_description||query,seedFiles:files,budgetTokens:budget_tokens,compact});
