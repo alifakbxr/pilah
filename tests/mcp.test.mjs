@@ -70,6 +70,10 @@ test('MCP handshake, default 4-tool listing, legacy alias routing, resources, an
     const appRead=await ask({jsonrpc:'2.0',id:51,method:'resources/read',params:{uri:'ui://pilah/app.html'}});
     assert.equal(appRead.result.contents[0].mimeType,'text/html;profile=mcp-app');
     assert.ok(appRead.result.contents[0].text.includes('PILAH Dashboard'));
+    assert.ok(appRead.result.contents[0].text.includes('Memory Graph'));
+    assert.ok(appRead.result.contents[0].text.includes('Capability inventory'));
+    assert.ok(appRead.result.contents[0].text.includes('Task memory graph'));
+    assert.ok(!appRead.result.contents[0].text.includes('Illustrative Dependency Flow'));
     const resRead=await ask({jsonrpc:'2.0',id:6,method:'resources/read',params:{uri:'pilah://status'}});
     const statusObj=JSON.parse(resRead.result.contents[0].text);
     assert.equal(statusObj.name,'pilah');
