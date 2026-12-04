@@ -114,12 +114,12 @@ function runLegacyProbe({root,config,exec,env,protocol}){
       JSON.stringify({jsonrpc:'2.0',id:2,method:'tools/list',params:{}})
     ].join('\n')+'\n';
     const result=exec(process.execPath,[mcpPath],{cwd:root,input,encoding:'utf8',env:isolated.env,windowsHide:true,timeout:15000,maxBuffer:256*1024});
-    if(result.error||result.status!==0)return {protocol,status:'failed',errors:[result.error?.code==='ETIMEDOUT'?'mcp_process_timeout':'mcp_process_failed']};
+    if(result.error||result.status!==0)return {protocol_version:protocol,status:'failed',errors:[result.error?.code==='ETIMEDOUT'?'mcp_process_timeout':'mcp_process_failed']};
     const messages=parseJsonLines(result.stdout);
-    if(!messages)return {protocol,status:'failed',errors:['invalid_jsonrpc_output']};
+    if(!messages)return {protocol_version:protocol,status:'failed',errors:['invalid_jsonrpc_output']};
     const initialize=messages.find(x=>x.id===1),listed=messages.find(x=>x.id===2);
     return {...inspectMcpContract({config,initialize,listedTools:listed?.result?.tools,schemaProfile:env.PILAH_MCP_SCHEMA_PROFILE,expectedProtocol:protocol}),protocol_version:protocol};
-  }catch{return {protocol,status:'blocked',errors:['mcp_process_unavailable']}}
+  }catch{return {protocol_version:protocol,status:'blocked',errors:['mcp_process_unavailable']}}
   finally{if(isolated)try{fs.rmSync(isolated.home,{recursive:true,force:true})}catch{}}
 }
 
@@ -138,12 +138,12 @@ function runModernProbe({root,config,exec,env}){
       JSON.stringify({jsonrpc:'2.0',id:2,method:'tools/list',params:{_meta:meta}})
     ].join('\n')+'\n';
     const result=exec(process.execPath,[mcpPath],{cwd:root,input,encoding:'utf8',env:isolated.env,windowsHide:true,timeout:15000,maxBuffer:256*1024});
-    if(result.error||result.status!==0)return {protocol:MODERN_PROTOCOL,status:'failed',errors:[result.error?.code==='ETIMEDOUT'?'mcp_process_timeout':'mcp_process_failed']};
+    if(result.error||result.status!==0)return {protocol_version:MODERN_PROTOCOL,status:'failed',errors:[result.error?.code==='ETIMEDOUT'?'mcp_process_timeout':'mcp_process_failed']};
     const messages=parseJsonLines(result.stdout);
-    if(!messages)return {protocol:MODERN_PROTOCOL,status:'failed',errors:['invalid_jsonrpc_output']};
+    if(!messages)return {protocol_version:MODERN_PROTOCOL,status:'failed',errors:['invalid_jsonrpc_output']};
     const discover=messages.find(x=>x.id===1),listed=messages.find(x=>x.id===2);
     return {...inspectModernMcpContract({config,discover,listedTools:listed?.result,schemaProfile:env.PILAH_MCP_SCHEMA_PROFILE}),protocol_version:MODERN_PROTOCOL};
-  }catch{return {protocol:MODERN_PROTOCOL,status:'blocked',errors:['mcp_process_unavailable']}}
+  }catch{return {protocol_version:MODERN_PROTOCOL,status:'blocked',errors:['mcp_process_unavailable']}}
   finally{if(isolated)try{fs.rmSync(isolated.home,{recursive:true,force:true})}catch{}}
 }
 
@@ -164,7 +164,7 @@ export function runMcpCheck({root=ROOT,exec=spawnSync,env=process.env}={}){
   return {
     ...modern,
     status:failures.length?'failed':'passed',
-    protocol_matrix:probes.map(x=>({protocol:x.protocol_version,era:x.protocol_era||'legacy',status:x.status,errors:x.errors||[]})),
+    protocol_matrix:probes.map(x=>({protocol:x.protocol_version||x.protocol,era:x.protocol_era||'legacy',status:x.status,errors:x.errors||[]})),
     supported_protocols:[MODERN_PROTOCOL,...SUPPORTED_PROTOCOLS],
     protocol_matrix_passed:probes.length-failures.length,
     protocol_matrix_total:probes.length,
