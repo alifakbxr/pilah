@@ -18,8 +18,8 @@ const cases=[
  {name:'cmake',manifest:'CMakeLists.txt',body:'cmake_minimum_required(VERSION 3.20)',file:'src/auth.cpp',source:'int login(){return 1;}'},
 ];
 for(const variant of cases){test('recognizes '+variant.name+' without additional MCP plugins',()=>{
-  const base=fs.mkdtempSync(path.join(os.tmpdir(),'verifykit-lang-'));const home=path.join(base,'home'),work=path.join(base,'work');fs.mkdirSync(home);fs.mkdirSync(work);
-  const old={HOME:process.env.HOME,VERIFYKIT_DATA_DIR:process.env.VERIFYKIT_DATA_DIR};process.env.HOME=home;process.env.VERIFYKIT_DATA_DIR=path.join(base,'data');
+  const base=fs.mkdtempSync(path.join(os.tmpdir(),'pilah-lang-'));const home=path.join(base,'home'),work=path.join(base,'work');fs.mkdirSync(home);fs.mkdirSync(work);
+  const old={HOME:process.env.HOME,PILAH_DATA_DIR:process.env.PILAH_DATA_DIR};process.env.HOME=home;process.env.PILAH_DATA_DIR=path.join(base,'data');
   const write=(f,t)=>{const p=path.join(work,f);fs.mkdirSync(path.dirname(p),{recursive:true});fs.writeFileSync(p,t)};
   try{write(variant.manifest,variant.body);write(variant.file,variant.source);authorizeWorkspace(work);const e=new Engine();try{
     const r=e.context({workspace:work});assert.ok(r.ecosystems.length>0);assert.ok(r.coverage.files>=2);
