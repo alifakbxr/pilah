@@ -10,7 +10,7 @@ import {Database,sqliteApiName} from '../src/sqlite-compat.mjs';
 import {Store} from '../src/storage.mjs';
 
 function withTemp(fn){
-  const root=fs.mkdtempSync(path.join(os.tmpdir(),'a2a-node-runtime-'));
+  const root=fs.mkdtempSync(path.join(os.tmpdir(),'pilah-node-runtime-'));
   try{return fn(root)}
   finally{fs.rmSync(root,{recursive:true,force:true})}
 }
@@ -29,7 +29,7 @@ test('Node 22-26 SQLite compatibility chooses current Database when available',(
 });
 
 test('SQLite synchronous store creates persistent WAL data and commits/rolls back',()=>withTemp(root=>{
-  const data=path.join(root,'a2a-private-store');
+  const data=path.join(root,'pilah-private-store');
   let store=new Store(data);
   try{
     assert.equal(store.get("SELECT value FROM meta WHERE key='schema_version'").value,'1');
@@ -48,10 +48,10 @@ test('SQLite synchronous store creates persistent WAL data and commits/rolls bac
   }finally{store.close()}
 }));
 
-test('Older verifykit.sqlite migrates with VACUUM INTO on supported Node LTS runtimes',()=>withTemp(root=>{
+test('Legacy A2A database migrates into the canonical PILAH database with VACUUM INTO',()=>withTemp(root=>{
   const data=path.join(root,'private-migration');
   fs.mkdirSync(data,{recursive:true,mode:0o700});
-  const legacyFile=path.join(data,'verifykit.sqlite');
+  const legacyFile=path.join(data,'pilah.sqlite');
   const oldDb=new Database(legacyFile);
   try{
     oldDb.exec("CREATE TABLE migration_probe (id TEXT PRIMARY KEY, value TEXT NOT NULL)");
@@ -68,9 +68,9 @@ test('Older verifykit.sqlite migrates with VACUUM INTO on supported Node LTS run
 
 test('CLI doctor reports running Node version on all supported runtimes',()=>withTemp(root=>{
   const data=path.join(root,'doctor-store');
-  const subprocess=spawnSync(process.execPath,['scripts/a2a.mjs','doctor'],{
+  const subprocess=spawnSync(process.execPath,['scripts/pilah.mjs','doctor'],{
     cwd:fileURLToPath(new URL('../',import.meta.url)),
-    env:{...process.env,A2A_DATA_DIR:data},
+    env:{...process.env,PILAH_DATA_DIR:data},
     timeout:15000,encoding:'utf8',windowsHide:true
   });
   assert.equal(subprocess.status,0,subprocess.stderr);
