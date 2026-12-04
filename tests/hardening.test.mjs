@@ -12,15 +12,15 @@ import {handleHookEvent} from '../scripts/hook.mjs';
 import {getSessionTokenUsage} from '../src/tokens.mjs';
 
 function fixture(){
-  const base=fs.mkdtempSync(path.join(os.tmpdir(),'a2a-hardening-'));
-  const keys=['HOME','USERPROFILE','APPDATA','A2A_DATA_DIR','VERIFYKIT_DATA_DIR','PLUGIN_DATA','ANTIGRAVITY_APP_DATA_DIR'];
+  const base=fs.mkdtempSync(path.join(os.tmpdir(),'pilah-hardening-'));
+  const keys=['HOME','USERPROFILE','APPDATA','PILAH_DATA_DIR','VERIFYKIT_DATA_DIR','PLUGIN_DATA','ANTIGRAVITY_APP_DATA_DIR'];
   const backup=Object.fromEntries(keys.map(k=>[k,process.env[k]]));
   const home=path.join(base,'home');
   const ws1=path.join(base,'ws1'),ws2=path.join(base,'ws2');
   fs.mkdirSync(home);fs.mkdirSync(ws1);fs.mkdirSync(ws2);
   process.env.HOME=home;process.env.USERPROFILE=home;
   process.env.APPDATA=path.join(home,'AppData','Roaming');
-  process.env.A2A_DATA_DIR=path.join(base,'data');
+  process.env.PILAH_DATA_DIR=path.join(base,'data');
   delete process.env.VERIFYKIT_DATA_DIR;delete process.env.PLUGIN_DATA;
   delete process.env.ANTIGRAVITY_APP_DATA_DIR;
   invalidateWorkspaceCache();
@@ -82,21 +82,21 @@ test('verification: native-run report + source hashes permit local PASS; changed
   const x=fixture();
   const {ws1}=x;
   const git=(...args)=>{const z=spawnSync('git',args,{cwd:ws1,encoding:'utf8'});assert.equal(z.status,0,z.stderr)};
-  git('init');git('config','user.name','A2A Test');git('config','user.email','test@example.com');
+  git('init');git('config','user.name','PILAH Test');git('config','user.email','test@example.com');
   fs.mkdirSync(path.join(ws1,'src'));fs.writeFileSync(path.join(ws1,'src','math.js'),'export const add=(a,b)=>a+b;\n');
   git('add','src/math.js');git('commit','-m','initial');
   fs.writeFileSync(path.join(ws1,'src','math.js'),'export const add=(a,b)=>a+b+0;\n');
   const xml='<testsuite tests="1" failures="0" errors="0" skipped="0"><testcase name="addition works"/></testsuite>';
   fs.writeFileSync(path.join(ws1,'report.xml'),xml);
-  handleHookEvent({hookEventName:'SessionStart',conversationId:'conv-native-test-11',workspacePaths:[ws1],cwd:ws1},{baseDir:process.env.A2A_DATA_DIR});
+  handleHookEvent({hookEventName:'SessionStart',conversationId:'conv-native-test-11',workspacePaths:[ws1],cwd:ws1},{baseDir:process.env.PILAH_DATA_DIR});
   const pre=handleHookEvent({hookEventName:'PreToolUse',stepIdx:12,conversationId:'conv-native-test-11',workspacePaths:[ws1],
-    toolCall:{name:'run_command',args:{Cwd:ws1,CommandLine:'pytest --junitxml=report.xml'}}},{baseDir:process.env.A2A_DATA_DIR});
+    toolCall:{name:'run_command',args:{Cwd:ws1,CommandLine:'pytest --junitxml=report.xml'}}},{baseDir:process.env.PILAH_DATA_DIR});
   assert.equal(pre.decision,'allow');
   fs.writeFileSync(path.join(ws1,'report.xml'),xml+'\n'); // Simulate reporter writing new bytes during run.
   const hook=handleHookEvent({hookEventName:'PostToolUse',stepIdx:12,conversationId:'conv-native-test-11',workspacePaths:[ws1],
-    toolCall:{name:'run_command',args:{Cwd:ws1,CommandLine:'pytest --junitxml=report.xml'}},exitCode:0,error:''},{baseDir:process.env.A2A_DATA_DIR});
+    toolCall:{name:'run_command',args:{Cwd:ws1,CommandLine:'pytest --junitxml=report.xml'}},exitCode:0,error:''},{baseDir:process.env.PILAH_DATA_DIR});
   assert.deepEqual(hook,{});
-  const run=JSON.parse(fs.readFileSync(path.join(process.env.A2A_DATA_DIR,'last-test-run.json'),'utf8'));
+  const run=JSON.parse(fs.readFileSync(path.join(process.env.PILAH_DATA_DIR,'last-test-run.json'),'utf8'));
   assert.equal(run.report_hashes['report.xml'],sha256(xml+'\n'));
   assert.equal(run.source_hashes['src/math.js'],sha256(fs.readFileSync(path.join(ws1,'src','math.js'))));
   assert.equal(run.command,undefined,'Never persist raw shell commands');
@@ -124,8 +124,8 @@ test('telemetry: cannot read arbitrary named transcript or infer another active 
   const x=fixture();t.after(x.cleanup);
   const file=path.join(x.base,'transcript.jsonl');
   fs.writeFileSync(file,'{"type":"PLANNER_RESPONSE","input_tokens":1}\n');
-  assert.equal(getSessionTokenUsage(null,{dataDirPath:process.env.A2A_DATA_DIR}),null);
-  assert.equal(getSessionTokenUsage(null,{transcriptPath:file,dataDirPath:process.env.A2A_DATA_DIR}),null);
+  assert.equal(getSessionTokenUsage(null,{dataDirPath:process.env.PILAH_DATA_DIR}),null);
+  assert.equal(getSessionTokenUsage(null,{transcriptPath:file,dataDirPath:process.env.PILAH_DATA_DIR}),null);
 });
 
 test('native hooks: match documented Antigravity file-edit operations',()=>{
