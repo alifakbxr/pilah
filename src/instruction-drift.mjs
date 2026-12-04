@@ -125,7 +125,7 @@ export function inspectInstructionDrift(root){
  const qualitySummary={files_scored:qualityScores.length,average_score:qualityScores.length?Math.round(qualityScores.reduce((sum,value)=>sum+value,0)/qualityScores.length):null,grades:Object.fromEntries(['A','B','C','D','F'].map(grade=>[grade,files.filter(file=>file.quality.grade===grade).length])),heuristic:true};
  return {
   action:'instructions',
-  status:files.length===0?'not_found':(drift.length||duplicates.length||conflicts.length?'review_required':'clean'),
+  status:files.length===0?'not_found':(drift.length||duplicates.length||conflicts.length||(qualitySummary.average_score!==null&&qualitySummary.average_score<70)?'review_required':'clean'),
   instruction_revision:revision,
   git_head_available:!!head,
   files,
