@@ -16,7 +16,7 @@ node scripts/pilah.mjs doctor
 npm pack --dry-run
 ```
 
-Verify `package.json`, `package-lock.json`, plugin manifest, MCP initialize version and dashboard all agree on source version `1.3.0`. The published registry artifacts remain at `1.2.0`; do not publish 1.3.0 until the independent authorization gate passes. Confirm the package tarball excludes tests, benchmarks, sensitive files and local databases.
+Verify `package.json`, `package-lock.json`, plugin manifest, MCP modern/legacy protocol compatibility and dashboard all agree on source version `1.3.0`. The published registry artifacts remain at `1.2.0`; do not publish 1.3.0 until the independent authorization gate passes. Confirm the package tarball excludes tests, benchmarks, sensitive files and local databases.
 
 Routine CI is **1** Ubuntu/Node 24 job per PR and **3** Ubuntu/macOS/Windows Node 24 jobs on a `main` push. The separately dispatched **9-job** compatibility matrix (3 OS × Node 22/24/26.13.1) is required before external release authorization. [CI guide](CI_EFFICIENCY.md).
 
