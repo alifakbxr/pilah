@@ -21,6 +21,7 @@
               "inspect",
               "query",
               "batch_query",
+              "instructions",
               "freshness",
               "tokens",
               "skeleton",
