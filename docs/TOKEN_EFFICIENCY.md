@@ -27,7 +27,7 @@ usage in matched runs before making any efficiency claim.
 
 ## Budgeted context planning
 
-For genuinely cross-file tasks, pilah_context action=plan ranks indexed files and symbols against a task description in query and optional seed paths. The default budget is 2,500 estimated tokens (1,600 in compact mode). It uses lexical relevance, explicit seeds, direct import relationships, candidate tests and graph connectivity. Selected files include approximate symbol line windows and explainable relation evidence; deferred candidates remain visible.
+For genuinely cross-file tasks, pilah_context action=plan ranks indexed files and symbols against a task description in query and optional seed paths. The default budget is 2,500 estimated tokens (1,600 in compact mode). It uses lexical relevance, explicit seeds, direct import relationships, candidate tests and bounded dependency PageRank. Selected files include approximate symbol line windows and explainable relation evidence; deferred candidates remain visible.
 
 The default budget is 2,500 estimated tokens and the maximum is 8,000. Compact mode caps the requested budget at 1,600. These are planning estimates based on bounded line windows, not tokenizer output, active context occupancy, provider usage or measured savings. The planner does not return whole source files. The agent should read selected paths and exact ranges with native tools, then verify important call paths against source.
 
