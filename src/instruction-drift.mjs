@@ -29,7 +29,7 @@ function candidates(root){
  return [...priority.filter(rel=>found.has(rel)),...rest];
 }
 function normalize(line){
- return line.toLowerCase().replace(/\[[^\]]+\]\([^)]*\)/g,'$1')
+ return line.toLowerCase().replace(/\[([^\]]+)\]\([^)]*\)/g,'$1').replaceAll(String.fromCharCode(96),'').replace(/[^a-z0-9]+/g,' ').trim().replace(/\s+/g,' ');
   .replace(/\`([^\`]*)\`/g,'$1').replace(/[^a-z0-9]+/g,' ').trim().replace(/\s+/g,' ');
 }
 function parseDirectives(text,rel){
