@@ -22,6 +22,7 @@
               "query",
               "batch_query",
               "instructions",
+              "plan",
               "freshness",
               "tokens",
               "skeleton",
@@ -133,6 +134,15 @@
               "maxLength": 160
             },
             "maxItems": 6
+          },
+          "task_description": {
+            "type": "string",
+            "maxLength": 4000
+          },
+          "budget_tokens": {
+            "type": "integer",
+            "minimum": 250,
+            "maximum": 8000
           }
         }
       }
