@@ -24,12 +24,19 @@ export function parseReviewDiff(diff, {maxOutputChars=MAX_OUTPUT_CHARS}={}) {
   let truncated = diff.length > MAX_DIFF_BYTES;
 
   const finishHunk = () => {
-    if (hunk && current && current.hunks.length < MAX_HUNKS) current.hunks.push(hunk);
+    if (hunk && current) {
+      if (current.hunks.length < MAX_HUNKS) current.hunks.push(hunk);
+      else truncated = true;
+    }
     hunk = null;
   };
   const finishFile = () => {
     finishHunk();
-    if (current && current.path && current.allowed && files.length < MAX_FILES) files.push(current);
+    if (current && current.path) {
+      if (!current.allowed) omittedSensitiveFiles++;
+      else if (files.length < MAX_FILES) files.push(current);
+      else truncated = true;
+    }
     current = null;
   };
 
@@ -40,11 +47,16 @@ export function parseReviewDiff(diff, {maxOutputChars=MAX_OUTPUT_CHARS}={}) {
       continue;
     }
     if (!current) continue;
+    if (line.startsWith('--- a/') && !current.path) {
+      const rel = line.slice(6);
+      current.path = rel;
+      current.allowed = isSafeRelative(rel) && !shouldIgnore(rel);
+      continue;
+    }
     if (line.startsWith('+++ b/')) {
       const rel = line.slice(6);
       current.path = rel;
       current.allowed = isSafeRelative(rel) && !shouldIgnore(rel);
-      if (!current.allowed) omittedSensitiveFiles++;
       continue;
     }
     if (line.startsWith('@@ ')) {
