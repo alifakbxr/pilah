@@ -34,7 +34,9 @@ Official repository: [alifakbxr/pilah](https://github.com/alifakbxr/pilah). Stab
 - [Release Process & Registry Verification](RELEASE.md): Pre-release checklist and package publication verification.
 - [Release Authorization](RELEASE_AUTHORIZATION.md): Independent release verification contract and commit integrity.
 - [Validation Backlog](MAIN_VALIDATION_BACKLOG.md): Status of functional testing and deferred/superseded items.
-- [Token Efficiency](TOKEN_EFFICIENCY.md): Prompt optimization guidelines, transcript diagnostics, and token-saving boundaries.
+- [Token Efficiency](TOKEN_EFFICIENCY.md): Prompt optimization guidelines, transcript diagnostics, context budgets, and token-saving boundaries.
+- [MCP Lifecycle Diagnostics](MCP_LIFECYCLE_DIAGNOSTICS.md): Complete local initialize/initialized/tools-list handshake and isolated runtime preflight.
+- [Host Validation](HOST_VALIDATION.md): Installed Antigravity acceptance and matched benchmark runbook.
 
 ---
 
