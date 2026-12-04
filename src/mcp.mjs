@@ -9,6 +9,7 @@ import {dataDir,getA2AMode,getCompactMode,getAutoTrustMode,loadAllowlist,loadAnt
 import {getSessionTokenUsage} from './tokens.mjs';
 import {classifyMcpFailure} from './mcp-diagnostics.mjs';
 import {getMcpAppHtml} from './mcp-app.mjs';
+import {readSkillGuidanceStatus} from './hook-status.mjs';
 
 const server={name:'pilah',version:pkg.version}, engine=new Engine();
 // Preserve earlier IDE handshakes while supporting the shared stdio
