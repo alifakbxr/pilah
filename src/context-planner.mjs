@@ -10,15 +10,12 @@ const MAX_SYMBOLS_PER_FILE = 8;
 const MAX_GRAPH_EDGES = 12000;
 
 function terms(value) {
-  return [...new Set((String(value || '').normalize('NFKC').toLowerCase().match(/[\\p{L}\\p{N}]+/gu) || [])
+  return [...new Set((String(value || '').normalize('NFKC').toLowerCase().match(/[\p{L}\p{N}]+/gu) || [])
     .filter(x => x.length > 1 && !STOP.has(x)))].slice(0, 80);
 }
 function words(value) {
   return new Set(String(value || '').normalize('NFKC').toLowerCase()
-    .split(/[^\\p{L}\\p{N}]+/u).filter(x => x.length > 1));
-}
-function clamp(value, min, max) {
-  return Math.max(min, Math.min(max, Number.isFinite(value) ? value : min));
+    .split(/[^\p{L}\p{N}]+/u).filter(x => x.length > 1));
 }
 function addReason(entry, reason) {
   if (!entry.reasons.includes(reason)) entry.reasons.push(reason);
@@ -69,7 +66,7 @@ export function planContext(store, workspaceId, {
     estimated_tokens: 0
   }]));
   const symbolNodes = nodes.filter(node => node.kind === 'symbol');
-  const seedSet = new Set(seedFiles.map(x => x.replaceAll('\\\\', '/')));
+  const seedSet = new Set(seedFiles.map(x => x.replaceAll('\\', '/')));
   const matchedSeeds = new Set();
 
   for (const file of fileMap.values()) {
