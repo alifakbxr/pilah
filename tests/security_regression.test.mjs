@@ -15,7 +15,7 @@ import {
 import { verifyHandoff, computeSourceFingerprint } from '../src/verification.mjs';
 
 function createSecurityFixture() {
-  const base = fs.mkdtempSync(path.join(os.tmpdir(), 'a2a-sec-test-'));
+  const base = fs.mkdtempSync(path.join(os.tmpdir(), 'pilah-sec-test-'));
   const home = path.join(base, 'home');
   const ws1 = path.join(base, 'workspaces', 'ws1');
   const ws2 = path.join(base, 'workspaces', 'ws2');
@@ -30,16 +30,16 @@ function createSecurityFixture() {
     HOME: process.env.HOME,
     USERPROFILE: process.env.USERPROFILE,
     APPDATA: process.env.APPDATA,
-    VERIFYKIT_DATA_DIR: process.env.VERIFYKIT_DATA_DIR,
-    A2A_DATA_DIR: process.env.A2A_DATA_DIR,
+    PLUGIN_DATA: process.env.PLUGIN_DATA,
+    PILAH_DATA_DIR: process.env.PILAH_DATA_DIR,
     ANTIGRAVITY_CONVERSATION_ID: process.env.ANTIGRAVITY_CONVERSATION_ID,
   };
 
   process.env.HOME = home;
   process.env.USERPROFILE = home;
   process.env.APPDATA = path.join(home, 'AppData', 'Roaming');
-  process.env.VERIFYKIT_DATA_DIR = path.join(base, 'data');
-  delete process.env.A2A_DATA_DIR;
+  process.env.PLUGIN_DATA = path.join(base, 'data');
+  delete process.env.PILAH_DATA_DIR;
   delete process.env.ANTIGRAVITY_CONVERSATION_ID;
 
   invalidateWorkspaceCache();
@@ -53,8 +53,8 @@ function createSecurityFixture() {
 
   const cleanup = () => {
     Object.assign(process.env, envBackup);
-    if (!envBackup.A2A_DATA_DIR) delete process.env.A2A_DATA_DIR;
-    if (!envBackup.VERIFYKIT_DATA_DIR) delete process.env.VERIFYKIT_DATA_DIR;
+    if (!envBackup.PILAH_DATA_DIR) delete process.env.PILAH_DATA_DIR;
+    if (!envBackup.PLUGIN_DATA) delete process.env.PLUGIN_DATA;
     if (!envBackup.ANTIGRAVITY_CONVERSATION_ID) delete process.env.ANTIGRAVITY_CONVERSATION_ID;
     if (!envBackup.USERPROFILE) delete process.env.USERPROFILE;
     if (!envBackup.APPDATA) delete process.env.APPDATA;
