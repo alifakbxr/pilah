@@ -43,7 +43,7 @@ const answer=(id,result,error,method)=>{
 };
 
 const RESOURCES = [
-  {uri:'ui://pilah/app.html',name:'PILAH Dashboard App',description:'Read-only UI reference; not live workspace graph, plugin health, permissions, or model token usage.',mimeType:'text/html;profile=mcp-app'},
+  {uri:'ui://pilah/app.html',name:'PILAH Dashboard App',description:'PILAH dashboard entry point. Workspace and runtime data are available only through separately authorized resources.',mimeType:'text/html;profile=mcp-app'},
   {uri:'pilah://status',name:'PILAH Status',description:'Current PILAH modes and redacted workspace counts; no local paths.',mimeType:'application/json'},
   {uri:'pilah://tokens/session',name:'PILAH Session Diagnostics',description:'Local session event counts only; model token totals require official Antigravity CLI JSON output.',mimeType:'application/json'},
   {uri:'pilah://workspace/summary',name:'PILAH Workspace Summary',description:'Active workspace graph coverage and estimated source inventory; not model token usage.',mimeType:'application/json'},
@@ -164,7 +164,7 @@ function route(req){
         if(t.name==='pilah_context'){
           return {...t,_meta:{
             ui:{resourceUri:'ui://pilah/app.html'},
-            'com.google.antigravity/ui':{entrypoints:[{type:'aux_pane',title:'PILAH Dashboard'}]}
+            'com.google.antigravity/ui':{entrypoints:[{type:'global',title:'PILAH Dashboard'},{type:'aux_pane',title:'PILAH Dashboard'}]}
           }};
         }
         return t;
