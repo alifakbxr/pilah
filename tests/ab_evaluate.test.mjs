@@ -31,7 +31,7 @@ test('explicit mismatch against pinned benchmark environment is rejected',()=>{
  assert.throws(()=>evaluateManifest(m,()=>JSON.stringify(final)),/environment differs/);
 });
 
-test('imports historical benchmark variants without advertising the previous identity',()=>{
+test('retired benchmark variants are not silently aliased to PILAH',()=>{
  const old={setup,scenarios:['stock'],runs:[
   {variant:'native',repeat:1,capture:'native',acceptance:{stock:'passed'}},
   {variant:'pilah-on-demand',repeat:1,capture:'pilah',acceptance:{stock:'passed'}}]};
