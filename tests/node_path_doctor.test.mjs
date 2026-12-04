@@ -27,7 +27,7 @@ test('doctor detects common version manager Node binary paths without invoking s
 
 test('doctor exposes truthful runtime and read-only advisory fields',()=>{
  const root=fileURLToPath(new URL('../',import.meta.url));
- const run=spawnSync(process.execPath,['scripts/a2a.mjs','doctor'],{cwd:root,encoding:'utf8'});
+ const run=spawnSync(process.execPath,['scripts/pilah.mjs','doctor'],{cwd:root,encoding:'utf8'});
  assert.equal(run.status,0,run.stderr);
  const d=JSON.parse(run.stdout);
  assert.equal(d.node_binary,process.execPath);
@@ -39,14 +39,14 @@ test('doctor exposes truthful runtime and read-only advisory fields',()=>{
 test('skill discovery reports an explicit global exclusion without revealing any config contents',async()=>{
  const fs=await import('node:fs'),os=await import('node:os'),path=await import('node:path');
  const {diagnoseSkillDiscovery}=await import('../src/skill-discovery.mjs');
- const root=fs.mkdtempSync(path.join(os.tmpdir(),'a2a-skill-discovery-'));
+ const root=fs.mkdtempSync(path.join(os.tmpdir(),'pilah-skill-discovery-'));
  const before=process.env.HOME;
  try{
   process.env.HOME=root;
   const dir=path.join(root,'.gemini','config');
   fs.mkdirSync(dir,{recursive:true});
   assert.equal(diagnoseSkillDiscovery().status,'no_global_manifest');
-  fs.writeFileSync(path.join(dir,'skills.json'),JSON.stringify({exclude:['a2a:a2a'],private_value:'SECRET_NOT_FOR_DIAGNOSTIC'}));
+  fs.writeFileSync(path.join(dir,'skills.json'),JSON.stringify({exclude:['pilah:pilah'],private_value:'SECRET_NOT_FOR_DIAGNOSTIC'}));
   const denied=diagnoseSkillDiscovery();
   assert.equal(denied.status,'excluded_by_global_manifest');
   assert.equal(JSON.stringify(denied).includes('SECRET_NOT_FOR_DIAGNOSTIC'),false);
