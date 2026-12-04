@@ -112,6 +112,18 @@ test('instruction drift action is revision-bound, read-only and does not rewrite
   assert.equal(result.persisted,false);
   assert.equal(fs.readFileSync(path.join(root,'AGENTS.md'),'utf8'),before);
 }));
+test('task context plan selects budgeted symbols and direct graph evidence',()=>withEngine((e,root,write)=>{
+  const result=e.context({workspace:root,action:'plan',task_description:'update login page authentication flow',budget_tokens:2500});
+  assert.equal(result.action,'plan');
+  assert.equal(result.read_only,true);
+  assert.equal(result.revision,e.resolveMeta(root).revision);
+  assert.ok(result.selected_files.some(file=>file.path==='src/auth.js'));
+  assert.ok(result.selected_files.some(file=>file.path==='src/page.js'));
+  assert.ok(result.selected_files.some(file=>file.path==='tests/auth.test.js'));
+  assert.ok(result.selected_files.find(file=>file.path==='src/auth.js').symbols.some(symbol=>symbol.name==='login'));
+  assert.ok(result.context_budget.estimated_selected_tokens<=result.context_budget.requested_tokens);
+}));
+
 test('impact finds reverse import dependencies and suggested tests',()=>withEngine((e,root)=>{
   const r=e.impact({workspace:root,changed:['src/auth.js']});assert.ok(r.affected.some(n=>n.path==='src/page.js'));assert.ok(r.affected.some(n=>n.path==='tests/auth.test.js'));assert.ok(r.related_tests.includes('tests/auth.test.js'));
   assert.equal(r.coverage.graph_visit_limit_reached,false);
