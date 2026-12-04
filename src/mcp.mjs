@@ -81,6 +81,7 @@ function dashboardSnapshot(){
     tasks:[],
     activity:[],
     evidence:{runs:0,passed:0,failed:0,blocked:0},
+    recovery:{incidents:0,hypotheses:0},
     skills:[],
     limitations:[
       'Static source relationships are not runtime call traces.',
@@ -157,6 +158,10 @@ function dashboardSnapshot(){
     const skillRows=engine.store.all('SELECT skill_name,source,usage_count,last_used_at FROM skill_usage WHERE workspace_id=? ORDER BY last_used_at DESC LIMIT 30',wsId);
     const activity=engine.store.all('SELECT tool_name,action,raw_scope_tokens,response_tokens,tokens_saved,created_at,scan_duration_ms,scan_read_files,scan_reused_files FROM telemetry WHERE workspace_id=? ORDER BY created_at DESC LIMIT 30',wsId);
     const runs=engine.store.all('SELECT verdict,COUNT(*) AS n FROM runs WHERE workspace_id=? GROUP BY verdict',wsId);
+    const recovery={
+      incidents:engine.store.get('SELECT COUNT(*) AS n FROM incidents WHERE workspace_id=?',wsId)?.n||0,
+      hypotheses:engine.store.get('SELECT COUNT(*) AS n FROM hypotheses WHERE workspace_id=?',wsId)?.n||0
+    };
     const evidence={runs:0,passed:0,failed:0,blocked:0};
     for(const row of runs){evidence.runs+=row.n;if(Object.hasOwn(evidence,row.verdict))evidence[row.verdict]=row.n}
     snapshot.workspace={name:path.basename(root),revision:revision?.id||null,indexed:counts.files>0};
@@ -166,6 +171,7 @@ function dashboardSnapshot(){
     snapshot.skills=skillRows;
     snapshot.activity=activity;
     snapshot.evidence=evidence;
+    snapshot.recovery=recovery;
   }catch{
     snapshot.workspace={status:'not_authorized'};
     snapshot.graph.status='not_authorized';
