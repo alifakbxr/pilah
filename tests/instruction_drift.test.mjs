@@ -54,13 +54,14 @@ test('instruction revision changes when an instruction file changes and clean wo
 test('instruction audit scores quality and proposes changes without modifying files',()=>{
  const f=fixture();
  try{
-  f.write('AGENTS.md','# Rules\\nPrefer clear code.\\n');
+  f.write('AGENTS.md','# Rules\nPrefer clear code.\nAlways inspect src/missing-module.mjs before editing.\n');
   const before=fs.readFileSync(path.join(f.root,'AGENTS.md'),'utf8');
   const report=inspectInstructionDrift(f.root);
   const file=report.files.find(x=>x.path==='AGENTS.md');
   assert.ok(file.quality);
   assert.ok(file.quality.score>=0&&file.quality.score<=100);
   assert.equal(file.quality.heuristic,true);
+  assert.ok(file.quality.signals.stale_path_references.includes('src/missing-module.mjs'));
   assert.ok(report.quality_summary.files_scored>=1);
   assert.ok(report.proposed_updates.some(x=>x.path==='AGENTS.md'));
   assert.ok(report.proposed_updates.every(x=>x.requires_user_approval===true));
