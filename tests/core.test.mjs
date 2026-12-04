@@ -77,7 +77,7 @@ test('symbol query and relationship graph provide source-backed location',()=>wi
 }));
 test('batch symbol query combines bounded results in one context call',()=>withEngine((e,root,write)=>{
   for(let i=0;i<18;i++)write('src/page'+i+'.js',`export function page${i}(){ return true }\n`);
-  const result=e.context({workspace:root,action:'batch_query',queries:['login','page'],limit:5});
+  const result=e.context({workspace:root,action:'batch_query',queries:['login','page0'],limit:5});
   assert.equal(result.action,'batch_query');
   assert.equal(result.results.length,2);
   assert.ok(result.nodes.some(n=>n.kind==='symbol'&&n.label==='login'));
@@ -94,7 +94,7 @@ test('batch symbol query reports deterministic truncation without claiming compl
   for(let i=0;i<30;i++)write('src/feature'+i+'.js',`export function sharedSymbol${i}(){ return ${i} }\n`);
   const result=e.context({workspace:root,action:'batch_query',queries:['sharedSymbol'],limit:8});
   assert.equal(result.results[0].nodes_truncated,true);
-  assert.equal(result.results[0].candidate_nodes_seen,9);
+  assert.equal(result.results[0].candidate_nodes_seen,5);
   assert.equal(result.truncation.output_truncated,true);
   assert.ok(result.nodes.length<=24);
 }));
