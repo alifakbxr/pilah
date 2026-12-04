@@ -1,0 +1,107 @@
+#!/usr/bin/env node
+// Read-only local MCP contract probe. It does not inspect or mutate Antigravity
+// registries, permissions, plugin settings, or live IDE sessions.
+import fs from 'node:fs';
+import path from 'node:path';
+import {fileURLToPath} from 'node:url';
+import {spawnSync} from 'node:child_process';
+
+const ROOT=path.resolve(fileURLToPath(new URL('..',import.meta.url)));
+const EXPECTED=['pilah_context','pilah_impact','pilah_verify','pilah_evidence'];
+const PROTOCOL='2024-11-05';
+
+function parseJsonLines(raw){
+  const rows=[];
+  for(const line of String(raw||'').split(/\r?\n/)){
+    if(!line.trim())continue;
+    try{rows.push(JSON.parse(line))}catch{return null}
+  }
+  return rows;
+}
+
+export function inspectMcpContract({config,initialize,listedTools}={}){
+  const errors=[];
+  const server=config?.mcpServers?.pilah;
+  if(!server||server.command!=='node'||!Array.isArray(server.args)||
+     !server.args.some(x=>typeof x==='string'&&x.endsWith('/src/mcp.mjs')||x==='src/mcp.mjs')){
+    errors.push('plugin_mcp_config_invalid');
+  }
+  const advertised=Array.isArray(listedTools)?listedTools:[];
+  const names=advertised.map(x=>x?.name).filter(x=>typeof x==='string');
+  const duplicates=names.filter((name,index)=>names.indexOf(name)!==index);
+  const missing=EXPECTED.filter(name=>!names.includes(name));
+  const unknown=names.filter(name=>!EXPECTED.includes(name));
+  if(!initialize||initialize.error||initialize.result?.protocolVersion!==PROTOCOL)errors.push('mcp_initialize_failed');
+  if(!listedTools)errors.push('tools_list_failed');
+  if(missing.length)errors.push('expected_tools_missing');
+  if(duplicates.length)errors.push('duplicate_tool_names');
+  const configured=server?.tools&&typeof server.tools==='object'?server.tools:{};
+  const eager=Object.entries(configured).filter(([,v])=>v?.eager===true).map(([name])=>name);
+  const configuredUnknown=Object.keys(configured).filter(name=>!EXPECTED.includes(name));
+  const eagerMissing=eager.filter(name=>!names.includes(name));
+  if(eagerMissing.length)errors.push('configured_eager_tool_not_advertised');
+  const schemas=advertised.map(tool=>({name:tool.name,bytes:Buffer.byteLength(JSON.stringify(tool.inputSchema||{}),'utf8')}));
+  return {
+    schema:'pilah-local-mcp-contract-v1',
+    status:errors.length?'failed':'passed',
+    scope:'local_stdio_contract_only',
+    server_configured:!!server,
+    protocol:{requested:PROTOCOL,negotiated:initialize?.result?.protocolVersion||null},
+    server_info:initialize?.result?.serverInfo||null,
+    advertised_tools:names,
+    missing_expected_tools:missing,
+    duplicate_tool_names:[...new Set(duplicates)],
+    unexpected_tools:unknown,
+    eager_tools:eager,
+    lazy_tools:names.filter(name=>!eager.includes(name)),
+    eager_tools_missing_from_server:eagerMissing,
+    unrecognized_configured_tools:configuredUnknown,
+    schema_bytes:{total:Buffer.byteLength(JSON.stringify(advertised),'utf8'),per_tool:schemas},
+    host_registry:'not_tested',
+    live_agent_selection:'not_tested',
+    errors,
+    note:'A passing local stdio contract does not prove Antigravity registered, exposed, selected, or invoked these tools.'
+  };
+}
+
+export function runMcpCheck({root=ROOT,exec=spawnSync}={}){
+  let config;
+  try{
+    const file=path.join(root,'mcp_config.json'),stat=fs.lstatSync(file);
+    if(!stat.isFile()||stat.isSymbolicLink()||stat.size>64*1024)throw Error('invalid config file');
+    config=JSON.parse(fs.readFileSync(file,'utf8'));
+  }catch{
+    return {schema:'pilah-local-mcp-contract-v1',status:'blocked',scope:'local_stdio_contract_only',
+      errors:['plugin_mcp_config_unavailable'],host_registry:'not_tested',live_agent_selection:'not_tested'};
+  }
+  const mcpPath=path.join(root,'src','mcp.mjs');
+  const input=[
+    JSON.stringify({jsonrpc:'2.0',id:1,method:'initialize',params:{protocolVersion:PROTOCOL,capabilities:{},clientInfo:{name:'pilah-local-contract-check',version:'1'}}}),
+    JSON.stringify({jsonrpc:'2.0',id:2,method:'tools/list',params:{}})
+  ].join('\n')+'\n';
+  let result;
+  try{
+    result=exec(process.execPath,[mcpPath],{cwd:root,input,encoding:'utf8',windowsHide:true,timeout:15000,maxBuffer:256*1024});
+  }catch{
+    return {schema:'pilah-local-mcp-contract-v1',status:'blocked',scope:'local_stdio_contract_only',
+      errors:['mcp_process_unavailable'],host_registry:'not_tested',live_agent_selection:'not_tested'};
+  }
+  if(result.error||result.status!==0){
+    return {schema:'pilah-local-mcp-contract-v1',status:'failed',scope:'local_stdio_contract_only',
+      errors:[result.error?.code==='ETIMEDOUT'?'mcp_process_timeout':'mcp_process_failed'],
+      host_registry:'not_tested',live_agent_selection:'not_tested'};
+  }
+  const messages=parseJsonLines(result.stdout);
+  if(!messages)return {schema:'pilah-local-mcp-contract-v1',status:'failed',scope:'local_stdio_contract_only',
+    errors:['invalid_jsonrpc_output'],host_registry:'not_tested',live_agent_selection:'not_tested'};
+  const initialize=messages.find(x=>x.id===1);
+  const listed=messages.find(x=>x.id===2);
+  return inspectMcpContract({config,initialize,listedTools:listed?.result?.tools});
+}
+
+if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.url)){
+  const report=runMcpCheck();
+  process.stdout.write(JSON.stringify(report,null,2)+'\n');
+  if(report.status==='failed')process.exitCode=1;
+  if(report.status==='blocked')process.exitCode=2;
+}
