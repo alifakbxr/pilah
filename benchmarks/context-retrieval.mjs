@@ -61,5 +61,5 @@ const report={
  aggregate:{mean_precision:mean('precision'),mean_recall:mean('recall'),mean_reciprocal_rank:mean('reciprocal_rank'),all_budgets_adherent:results.every(row=>row.budget_adherent)},
  limitations:['Synthetic fixture only; not representative of every repository.','Lexical and static graph retrieval; no semantic embedding or compiler-resolved call graph.','Estimated source-window tokens are heuristic and are not provider usage.','Does not measure model quality, task completion or live Antigravity behavior.']
 };
-process.stdout.write(JSON.stringify(report,null,2)+'\\n');
+process.stdout.write(JSON.stringify(report,null,2)+'\n');
 if(!report.aggregate.all_budgets_adherent)process.exitCode=1;
