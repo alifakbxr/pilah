@@ -52,6 +52,7 @@ test('context plan ranks matching symbols and direct graph neighbors with explai
   assert.ok(payment.read_guidance.some(x=>x.start_line===12&&x.end_line===36));
   assert.ok(result.graph_evidence.some(x=>x.basis==='static-import'&&x.state==='observed'));
   assert.ok(result.graph_evidence.some(x=>x.kind==='MAY_TEST'&&x.state==='derived'));
+  assert.ok(result.selected_files.some(file=>file.reasons.includes('dependency_page_rank')));
   assert.ok(result.uncertainty.some(x=>x.includes('not compiler-resolved')));
 });
 
