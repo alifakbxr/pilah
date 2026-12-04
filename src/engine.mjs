@@ -21,6 +21,8 @@ import {analyzeTaskActivity} from './task-activity.mjs';
 import {inspectInstructionDrift} from './instruction-drift.mjs';
 import {planContext} from './context-planner.mjs';
 import {planTaskWorkflow} from './task-workflow.mjs';
+import {collectReviewDiff} from './review-context.mjs';
+import {proposeRiskTests} from './risk-guidance.mjs';
 import {classifyNativeToolFailure} from './native-tool-recovery.mjs';
 import {recordRcaIncident,addRcaHypothesis,assessRcaHypothesis,listRcaIncidents,listRcaHypotheses,deleteRcaIncident} from './rca.mjs';
 
@@ -344,6 +346,53 @@ export class Engine {
     const compact=getCompactMode();
     const s=this.sync(workspace,{verifyIntegrity:true});
     if(!s.source_integrity_complete&&operation!=='plan')throw new Error('Source integrity incomplete; verification cannot make a freshness claim');
+    if(operation==='review'){
+      validateChangedPaths(changed);
+      const diff=collectReviewDiff(s.root);
+      const reviewPaths=changed.length?changed:diff.changed_files||[];
+      const impact=analyzeImpact(this.store,s.wsId,s.root,{changed:reviewPaths});
+      const instructionAudit=inspectInstructionDrift(s.root);
+      const riskTests=proposeRiskTests({paths:reviewPaths,compact});
+      return {
+        revision:s.revision,
+        operation:'review',
+        status:diff.status==='available'?'context_ready':diff.status,
+        verdict:'not_assessed',
+        changed_files:reviewPaths,
+        diff,
+        impact:{
+          risk:impact.risk,
+          signals:impact.signals,
+          affected:impact.affected.slice(0,12).map(({kind,path,label,basis})=>({kind,path,label,basis})),
+          related_tests:impact.related_tests.slice(0,12),
+          coverage:impact.coverage,
+          uncertainty:impact.uncertainty
+        },
+        instruction_review:{
+          status:instructionAudit.status,
+          quality_summary:instructionAudit.quality_summary,
+          possible_conflicts:instructionAudit.possible_conflicts,
+          proposed_updates:instructionAudit.proposed_updates.slice(0,12),
+          heuristic:true
+        },
+        risk_test_suggestions:riskTests,
+        review_checklist:[
+          'Inspect each changed line for behavior, error handling and unintended side effects.',
+          'Check authorization, tenant boundaries, secrets and data invariants where applicable.',
+          'Compare changed code with the current project instructions and nearby working patterns.',
+          'Trace important callers and consumers; treat static graph relations as candidates.',
+          'Confirm regression tests cover both success and negative paths.',
+          'Report only actionable findings with a changed location, failure mechanism and supporting evidence.'
+        ],
+        execution:{read_only:true,commands_executed:false,files_modified:false,automatic_workers_launched:false},
+        limitations:[
+          'This is a review context packet, not an automated correctness verdict or a model-generated finding list.',
+          'Tracked git diff only; untracked files are not included unless explicitly inspected by the host.',
+          'Static impact, instruction quality and risk test suggestions remain heuristic.',
+          'No confidence score is assigned without a concrete, independently checked finding.'
+        ]
+      };
+    }
     if(operation==='plan'){
       validateChangedPaths(changed);
       let plannedCriteria=criteria;
