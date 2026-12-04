@@ -92,7 +92,8 @@ export function getHomeDir() {
 }
 export function legacyDataDirs(){
   const home=getHomeDir();
-  return [
+  const envLegacy=[process.env.A2A_DATA_DIR,process.env.VERIFYKIT_DATA_DIR].filter(value=>typeof value==='string'&&value.trim()).map(value=>path.resolve(value));
+  return [...envLegacy,
     path.join(home,'.gemini','antigravity','plugin_data','a2a'),
     path.join(home,'.config','a2a','data'),
     path.join(home,'.config','verifykit','data'),
