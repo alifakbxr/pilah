@@ -159,6 +159,23 @@ In Compact, `pilah_context(action="skeleton")` limits previews to 4,800 characte
 
 Only local payload bytes/characters and heuristic estimates are measurable by these APIs; neither the skill nor the `pilah tokens` CLI can prove provider billing or net token savings. Tool outputs that are truncated must not be presented as complete analysis. See [token efficiency](TOKEN_EFFICIENCY.md).
 
+## Bounded batch symbol query
+
+`pilah_context(action="batch_query")` accepts 1–6 distinct, non-empty `queries`
+(up to 160 characters each) and one shared `limit`. It resolves each term
+against the existing static symbol/file graph in one MCP call, deduplicates
+nodes and relations, and returns per-query node/relation keys plus aggregate
+results. The per-query node cap is 8 (4 in Compact); aggregate caps are 24
+nodes / 48 relations (16 / 24 in Compact). Relation candidates are capped at
+12 per query (6 in Compact). Any clipping is disclosed in the result.
+
+This is a transport/context-efficiency improvement, not a semantic index:
+matches are based on names and paths, not compiler-resolved references.
+Candidate counts are bounded observations, not total project match counts.
+Use ordinary `query` when one precise lookup is sufficient; do not batch
+unrelated terms merely because the operation exists. The operation runs a
+fresh integrity sync and reports the same source revision for the batch.
+
 ## Adaptive RCA / 5 Whys contract (issue #48)
 
 The **existing** `pilah_evidence` tool now supports `assess_hypothesis`; there is **no fifth public MCP tool**. `record_incident`, `add_hypothesis` and `assess_hypothesis` require **explicit `persist_rca:true`** to store bounded private RCA text. A call to `record_incident` always yields `state:"investigating"`, even with valid evidence IDs; historical `evidence-linked` rows are displayed as *unverified*. The legacy `root_cause` field is **candidate cause text**, never a confirmed claim.
