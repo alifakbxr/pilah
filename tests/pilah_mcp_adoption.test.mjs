@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import vm from 'node:vm';
 import {isPilahMcpCall} from '../src/mcp-invocation.mjs';
 import {analyzeAgentTrace,classifyTool} from '../scripts/compare-agent-traces.mjs';
 import {ALWAYS_ON_POLICY} from '../scripts/hook.mjs';
@@ -88,4 +89,7 @@ test('MCP App dashboard separates observed session data from unverified host sta
  assert.ok(!html.includes('Enabled (70% cut)'));
  assert.ok(!html.includes('Native-First Active'));
  assert.ok(!html.includes('window.addEventListener(\'message\''));
+ const script=html.match(/<script>([\\s\\S]*?)<\\/script>/)?.[1];
+ assert.ok(script,'Dashboard script must be present');
+ assert.doesNotThrow(()=>new vm.Script(script),'Dashboard client script must parse before host rendering');
 });
