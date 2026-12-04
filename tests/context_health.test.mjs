@@ -24,13 +24,13 @@ test('milestone advisor never invents active context tokens or automatically com
 });
 
 test('context-health CLI scopes to explicit session; no writes and no private path leak',()=>{
- const home=fs.mkdtempSync(path.join(os.tmpdir(),'a2a-context-health-'));
+ const home=fs.mkdtempSync(path.join(os.tmpdir(),'pilah-context-health-'));
  const conversation='context-health-0001';
  const logdir=path.join(home,'.gemini','antigravity','brain',conversation,'.system_generated','logs');
  fs.mkdirSync(logdir,{recursive:true});
  fs.writeFileSync(path.join(logdir,'transcript.jsonl'),
   Array.from({length:85},(_,i)=>JSON.stringify({type:'PLANNER_RESPONSE',step_index:i,tool_calls:[]})).join('\n')+'\n');
- const env={...process.env,HOME:home,USERPROFILE:home,A2A_DATA_DIR:path.join(home,'data')};
+ const env={...process.env,HOME:home,USERPROFILE:home,PILAH_DATA_DIR:path.join(home,'data')};
  delete env.ANTIGRAVITY_APP_DATA_DIR;
  const run=(...args)=>spawnSync(process.execPath,['scripts/a2a.mjs','context-health',...args],
   {cwd:path.resolve('.'),env,encoding:'utf8',timeout:20000});
@@ -47,7 +47,7 @@ test('context-health CLI scopes to explicit session; no writes and no private pa
   const missing=run('--conversation','other-valid-session');
   assert.equal(missing.status,0,missing.stderr);
   assert.equal(JSON.parse(missing.stdout).status,'insufficient_evidence');
-  assert.equal(fs.existsSync(env.A2A_DATA_DIR),false,'No A2A data writes permitted');
+  assert.equal(fs.existsSync(env.PILAH_DATA_DIR),false,'No A2A data writes permitted');
   assert.equal(second.stdout.includes(home),false,'Do not disclose source path');
  }finally{fs.rmSync(home,{recursive:true,force:true});}
 });
