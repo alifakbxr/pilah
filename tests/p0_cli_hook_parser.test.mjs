@@ -9,18 +9,18 @@ import {parseArtifact,verifyHandoff} from '../src/verification.mjs';
 import {isDirectTestCommand,handleHookEvent,detectSideQuestionInfo} from '../scripts/hook.mjs';
 import {recommendSkillGuidance} from '../src/skill-guidance.mjs';
 import {recommendSkills} from '../src/skill-discovery.mjs';
-import {sha256,authorizeWorkspace,invalidateWorkspaceCache,setA2AMode} from '../src/security.mjs';
+import {sha256,authorizeWorkspace,invalidateWorkspaceCache,setPilahMode} from '../src/security.mjs';
 import {Store} from '../src/storage.mjs';
 
 const cwd=fileURLToPath(new URL('../',import.meta.url));
 const testId='p0-native-tests';
 function setup(){
- const base=fs.mkdtempSync(path.join(os.tmpdir(),'a2a-p0-test-'));
- const saved=Object.fromEntries(['HOME','USERPROFILE','A2A_DATA_DIR','PLUGIN_DATA','VERIFYKIT_DATA_DIR'].map(k=>[k,process.env[k]]));
+ const base=fs.mkdtempSync(path.join(os.tmpdir(),'pilah-p0-test-'));
+ const saved=Object.fromEntries(['HOME','USERPROFILE','PILAH_DATA_DIR' ,'PLUGIN_DATA'].map(k=>[k,process.env[k]]));
  const home=path.join(base,'home'),work=path.join(base,'work'),data=path.join(base,'data');
  fs.mkdirSync(home);fs.mkdirSync(work);
- process.env.HOME=home;process.env.USERPROFILE=home;process.env.A2A_DATA_DIR=data;
- delete process.env.PLUGIN_DATA;delete process.env.VERIFYKIT_DATA_DIR;
+ process.env.HOME=home;process.env.USERPROFILE=home;process.env.PILAH_DATA_DIR=data;
+ delete process.env.PLUGIN_DATA;
  invalidateWorkspaceCache();
  authorizeWorkspace(work);
  return {base,home,work,data,env:{...process.env},clean(){
@@ -29,7 +29,7 @@ function setup(){
   fs.rmSync(base,{recursive:true,force:true});
  }};
 }
-const cli=(env,args)=>spawnSync(process.execPath,['scripts/a2a.mjs',...args],{
+const cli=(env,args)=>spawnSync(process.execPath,['scripts/pilah.mjs',...args],{
  cwd,env,encoding:'utf8',timeout:20000,windowsHide:true
 });
 
@@ -42,7 +42,7 @@ test('#50: tokens positional authorized workspace and artifact CLI operations do
     latest:{conversationId:conv,workspacePaths:[x.work],cwd:x.work}
   }));
   const notes=path.join(x.work,'walkthrough.md');
-  fs.writeFileSync(notes,'# Synthetic A2A CLI test\n');
+  fs.writeFileSync(notes,'# Synthetic PILAH CLI test\n');
   const tokens=cli(x.env,['tokens',x.work,'--json']);
   assert.equal(tokens.status,0,tokens.stderr);
   assert.doesNotMatch(tokens.stderr,/ReferenceError|path is not defined/);
@@ -57,8 +57,8 @@ test('#50: tokens positional authorized workspace and artifact CLI operations do
   assert.ok(entries.versions.some(v=>v.artifact_name==='walkthrough.md'));
   const show=cli(x.env,['artifacts','show','walkthrough.md']);
   assert.equal(show.status,0,show.stderr);
-  assert.equal(JSON.parse(show.stdout).content,'# Synthetic A2A CLI test\n');
-  fs.writeFileSync(notes,'# Synthetic A2A CLI modified\n');
+  assert.equal(JSON.parse(show.stdout).content,'# Synthetic PILAH CLI test\n');
+  fs.writeFileSync(notes,'# Synthetic PILAH CLI modified\n');
   const next=cli(x.env,['artifacts','snapshot',notes]);
   assert.equal(next.status,0,next.stderr);
   const diff=cli(x.env,['artifacts','diff','walkthrough.md']);
@@ -134,7 +134,7 @@ test('#52: spoofed test commands cannot grant verify_handoff even with existing 
  try{
   const conv='conv-p0-native-attestation';
   const git=(...args)=>{const p=spawnSync('git',args,{cwd:x.work,encoding:'utf8'});assert.equal(p.status,0,p.stderr)};
-  git('init');git('config','user.name','A2A Test');git('config','user.email','test@example.com');
+  git('init');git('config','user.name','PILAH Test');git('config','user.email','test@example.com');
   fs.mkdirSync(path.join(x.work,'src'));
   fs.writeFileSync(path.join(x.work,'src','auth.js'),'export const safe=true;\n');
   git('add','src/auth.js');git('commit','-m','baseline');
@@ -200,7 +200,7 @@ test('PreInvocation injects one high-confidence Skill hint per changed recommend
   const skillDir=path.join(x.work,'.agents','skills','laravel-api');
   fs.mkdirSync(skillDir,{recursive:true});
   fs.writeFileSync(path.join(skillDir,'SKILL.md'),'---\nname: laravel-api\ndescription: Laravel API endpoint validation and authorization\n---\n');
-  setA2AMode('always-on');
+  setPilahMode('always-on');
   const payload={hookEventName:'PreInvocation',conversationId:'conv-pilah-skill-hook',workspacePaths:[x.work],lastUserInput:'Implement Laravel API endpoint validation and authorization'};
   const direct=recommendSkills({task:payload.lastUserInput,host:'ide',home:x.home,workspace:x.work});
   assert.equal(direct.status,'recommended',JSON.stringify(direct));

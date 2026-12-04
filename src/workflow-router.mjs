@@ -26,7 +26,7 @@ export function routeWorkflow({profile='balanced',task='simple',risk='low',uncer
    operation='pilah_context';reason='Determine the scope before considering other PILAH operations.';
  }
  // Deep review may suggest more verification, but cannot authorize a second call.
- return {...baseline,proposal:operation??'native-only',max_initial_a2a_calls:operation?1:0,
+ return {...baseline,proposal:operation??'native-only',max_initial_pilah_calls:operation?1:0,
    reason,needs_workspace_permission:!!operation,needs_named_test_evidence:false,
    named_evidence_required_for_assessment:operation==='pilah_verify',
    additional_calls:'Only after a new, explicit uncertainty; never automatically chained.',

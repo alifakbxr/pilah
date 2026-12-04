@@ -13,8 +13,8 @@ function fixture(){
  const root=fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(),'pilah-guidance-hook-')));
  const home=path.join(root,'home'),workspace=path.join(home,'project'),baseDir=path.join(root,'state');
  fs.mkdirSync(workspace,{recursive:true});
- fs.mkdirSync(path.join(home,'.config','a2a'),{recursive:true});
- fs.writeFileSync(path.join(home,'.config','a2a','settings.json'),JSON.stringify({mode:'always-on'}));
+ fs.mkdirSync(path.join(home,'.config','pilah'),{recursive:true});
+ fs.writeFileSync(path.join(home,'.config','pilah','settings.json'),JSON.stringify({mode:'always-on'}));
  const oldHome=process.env.HOME,oldUser=process.env.USERPROFILE;
  process.env.HOME=home;process.env.USERPROFILE=home;
  authorizeWorkspace(workspace);
@@ -78,9 +78,9 @@ test('resumed conversations reuse an explicit recovery checkpoint when no task r
 test('PreInvocation is silent when learning is on-demand or workspace is not authorized',()=>{
  const f=fixture();try{
   const task='Implement Laravel REST API controllers with request validation and authorization middleware for backend endpoints';
-  fs.writeFileSync(path.join(f.home,'.config','a2a','settings.json'),JSON.stringify({mode:'on-demand'}));
+  fs.writeFileSync(path.join(f.home,'.config','pilah','settings.json'),JSON.stringify({mode:'on-demand'}));
   assert.deepEqual(recommendSkillGuidance(payload(f,task),f.baseDir),{});
-  fs.writeFileSync(path.join(f.home,'.config','a2a','settings.json'),JSON.stringify({mode:'always-on'}));
+  fs.writeFileSync(path.join(f.home,'.config','pilah','settings.json'),JSON.stringify({mode:'always-on'}));
   assert.deepEqual(recommendSkillGuidance({...payload(f,task),workspacePaths:[path.join(f.root,'other')]},f.baseDir),{});
  }finally{f.restore()}
 });

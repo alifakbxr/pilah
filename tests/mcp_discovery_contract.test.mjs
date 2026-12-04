@@ -6,7 +6,7 @@ import {ALWAYS_ON_POLICY} from '../scripts/hook.mjs';
 
 const read = name => fs.readFileSync(new URL('../'+name,import.meta.url),'utf8');
 
-test('A2A exposes exactly one eagerly registered model-discoverable entrypoint',()=>{
+test('PILAH exposes exactly one eagerly registered model-discoverable entrypoint',()=>{
  const config=JSON.parse(read('mcp_config.json'));
  const server=config.mcpServers.pilah;
  assert.equal(server.command,'node');
@@ -29,7 +29,7 @@ test('Always-On policy explains eager core entrypoint and native-first no-call e
  assert.match(ALWAYS_ON_POLICY,/No chains without new evidence/);
 });
 
-test('On-demand skill does not demand A2A use and documents core and lazy fallback',()=>{
+test('On-demand skill does not demand PILAH use and documents core and lazy fallback',()=>{
  const s=read('skills/pilah/SKILL.md');
  assert.match(s,/0 calls/);
  assert.match(s,/eager.*pilah_context/);

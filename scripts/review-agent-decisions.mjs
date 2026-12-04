@@ -21,7 +21,7 @@ export function assessReviewedDecisions(transcript,review){
   counts[a.area][status]++;
   items.push({step_index:a.step_index,area:a.area,assessment:status,evidence_ref:a.evidence_ref,...(!tracePresent?{reason:'Referenced planner step not present in input transcript'}:{})});
  }
- return {schema:'a2a-independent-decision-review-v1',annotated_decisions:items.length,areas:counts,annotations:items,limits:['Independent reviewer role is declared by the file; identity and evidence are not cryptographically attested','Only observable decisions are reviewable; hidden chain-of-thought is not accessed','No scalar reasoning score or causal claims are generated','Reviews require examining original local evidence privately']};
+ return {schema:'pilah-independent-decision-review-v1',annotated_decisions:items.length,areas:counts,annotations:items,limits:['Independent reviewer role is declared by the file; identity and evidence are not cryptographically attested','Only observable decisions are reviewable; hidden chain-of-thought is not accessed','No scalar reasoning score or causal claims are generated','Reviews require examining original local evidence privately']};
 }
 function readJson(p,limit){const stat=fs.statSync(p);check(stat.isFile()&&stat.size<=limit,'Input exceeds size limit');return fs.readFileSync(p,'utf8')}
 if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.url)){

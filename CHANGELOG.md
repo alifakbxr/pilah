@@ -4,6 +4,8 @@ All notable PILAH source changes are documented here. Versions in this file desc
 
 ## [1.3.0] - 2026-12-04
 
+- **PILAH-only identity:** removed all retired pre-PILAH executables and tool aliases, MCP URI aliases, telemetry labels, and benchmark/evidence schema aliases. The package exposes only `pilah`; MCP accepts only `pilah_*` tools. Existing settings, workspace grants, release trust files, and databases remain readable as migration inputs, while new writes use PILAH config paths and `pilah.sqlite`. Legacy source data is preserved rather than deleted.
+
 ### Added
 - **Bounded multi-file source slices:** pilah_context action=slices reads up to six explicit relative path:line-range excerpts with numbered lines, secret-like line redaction, sensitive-path and symlink guards, and aggregate byte/line budgets.
 - **Budgeted graph-ranked context planning:** pilah_context action=plan selects relevant files and symbols from task intent in query, explicit seed paths and direct dependency/test relationships and bounded graph ranking. It provides approximate line windows, explainable graph evidence, deferred candidates and explicit context-budget uncertainty.
@@ -64,7 +66,7 @@ All notable PILAH source changes are documented here. Versions in this file desc
 
 - Node.js >=22.13.0; normal CI targets Node 24 on Ubuntu, macOS and Windows.
 - The full 9-job Node 22/24/26.13.1 × 3-OS matrix remains a manual pre-release check.
-- Historical CLI aliases and on-disk migrations are retained for existing installations; do not remove them as part of documentation cleanup.
+- Retired A2A/VerifyKit CLI entrypoints and MCP tool aliases are removed. New settings, grants, runtime state, and SQLite databases use PILAH paths and identifiers. Existing local state is preserved through read-only migration from known legacy paths; the source files/databases are not deleted.
 
 ### Release and benchmark status
 

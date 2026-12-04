@@ -12,13 +12,13 @@ import {TOOLS,validateArgs} from '../src/tools.mjs';
 const read=relative=>fs.readFileSync(new URL('../'+relative,import.meta.url),'utf8');
 
 function fixture(){
- const base=fs.mkdtempSync(path.join(os.tmpdir(),'a2a-low-token-'));
- const keys=['HOME','USERPROFILE','A2A_DATA_DIR','PLUGIN_DATA','VERIFYKIT_DATA_DIR'];
+ const base=fs.mkdtempSync(path.join(os.tmpdir(),'pilah-low-token-'));
+ const keys=['HOME','USERPROFILE','PILAH_DATA_DIR' ,'PLUGIN_DATA'];
  const env=Object.fromEntries(keys.map(k=>[k,process.env[k]]));
  const home=path.join(base,'home'),root=path.join(base,'work');
  fs.mkdirSync(home);fs.mkdirSync(path.join(root,'src'),{recursive:true});
- process.env.HOME=home;process.env.USERPROFILE=home;process.env.A2A_DATA_DIR=path.join(base,'data');
- delete process.env.PLUGIN_DATA;delete process.env.VERIFYKIT_DATA_DIR;
+ process.env.HOME=home;process.env.USERPROFILE=home;process.env.PILAH_DATA_DIR=path.join(base,'data');
+ delete process.env.PLUGIN_DATA;
  fs.writeFileSync(path.join(root,'package.json'),'{"name":"token-budget-test"}');
  authorizeWorkspace(root);
  const engine=new Engine();
@@ -29,7 +29,7 @@ function fixture(){
  }};
 }
 
-test('A2A skill, rule and Always-On instruction have tight measured character budgets',()=>{
+test('PILAH skill, rule and Always-On instruction have tight measured character budgets',()=>{
  const skill=read('skills/pilah/SKILL.md'),rule=read('rules/AGENTS.md');
  assert.ok(skill.length<=3000,'Skill too large: '+skill.length+' chars');
  assert.ok(rule.length<=260,'Permanent rule too large: '+rule.length+' chars');
@@ -53,7 +53,7 @@ test('Default On-Demand emits no instruction; opt-in Always-On is short and occu
   assert.equal(getCompactMode(),true);
   const payload={hookEventName:'SessionStart',conversationId:'budget-session-1234',workspacePaths:[f.root],cwd:f.root};
   assert.deepEqual(handleHookEvent(payload,{baseDir:path.join(f.base,'data')}),{});
-  const settings=path.join(f.base,'home','.config','a2a','settings.json');
+  const settings=path.join(f.base,'home','.config','pilah','settings.json');
   fs.mkdirSync(path.dirname(settings),{recursive:true});
   fs.writeFileSync(settings,JSON.stringify({mode:'always-on'}));
   const start=handleHookEvent(payload,{baseDir:path.join(f.base,'data')});
@@ -133,12 +133,12 @@ test('MCP schema byte budget and removed invalid parameters',()=>{
   assert.equal(TOOLS.length,4);
   const ctx={workspace:process.cwd(),action:'inspect'};
   for(const key of ['conversation_id','transcript_path']){
-    assert.throws(()=>validateArgs('a2a_context',{...ctx,[key]:'ignored'}),/Unknown argument/);
+    assert.throws(()=>validateArgs('pilah_context',{...ctx,[key]:'ignored'}),/Unknown argument/);
   }
-  assert.throws(()=>validateArgs('a2a_evidence',{workspace:process.cwd(),operation:'list',version_number:1}),/Unknown argument/);
-  assert.throws(()=>validateArgs('a2a_context',{...ctx,workspace:'x'.repeat(1025)}),/too long/i);
-  assert.throws(()=>validateArgs('a2a_evidence',{workspace:process.cwd(),operation:'list',id:'x'.repeat(161)}),/too long/i);
-  assert.throws(()=>validateArgs('a2a_verify',{workspace:process.cwd(),operation:'plan',criteria:['x'.repeat(241)]}),/Invalid item|too long/i);
+  assert.throws(()=>validateArgs('pilah_evidence',{workspace:process.cwd(),operation:'list',version_number:1}),/Unknown argument/);
+  assert.throws(()=>validateArgs('pilah_context',{...ctx,workspace:'x'.repeat(1025)}),/too long/i);
+  assert.throws(()=>validateArgs('pilah_evidence',{workspace:process.cwd(),operation:'list',id:'x'.repeat(161)}),/too long/i);
+  assert.throws(()=>validateArgs('pilah_verify',{workspace:process.cwd(),operation:'plan',criteria:['x'.repeat(241)]}),/Invalid item|too long/i);
   const allow=TOOLS.find(t=>t.name==='pilah_verify').inputSchema.properties.allow_stale;
   assert.match(allow.description,/stale reports never pass/);
 });

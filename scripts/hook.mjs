@@ -2,7 +2,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import {pathToFileURL} from 'node:url';
-import { dataDir, getA2AMode, getArtifactAutoSnapshotMode, getHomeDir, requireAuthorizedWorkspace } from '../src/security.mjs';
+import { dataDir, getPilahMode, getArtifactAutoSnapshotMode, getHomeDir, requireAuthorizedWorkspace } from '../src/security.mjs';
 import { sanitizeConversationId, vettedTranscript } from '../src/tokens.mjs';
 import { Store } from '../src/storage.mjs';
 import {recommendSkillGuidance} from '../src/skill-guidance.mjs';
@@ -135,7 +135,7 @@ function recordActiveSession(payload, baseDir) {
     return;
   }
 
-  const sideQ = process.env.A2A_TRACK_SIDE_QUESTIONS==='1'
+  const sideQ = process.env.PILAH_TRACK_SIDE_QUESTIONS==='1'
     ? detectSideQuestionInfo(payload, transcriptPath)
     : {isSideQuestion:false,parentConversationId:null,initialQuestion:null};
   const now = new Date().toISOString();
@@ -397,7 +397,7 @@ export function handleHookEvent(payload, { baseDir = dataDir() } = {}) {
 
   if (event === 'SessionStart') {
     // In on-demand mode do not inject instructions into every Antigravity session.
-    if (getA2AMode() !== 'always-on') return {};
+    if (getPilahMode() !== 'always-on') return {};
     return {
       injectSteps: [{systemMessage:{systemMessage:ALWAYS_ON_POLICY}}],
     };

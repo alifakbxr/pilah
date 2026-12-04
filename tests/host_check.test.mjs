@@ -48,12 +48,11 @@ test('missing CLI, failed strict validation and unreliable listing cannot PASS',
  assert.equal(checkHost({exec:stub({validation:1}).exec}).status,'failed');
  assert.equal(checkHost({exec:stub({jsonSupported:false,plain:'something pilah enabled'}).exec}).status,'partial');
 });
-test('legacy name compatibility uses explicit enablement, not arbitrary text',()=>{
- assert.deepEqual(inspectPluginList('- a2a (enabled, 2.1.0)',{format:'text'}),
-   {installed:'listed',plugin_name:'a2a',inventory:'text'});
+test('retired plugin names cannot satisfy PILAH host inventory',()=>{
+ assert.equal(inspectPluginList('- a2a (enabled, 2.1.0)',{format:'text'}).installed,'not_listed');
  assert.equal(inspectPluginList(`- pilah (disabled, ${packageVersion})`,{format:'text'}).installed,'disabled');
  assert.equal(inspectPluginList('Other plugin mentions pilah is enabled',{format:'text'}).installed,'not_listed');
- assert.equal(inspectPluginList(JSON.stringify([{name:'a2a',enabled:true,mcpServers:['a2a']}])).installed,'listed');
+ assert.equal(inspectPluginList(JSON.stringify([{name:'a2a',enabled:true,mcpServers:['a2a']}])).installed,'not_listed');
  assert.equal(inspectPluginList('garbled').installed,'unknown');
  const x=stub({jsonSupported:false,plain:`Installed plugins:\n- pilah (enabled, ${packageVersion})\n`});
  assert.equal(checkHost({exec:x.exec}).status,'local-preflight-passed');

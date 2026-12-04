@@ -11,8 +11,8 @@ function fixture(){
  const root=fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(),'pilah-observed-skill-')));
  const home=path.join(root,'home'),workspace=path.join(home,'project'),baseDir=path.join(root,'state');
  fs.mkdirSync(workspace,{recursive:true});
- fs.mkdirSync(path.join(home,'.config','a2a'),{recursive:true});
- fs.writeFileSync(path.join(home,'.config','a2a','settings.json'),JSON.stringify({mode:'always-on'}));
+ fs.mkdirSync(path.join(home,'.config','pilah'),{recursive:true});
+ fs.writeFileSync(path.join(home,'.config','pilah','settings.json'),JSON.stringify({mode:'always-on'}));
  const skillDir=path.join(workspace,'.agents','skills','laravel-api');
  fs.mkdirSync(skillDir,{recursive:true});
  const skillFile=path.join(skillDir,'SKILL.md');
@@ -62,7 +62,7 @@ test('rejects an explicitly mismatched event name',()=>{
  try{
   const payload={...event(f.skillFile,{workspace:f.workspace}),hookEventName:'PreToolUse'};
   assert.equal(recordObservedSkillUse(payload,f.baseDir),false);
-  assert.equal(fs.existsSync(path.join(f.baseDir,'a2a.sqlite')),false);
+  assert.equal(fs.existsSync(path.join(f.baseDir,'pilah.sqlite')),false);
  }finally{f.restore()}
 });
 
@@ -89,12 +89,12 @@ test('usage learning is opt-in and stops immediately after workspace revocation'
  const f=fixture();
  try{
   const payload=event(f.skillFile,{workspace:f.workspace});
-  fs.writeFileSync(path.join(f.home,'.config','a2a','settings.json'),JSON.stringify({mode:'on-demand'}));
+  fs.writeFileSync(path.join(f.home,'.config','pilah','settings.json'),JSON.stringify({mode:'on-demand'}));
   assert.equal(recordObservedSkillUse(payload,f.baseDir),false);
-  fs.writeFileSync(path.join(f.home,'.config','a2a','settings.json'),JSON.stringify({mode:'always-on'}));
+  fs.writeFileSync(path.join(f.home,'.config','pilah','settings.json'),JSON.stringify({mode:'always-on'}));
   revokeWorkspace(f.workspace);
   assert.equal(recordObservedSkillUse(payload,f.baseDir),false);
-  assert.equal(fs.existsSync(path.join(f.baseDir,'a2a.sqlite')),false);
+  assert.equal(fs.existsSync(path.join(f.baseDir,'pilah.sqlite')),false);
  }finally{f.restore()}
 });
 

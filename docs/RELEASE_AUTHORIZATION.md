@@ -4,7 +4,7 @@
 
 ## Executable authority
 
-The actual release contract lives in [`scripts/release-authorization.mjs`](../scripts/release-authorization.mjs), [`scripts/evaluate-acceptance.mjs`](../scripts/evaluate-acceptance.mjs), the checked-in [release test suite](../tests/release_authorization.test.mjs) and [publishing workflows](../.github/workflows/publish-npm.yml). The existing internal configuration names, signed payload identifiers and repository identity remain unchanged for backward compatibility. **Do not derive new names from the PILAH brand.** Use those source files for the exact names and formats; this guide intentionally does not duplicate or rename internal identifiers.
+The actual release contract lives in [`scripts/release-authorization.mjs`](../scripts/release-authorization.mjs), [`scripts/evaluate-acceptance.mjs`](../scripts/evaluate-acceptance.mjs), the checked-in [release test suite](../tests/release_authorization.test.mjs) and [publishing workflows](../.github/workflows/publish-npm.yml). The release gate is PILAH-namespaced. CI reads `PILAH_RELEASE_APPROVED_SHA`, `PILAH_RELEASE_EVIDENCE_B64`, `PILAH_RELEASE_TRUST_KEYS_B64`, and `PILAH_RELEASE_REGISTRY_B64`. The canonical repository is `alifakbxr/pilah`; the signed payload schemas are `pilah-release-approval-v1`, `pilah-acceptance-registry-v1`, `pilah-attestation-v2`, and `pilah-release-gate-v2`. Existing installations may still read locally pinned legacy trust files as migration inputs, but all new release evidence and approvals use PILAH identifiers.
 
 ## Mandatory gate
 

@@ -1,4 +1,4 @@
-// Native Antigravity failure triage only. A2A does not call or intercept native tools.
+// Native Antigravity failure triage only. PILAH does not call or intercept native tools.
 // Never include raw error text, paths, screenshots, commands or credentials in output.
 const CATEGORIES=new Set(['invalid_arguments','context_lost','timeout','permission_denied','missing_file','edit_conflict','unknown']);
 const ADVICE={
@@ -40,6 +40,6 @@ export function classifyNativeToolFailure({error_class,error_hint='',tool_family
   requires_user_approval:category==='permission_denied',
   automatic_execution:false,
   raw_error_stored:false,
-  limitations:['A2A cannot intercept or modify native Antigravity tool calls','Error classifications are heuristics, not verified root causes']
+  limitations:['PILAH cannot intercept or modify native Antigravity tool calls','Error classifications are heuristics, not verified root causes']
  };
 }

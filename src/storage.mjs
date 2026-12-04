@@ -2,7 +2,7 @@ import { Database } from './sqlite-compat.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
-import {dataDir,sha256,safeArtifactPath,MAX_ARTIFACT_BYTES,realpathIfExists,readSafeBytesFile,getHomeDir,isSamePath,requireAuthorizedWorkspace} from './security.mjs';
+import {dataDir,legacyDataDirs,sha256,safeArtifactPath,MAX_ARTIFACT_BYTES,realpathIfExists,readSafeBytesFile,getHomeDir,isSamePath,requireAuthorizedWorkspace} from './security.mjs';
 
 const DDL=fs.readFileSync(new URL('../schemas/database.sql',import.meta.url),'utf8');
 export class Store {
@@ -16,29 +16,35 @@ export class Store {
     const unsafe=[path.parse(this.base).root,os.tmpdir(),...[...homes].flatMap(home=>[
       home,path.join(home,'.config'),path.join(home,'.gemini'),path.join(home,'.gemini','antigravity')
     ])];
-    if(unsafe.some(p=>isSamePath(p,this.base)))throw new Error('A2A data directory must be a dedicated private directory');
+    if(unsafe.some(p=>isSamePath(p,this.base)))throw new Error('PILAH data directory must be a dedicated private directory');
     fs.mkdirSync(this.base,{recursive:true,mode:0o700});
     const dataStat=fs.lstatSync(this.base);
-    if(dataStat.isSymbolicLink()||!dataStat.isDirectory())throw new Error('A2A data directory must be a real directory');
-    if(process.platform!=='win32'&&(dataStat.mode&0o002)!==0)throw new Error('A2A data directory cannot be world-writable');
+    if(dataStat.isSymbolicLink()||!dataStat.isDirectory())throw new Error('PILAH data directory must be a real directory');
+    if(process.platform!=='win32'&&(dataStat.mode&0o002)!==0)throw new Error('PILAH data directory cannot be world-writable');
     try{fs.chmodSync(this.base,0o700)}catch{}
-    const a2aFile=path.join(this.base,'a2a.sqlite');
-    const legacyFile=path.join(this.base,'verifykit.sqlite');
+    const pilahFile=path.join(this.base,'pilah.sqlite');
     const rejectUnsafeDbPath=(file)=>{
       let st;try{st=fs.lstatSync(file)}catch(e){if(e.code==='ENOENT')return;throw e}
-      if(st.isSymbolicLink()||!st.isFile())throw new Error('Unsafe A2A database file type');
+      if(st.isSymbolicLink()||!st.isFile())throw new Error('Unsafe PILAH database file type');
     };
-    for(const file of [a2aFile,a2aFile+'-wal',a2aFile+'-shm',legacyFile])rejectUnsafeDbPath(file);
-    if(!fs.existsSync(a2aFile) && fs.existsSync(legacyFile)){
-      try{
-        const src=new Database(legacyFile,{readOnly:true});
-        try{src.prepare('VACUUM INTO ?').run(a2aFile)}finally{src.close()}
-      }catch(e){
-        // Raw copies are not WAL-consistent; never silently migrate a partial DB.
-        throw new Error('Legacy A2A database migration failed; original database left unchanged');
+    const legacyFiles=[
+      path.join(this.base,'a2a.sqlite'),
+      path.join(this.base,'verifykit.sqlite'),
+      ...legacyDataDirs().flatMap(dir=>[path.join(dir,'pilah.sqlite'),path.join(dir,'a2a.sqlite'),path.join(dir,'verifykit.sqlite')])
+    ].filter((file,index,all)=>file!==pilahFile&&all.indexOf(file)===index);
+    for(const file of [pilahFile,pilahFile+'-wal',pilahFile+'-shm',...legacyFiles,...legacyFiles.flatMap(file=>[file+'-wal',file+'-shm'])])rejectUnsafeDbPath(file);
+    if(!fs.existsSync(pilahFile)){
+      const source=legacyFiles.find(file=>fs.existsSync(file));
+      if(source){
+        try{
+          const src=new Database(source,{readOnly:true});
+          try{src.prepare('VACUUM INTO ?').run(pilahFile)}finally{src.close()}
+        }catch{
+          throw new Error('Existing local database could not be migrated safely; the original database was left unchanged');
+        }
       }
     }
-    this.file=a2aFile;
+    this.file=pilahFile;
     this.db=new Database(this.file);
     this.db.exec('PRAGMA foreign_keys=ON; PRAGMA journal_mode=WAL; PRAGMA busy_timeout=4000; PRAGMA trusted_schema=OFF;');
     this.#ensureColumn('workspaces','current_revision_id','TEXT');
@@ -66,7 +72,7 @@ export class Store {
     try{fs.chmodSync(this.file,0o600)}catch{}
     this.db.prepare("INSERT OR IGNORE INTO meta(key,value) VALUES('schema_version','1')").run();
     const actual=this.db.prepare("SELECT value FROM meta WHERE key='schema_version'").get()?.value;
-    if(actual!=='1') throw new Error('Incompatible A2A database schema '+actual);
+    if(actual!=='1') throw new Error('Incompatible PILAH database schema '+actual);
   }
   #ensureColumn(table,col,type){
     const tableExists=this.db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name=?").get(table);

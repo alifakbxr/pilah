@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {assessBrowserEvidence} from '../src/browser-evidence.mjs';
 const sha='a'.repeat(64);
-const base=()=>({schema:'a2a-browser-evidence-v1',scenario_id:'offline-restart',source:{revision:'sha-a'},build:{artifact_sha256:sha,served_sha256:sha,source_revision:'sha-a'},environment:{browser:'Chrome',version:'150.0'},runner:{name:'playwright',version:'1.5'},started_at:'2026-11-18T09:00:00Z',finished_at:'2026-11-18T09:00:02Z',assertions:[{id:'queue-persists',status:'passed',executed:true,expected:1,observed:1}],artifacts:[{reference:'screen1',sha256:sha}]});
+const base=()=>({schema:'pilah-browser-evidence-v1',scenario_id:'offline-restart',source:{revision:'sha-a'},build:{artifact_sha256:sha,served_sha256:sha,source_revision:'sha-a'},environment:{browser:'Chrome',version:'150.0'},runner:{name:'playwright',version:'1.5'},started_at:'2026-11-18T09:00:00Z',finished_at:'2026-11-18T09:00:02Z',assertions:[{id:'queue-persists',status:'passed',executed:true,expected:1,observed:1}],artifacts:[{reference:'screen1',sha256:sha}]});
 test('F17 stale source or served build cannot produce evidence-present',()=>{
  const r=base();r.source.revision='old';assert.equal(assessBrowserEvidence(r,{expectedRevision:'sha-a',artifactChecks:[{reference:'screen1',sha256:sha,intact:true}]}).status,'stale');
  const b=base();b.build.served_sha256='b'.repeat(64);assert.ok(assessBrowserEvidence(b,{expectedRevision:'sha-a',artifactChecks:[{reference:'screen1',sha256:sha,intact:true}]}).problem_codes.includes('served-build-not-matched'));

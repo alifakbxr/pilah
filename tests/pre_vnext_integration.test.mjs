@@ -62,7 +62,7 @@ test('self-reported concurrency observations are never independently verified',(
 });
 
 test('browser report with stale build or tab-only reopen cannot claim independently verified',()=>{
-  const data={schema:'a2a-browser-evidence-v1',scenario_id:'offline-restart',source:{revision:rev},build:{artifact_sha256:sha,served_sha256:'b'.repeat(64),source_revision:rev},environment:{browser:'Chrome',version:'150'},runner:{name:'playwright',version:'1'},started_at:at,finished_at:'2026-11-18T09:01:00Z',assertions:[{id:'queue-present',status:'passed',executed:true,expected:1,observed:1}]};
+  const data={schema:'pilah-browser-evidence-v1',scenario_id:'offline-restart',source:{revision:rev},build:{artifact_sha256:sha,served_sha256:'b'.repeat(64),source_revision:rev},environment:{browser:'Chrome',version:'150'},runner:{name:'playwright',version:'1'},started_at:at,finished_at:'2026-11-18T09:01:00Z',assertions:[{id:'queue-present',status:'passed',executed:true,expected:1,observed:1}]};
   const r=assessBrowserEvidence(data,{expectedRevision:rev});
   assert.equal(r.status,'inconclusive');
   assert.equal(r.independently_verified,false);

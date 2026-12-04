@@ -21,8 +21,7 @@
   "type": "module",
   "main": "src/engine.mjs",
   "bin": {
-    "pilah": "scripts/pilah.mjs",
-    "a2a": "scripts/a2a.mjs"
+    "pilah": "scripts/pilah.mjs"
   },
   "publishConfig": {
     "access": "public"

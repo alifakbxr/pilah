@@ -11,7 +11,7 @@ const base={
   model_token_savings:'not_measured',
   note:'CLI plugin status does not prove the actual IDE loaded, discovered or selected PILAH.'
 };
-const names=new Set(['pilah','a2a']);
+const names=new Set(['pilah']);
 
 // Official --json output is a list of installed plugins with an explicit
 // enabled flag. Never classify a substring match as successful installation.
@@ -30,9 +30,9 @@ export function inspectPluginList(raw,{format='json'}={}){
   }
   // Documented text form: '- pilah (enabled, <version>)'.
   const rows=String(raw??'').split(/\r?\n/).map(line=>
-    line.match(/^\s*-\s+(pilah|a2a)\s+\((enabled|disabled)(?:\s*,|\s*\))/i)
+    line.match(/^\s*-\s+(pilah)\s+\((enabled|disabled)(?:\s*,|\s*\))/i)
   ).filter(Boolean);
-  const found=rows.find(m=>m[1].toLowerCase()==='pilah')||rows[0];
+  const found=rows[0];
   if(!found)return {installed:'not_listed',plugin_name:null,inventory:'text'};
   return {installed:found[2].toLowerCase()==='enabled'?'listed':'disabled',
     plugin_name:found[1].toLowerCase(),inventory:'text'};

@@ -9,11 +9,11 @@ import {Engine} from '../src/engine.mjs';
 import {readSafeBytesFile,readSafeJsonFile,loadAntigravityWorkspaces,invalidateWorkspaceCache,authorizeWorkspace} from '../src/security.mjs';
 
 test('bounded descriptor-pinned reads reject oversized, symlinked and group-writable metadata',t=>{
- const tmp=fs.mkdtempSync(path.join(os.tmpdir(),'a2a-io-negative-'));
+ const tmp=fs.mkdtempSync(path.join(os.tmpdir(),'pilah-io-negative-'));
  const orig=process.env.HOME;
  try{
   process.env.HOME=tmp;
-  const root=path.join(tmp,'.config','a2a');
+  const root=path.join(tmp,'.config','pilah');
   fs.mkdirSync(root,{recursive:true});
   const conf=path.join(root,'trusted-evaluators.json');
   fs.writeFileSync(conf,'{"keys":{}}',{mode:0o600});
@@ -48,7 +48,7 @@ test('bounded descriptor-pinned reads reject oversized, symlinked and group-writ
 });
 
 test('workspace trust parsing cannot recurse indefinitely through cyclic .code-workspace files',()=>{
- const tmp=fs.mkdtempSync(path.join(os.tmpdir(),'a2a-workspace-cycle-'));
+ const tmp=fs.mkdtempSync(path.join(os.tmpdir(),'pilah-workspace-cycle-'));
  const original=process.env.HOME;
  try{
   process.env.HOME=tmp;
@@ -71,7 +71,7 @@ test('workspace trust parsing cannot recurse indefinitely through cyclic .code-w
 });
 
 test('side question caller-supplied id cannot overwrite another workspace record',()=>{
- const tmp=fs.mkdtempSync(path.join(os.tmpdir(),'a2a-cross-ws-'));
+ const tmp=fs.mkdtempSync(path.join(os.tmpdir(),'pilah-cross-ws-'));
  const s=new Store(path.join(tmp,'db'));
  try{
   const a=path.join(tmp,'repo-a'),b=path.join(tmp,'repo-b');fs.mkdirSync(a);fs.mkdirSync(b);
@@ -85,19 +85,19 @@ test('side question caller-supplied id cannot overwrite another workspace record
 });
 
 test('release config with insecure permissions fails closed with actionable diagnostics and no paths',()=>{
- const tmp=fs.mkdtempSync(path.join(os.tmpdir(),'a2a-release-config-'));
- const oldHome=process.env.HOME,oldData=process.env.A2A_DATA_DIR;
+ const tmp=fs.mkdtempSync(path.join(os.tmpdir(),'pilah-release-config-'));
+ const oldHome=process.env.HOME,oldData=process.env.PILAH_DATA_DIR;
  let engine;
  try{
-  process.env.HOME=tmp;process.env.A2A_DATA_DIR=path.join(tmp,'data');
+  process.env.HOME=tmp;process.env.PILAH_DATA_DIR=path.join(tmp,'data');
   const work=path.join(tmp,'workspace');fs.mkdirSync(work);
   fs.writeFileSync(path.join(work,'package.json'),'{"name":"release-config-test"}');
   authorizeWorkspace(work);
-  const cfg=path.join(tmp,'.config','a2a');
+  const cfg=path.join(tmp,'.config','pilah');
   const trust=path.join(cfg,'trusted-evaluators.json');
   const registry=path.join(cfg,'acceptance-registry.json');
   fs.writeFileSync(trust,'{}',{mode:0o600});
-  fs.writeFileSync(registry,JSON.stringify({schema:'a2a-acceptance-registry-v1',scenarios:[]}),{mode:0o600});
+  fs.writeFileSync(registry,JSON.stringify({schema:'pilah-acceptance-registry-v1',scenarios:[]}),{mode:0o600});
   if(process.platform!=='win32'){fs.chmodSync(trust,0o664);fs.chmodSync(registry,0o664);}
   else{fs.writeFileSync(trust,'{invalid');fs.writeFileSync(registry,'{invalid');}
   const manifest={revision:'unverified',evaluator:{independent:true,name:'external-fixture'},scenarios:[
@@ -113,14 +113,14 @@ test('release config with insecure permissions fails closed with actionable diag
  }finally{
   if(engine)engine.close();
   if(oldHome===undefined)delete process.env.HOME;else process.env.HOME=oldHome;
-  if(oldData===undefined)delete process.env.A2A_DATA_DIR;else process.env.A2A_DATA_DIR=oldData;
+  if(oldData===undefined)delete process.env.PILAH_DATA_DIR;else process.env.PILAH_DATA_DIR=oldData;
   invalidateWorkspaceCache();
   fs.rmSync(tmp,{recursive:true,force:true});
  }
 });
 
 test('IDE trusted workspace discovery rejects symlinked SQLite and oversized JSON metadata',()=>{
- const tmp=fs.mkdtempSync(path.join(os.tmpdir(),'a2a-ide-metadata-'));
+ const tmp=fs.mkdtempSync(path.join(os.tmpdir(),'pilah-ide-metadata-'));
  const oldHome=process.env.HOME;
  try{
   process.env.HOME=tmp;
@@ -153,7 +153,7 @@ test('IDE trusted workspace discovery rejects symlinked SQLite and oversized JSO
 });
 
 test('descriptor readers have an absolute byte cap even if a file grows after fstat',()=>{
- const tmp=fs.mkdtempSync(path.join(os.tmpdir(),'a2a-growth-race-'));
+ const tmp=fs.mkdtempSync(path.join(os.tmpdir(),'pilah-growth-race-'));
  const file=path.join(tmp,'report.json');
  fs.writeFileSync(file,'{}');
  const previous=fs.readSync;

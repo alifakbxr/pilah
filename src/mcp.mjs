@@ -5,7 +5,7 @@ import path from 'node:path';
 import readline from 'node:readline';
 import {Engine} from './engine.mjs';
 import {getListedTools,validateArgs} from './tools.mjs';
-import {dataDir,getA2AMode,getCompactMode,getAutoTrustMode,loadAllowlist,loadAntigravityWorkspaces,requireAuthorizedWorkspace} from './security.mjs';
+import {dataDir,getPilahMode,getCompactMode,getAutoTrustMode,loadAllowlist,loadAntigravityWorkspaces,requireAuthorizedWorkspace} from './security.mjs';
 import {getSessionTokenUsage} from './tokens.mjs';
 import {classifyMcpFailure} from './mcp-diagnostics.mjs';
 import {getMcpAppHtml} from './mcp-app.mjs';
@@ -65,9 +65,9 @@ function getActiveSession(){
 }
 function readResource(uri){
   if(uri==='ui://pilah/app.html')return {type:'html',html:getMcpAppHtml()};
-  if(uri.replace(/^a2a:\/\//,'pilah://')==='pilah://status'){
+  if(uri==='pilah://status'){
     return {
-      name:'pilah',version:server.version,mode:getA2AMode(),compact_mode:getCompactMode(),
+      name:'pilah',version:server.version,mode:getPilahMode(),compact_mode:getCompactMode(),
       auto_trust:getAutoTrustMode(),data_dir_configured:fs.existsSync(dataDir()),
       authorized_workspace_count:loadAllowlist().length,
       antigravity_workspace_count:loadAntigravityWorkspaces().length,
@@ -78,20 +78,20 @@ function readResource(uri){
       })(),
     };
   }
-  if(uri.replace(/^a2a:\/\//,'pilah://')==='pilah://tokens/session'){
+  if(uri==='pilah://tokens/session'){
     const active=getActiveSession();
     if(!active)return {status:'unavailable',reason:'No active session found'};
     requireAuthorizedWorkspace(active.workspace);
     return getSessionTokenUsage(active.conversationId,{workspace:active.workspace,dataDirPath:engine.store.base})||{status:'unavailable',reason:'No session transcript found'};
   }
-  if(uri.replace(/^a2a:\/\//,'pilah://')==='pilah://side-questions'){
+  if(uri==='pilah://side-questions'){
     const active=getActiveSession();
     if(!active?.conversationId || !active?.workspace)return {status:'no_active_session',side_questions:[]};
     const root=requireAuthorizedWorkspace(active.workspace);
     const wsId=engine.store.register(root);
     return {side_questions:engine.store.listSideQuestions({workspaceId:wsId,conversationId:active.conversationId,limit:20})};
   }
-  if(uri.replace(/^a2a:\/\//,'pilah://')==='pilah://workspace/summary'){
+  if(uri==='pilah://workspace/summary'){
     const activeWs=getActiveSession()?.workspace;
     if(!activeWs)return {status:'no_active_workspace',reason:'Open an authorized workspace in a session first.'};
     return engine.context({workspace:activeWs,action:'inspect'});
@@ -175,10 +175,10 @@ function route(req){
       const {name,arguments:args={}}=req.params||{};validateArgs(name,args);
       let result;
       switch(name){
-        case 'pilah_context':case 'a2a_context':case 'verifykit_context':result=engine.context(args);break;
-        case 'pilah_impact':case 'a2a_impact':case 'verifykit_impact':result=engine.impact(args);break;
-        case 'pilah_verify':case 'a2a_verify':case 'verifykit_verify':result=engine.verify(args);break;
-        case 'pilah_evidence':case 'a2a_evidence':case 'verifykit_evidence':result=engine.evidence(args);break;
+        case 'pilah_context':result=engine.context(args);break;
+        case 'pilah_impact':result=engine.impact(args);break;
+        case 'pilah_verify':result=engine.verify(args);break;
+        case 'pilah_evidence':result=engine.evidence(args);break;
         default:throw new Error('Unknown tool: '+name);
       }
       const text=JSON.stringify(result);
@@ -227,4 +227,10 @@ io.on('line',(line)=>{
 const shutdown=()=>{try{engine.close()}catch{}process.exit(0)};
 process.on('SIGINT',shutdown);
 process.on('SIGTERM',shutdown);
-io.on('close',()=>{try{engine.close()}catch{}});
+io.on('close',()=>{
+  try{engine.close()}catch{}
+  // Once stdio input reaches EOF there can be no further MCP request. Flush
+  // queued JSON-RPC replies before exiting; this avoids platform-specific
+  // child-process hangs after stateless modern discovery probes.
+  if(!process.stdin.isTTY)process.stdout.write('',()=>process.exit(0));
+});

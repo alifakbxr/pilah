@@ -1,9 +1,9 @@
-import {ALL_TOOLS} from './tools.mjs';
+import {TOOLS} from './tools.mjs';
 // Never copy untrusted exception text into a model response. Paths, credentials and
 // tool arguments can appear in exceptions from external helpers and adapters.
 export function classifyMcpFailure(toolName,error){
  const msg=String(error?.message||error||'').slice(0,2000);
- const spec=ALL_TOOLS.find(x=>x.name===toolName);
+ const spec=TOOLS.find(x=>x.name===toolName);
  if(/Unknown argument:|Missing (?!resource uri)|Invalid (type|value|integer|array|object|item):|Arguments must be|Value too long:|Invalid impact cursor|Impact page scope mismatch|Impact summary cannot use cursor/i.test(msg)){
   return {status:'error',code:'invalid_tool_arguments',message:'The tool request does not match the allowed input contract.',
    accepted_parameters:spec?Object.keys(spec.inputSchema.properties):[],
@@ -45,7 +45,7 @@ export function classifyMcpFailure(toolName,error){
  }
  if(/Unknown tool/i.test(msg)){
   return {status:'error',code:'unknown_tool',message:'Tool is not available.',
-   available_tools:ALL_TOOLS.filter(x=>x.name.startsWith('pilah_')).map(x=>x.name),
+   available_tools:TOOLS.filter(x=>x.name.startsWith('pilah_')).map(x=>x.name),
    next_step:'Inspect tools/list for exact tool names.'};
  }
  return {status:'error',code:'tool_execution_error',message:'PILAH tool execution failed. Technical details were withheld to protect local data.',

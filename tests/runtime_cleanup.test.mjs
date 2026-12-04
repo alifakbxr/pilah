@@ -17,7 +17,7 @@ test('runtime uses one modern built-in SQLite binding and unique report candidat
 });
 
 test('release authorization CLI executes relative-path entry rather than silently exiting',()=>{
-  const env={...process.env,GITHUB_EVENT_NAME:'',GITHUB_REF:'',A2A_RELEASE_APPROVED_SHA:''};
+  const env={...process.env,GITHUB_EVENT_NAME:'',GITHUB_REF:'',PILAH_RELEASE_APPROVED_SHA:''};
   const run=spawnSync(process.execPath,['./scripts/release-authorization.mjs'],{cwd:root,env,encoding:'utf8'});
   assert.equal(run.status,1);
   assert.match(run.stderr,/Release authorization DENIED:/);
@@ -26,11 +26,11 @@ test('release authorization CLI executes relative-path entry rather than silentl
 test('debug diagnostics remain opt-in, stderr-only and redact raw error text',()=>{
   const script="import {debugLog} from './src/security.mjs';debugLog('ide_trust_db',Object.assign(new Error('/home/private/token.txt'),{code:'EACCES'}));";
   for(const enabled of ['0','1']){
-    const run=spawnSync(process.execPath,['--input-type=module','-e',script],{cwd:root,env:{...process.env,A2A_DEBUG:enabled,NODE_NO_WARNINGS:'1'},encoding:'utf8'});
+    const run=spawnSync(process.execPath,['--input-type=module','-e',script],{cwd:root,env:{...process.env,PILAH_DEBUG:enabled,NODE_NO_WARNINGS:'1'},encoding:'utf8'});
     assert.equal(run.status,0,run.stderr);
     assert.equal(run.stdout,'');
     if(enabled==='1'){
-      assert.match(run.stderr,/\[A2A debug\] ide_trust_db: EACCES/);
+      assert.match(run.stderr,/\[PILAH debug\] ide_trust_db: EACCES/);
       assert.ok(!run.stderr.includes('/home/private'));
     }else assert.equal(run.stderr,'');
   }

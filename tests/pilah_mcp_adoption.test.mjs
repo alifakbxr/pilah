@@ -17,9 +17,13 @@ const known=[
  {name:'mcp_a2a_a2a_a2a_context'},
  {name:'mcp__verifykit_verifykit__verifykit_evidence'}
 ];
-test('strict classifier recognizes PILAH direct, eager, lazy and legacy tool invocations',()=>{
- for(const c of known){
+test('strict classifier recognizes only PILAH direct, eager and lazy invocations',()=>{
+ for(const c of known.slice(0,7)){
    assert.equal(isPilahMcpCall(c),true,c.name);
+   assert.equal(classifyTool(c),'mcp',c.name);
+ }
+ for(const c of known.slice(7)){
+   assert.equal(isPilahMcpCall(c),false,c.name);
    assert.equal(classifyTool(c),'mcp',c.name);
  }
 });

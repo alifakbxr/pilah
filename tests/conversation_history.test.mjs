@@ -7,8 +7,8 @@ import {spawnSync} from 'node:child_process';
 import {scanConversationHistory,formatConversationReport,attachReportSize} from '../src/conversations.mjs';
 
 function fixture(t){
-  const base=fs.mkdtempSync(path.join(os.tmpdir(),'a2a-history-'));
-  const app=path.join(base,'antigravity'),brain=path.join(app,'brain'),data=path.join(base,'a2a-data');
+  const base=fs.mkdtempSync(path.join(os.tmpdir(),'pilah-history-'));
+  const app=path.join(base,'antigravity'),brain=path.join(app,'brain'),data=path.join(base,'pilah-data');
   fs.mkdirSync(brain,{recursive:true});
   fs.mkdirSync(data,{recursive:true});
   t.after(()=>fs.rmSync(base,{recursive:true,force:true}));
@@ -22,10 +22,10 @@ function fixture(t){
   }
   return {base,app,brain,data,write};
 }
-const prev='old-conv-without-a2a';
-const current='current-conv-with-a2a';
+const prev='old-conv-without-pilah';
+const current='current-conv-with-pilah';
 
-test('historical conversations count before A2A installation, with no assumed model billing',t=>{
+test('historical conversations count before PILAH installation, with no assumed model billing',t=>{
   const x=fixture(t);
   x.write(prev,[
     {type:'USER_INPUT',step_index:0},
@@ -36,7 +36,7 @@ test('historical conversations count before A2A installation, with no assumed mo
   x.write(current,[
     {type:'USER_INPUT',step_index:0},
     {type:'PLANNER_RESPONSE',step_index:1,model:'gemini-3.8-flash-medium',input_tokens:500,cache_read_tokens:400,output_tokens:70,
-      tool_calls:[{name:'call_mcp_tool',args:{ServerName:'a2a_a2a',ToolName:'a2a_context'}},{name:'read_file'}]}
+      tool_calls:[{name:'call_mcp_tool',args:{ServerName:'pilah_pilah',ToolName:'pilah_context'}},{name:'read_file'}]}
   ]);
   fs.writeFileSync(path.join(x.data,'active-session.json'),JSON.stringify({
     latest:{conversationId:current,workspacePaths:[x.base]}
@@ -49,11 +49,11 @@ test('historical conversations count before A2A installation, with no assumed mo
   assert.equal(report.historical_log_counters.output,470);
   assert.equal(report.historical_log_counters.alternative_total_if_cache_included,4470);
   assert.equal(report.historical_log_counters.alternative_total_if_cache_separate,7470);
-  assert.equal(report.a2a_calls_seen,1);
+  assert.equal(report.pilah_calls_seen,1);
   assert.equal(report.latest_conversation.conversation_id,current);
   assert.equal(report.latest_conversation.active,true);
   const old=report.recent_conversations.find(r=>r.conversation_id===prev);
-  assert.equal(old.a2a_calls,0);
+  assert.equal(old.pilah_calls,0);
   assert.equal(old.steps,2); // duplicate step_index ignored
   assert.equal(report.self_report.included_in_model_usage,false);
   attachReportSize(report);
@@ -103,14 +103,14 @@ test('size limit is explained rather than showing a falsely complete all-time to
 test('CLI defaults to human-readable global history, with JSON available on request',t=>{
   const x=fixture(t);
   x.write(prev,[{type:'PLANNER_RESPONSE',step_index:1,model:'gemini-3.8-flash-medium',input_tokens:100,cache_read_tokens:70,output_tokens:5}]);
-  const env={...process.env,ANTIGRAVITY_APP_DATA_DIR:x.app,A2A_DATA_DIR:x.data,HOME:x.base,USERPROFILE:x.base};
+  const env={...process.env,ANTIGRAVITY_APP_DATA_DIR:x.app,PILAH_DATA_DIR:x.data,HOME:x.base,USERPROFILE:x.base};
   const exe=process.execPath;
-  const json=spawnSync(exe,['scripts/a2a.mjs','tokens','--json'],{env,encoding:'utf8'});
+  const json=spawnSync(exe,['scripts/pilah.mjs','tokens','--json'],{env,encoding:'utf8'});
   assert.equal(json.status,0,json.stderr);
   const data=JSON.parse(json.stdout);
   assert.equal(data.scans.conversations,1);
   assert.equal(data.official_usage.total_tokens,null);
-  const pretty=spawnSync(exe,['scripts/a2a.mjs','tokens'],{env,encoding:'utf8'});
+  const pretty=spawnSync(exe,['scripts/pilah.mjs','tokens'],{env,encoding:'utf8'});
   assert.equal(pretty.status,0,pretty.stderr);
   assert.ok(pretty.stdout.includes('PILAH | Conversation Token Usage'));
   assert.ok(pretty.stdout.includes('Conversations found: 1'));
@@ -121,37 +121,37 @@ test('historical accounting handles quoted lazy parameters and excludes foreign 
  const x=fixture(t);
  x.write('quoted-mcp-001',[
   {type:'PLANNER_RESPONSE',step_index:1,tool_calls:[
-   {name:'call_mcp_tool',args:{ServerName:'"a2a_a2a"',ToolName:'"a2a_context"'}},
-   {name:'a2a_context',args:{ServerName:'unrelated'}},
-   {name:'a2a_context',args:{ServerName:'a2a_a2a'}},
-   {name:'mcp_a2a_a2a_a2a_context'},
-   {name:'call_mcp_tool',args:{ServerName:'"foreign"',ToolName:'"a2a_context"'}}
+   {name:'call_mcp_tool',args:{ServerName:'"pilah_pilah"',ToolName:'"pilah_context"'}},
+   {name:'pilah_context',args:{ServerName:'unrelated'}},
+   {name:'pilah_context',args:{ServerName:'pilah_pilah'}},
+   {name:'mcp_pilah_pilah_pilah_context'},
+   {name:'call_mcp_tool',args:{ServerName:'"foreign"',ToolName:'"pilah_context"'}}
   ]}
  ]);
  const r=scanConversationHistory({brainRoots:[x.brain]});
  assert.equal(r.latest_conversation.tool_calls,5);
- assert.equal(r.a2a_calls_seen,3);
- assert.equal(r.usage_accounting.a2a_calls_detected,3);
+ assert.equal(r.pilah_calls_seen,3);
+ assert.equal(r.usage_accounting.pilah_calls_detected,3);
 });
 
-test('conversation history detects eager and lazy A2A calls without inflating CLI or unrelated MCP',t=>{
+test('conversation history detects eager and lazy PILAH calls without inflating CLI or unrelated MCP',t=>{
  const x=fixture(t);
  x.write('eager-mcp-001',[
   {type:'PLANNER_RESPONSE',step_index:1,tool_calls:[
-   {name:'mcp_a2a_a2a_a2a_context'},
-   {name:'mcp_a2a_a2a_a2a_impact'},
-   {name:'mcp__a2a_a2a__a2a_verify'},
-   {name:'a2a_a2a/a2a_evidence'},
-   {name:'call_mcp_tool',args:{ServerName:'a2a_a2a',ToolName:'a2a_context'}},
-   {name:'call_mcp_tool',args:{ServerName:'other',ToolName:'a2a_context'}},
-   {name:'read_file',args:{Path:'a2a_context'}},
+   {name:'mcp_pilah_pilah_pilah_context'},
+   {name:'mcp_pilah_pilah_pilah_impact'},
+   {name:'mcp__pilah_pilah__pilah_verify'},
+   {name:'pilah_pilah/pilah_evidence'},
+   {name:'call_mcp_tool',args:{ServerName:'pilah_pilah',ToolName:'pilah_context'}},
+   {name:'call_mcp_tool',args:{ServerName:'other',ToolName:'pilah_context'}},
+   {name:'read_file',args:{Path:'pilah_context'}},
    {name:'run_command',args:{CommandLine:'node a2a.mjs tokens'}},
-   {name:'mcp_other_a2a_context'}
+   {name:'mcp_other_pilah_context'}
   ]}
  ]);
  const report=scanConversationHistory({brainRoots:[x.brain]});
  assert.equal(report.scans.conversations,1);
  assert.equal(report.latest_conversation.tool_calls,9);
- assert.equal(report.a2a_calls_seen,5);
- assert.equal(report.usage_accounting.a2a_calls_detected,5);
+ assert.equal(report.pilah_calls_seen,5);
+ assert.equal(report.usage_accounting.pilah_calls_detected,5);
 });

@@ -1,4 +1,4 @@
-// A2A acceptance matrix: scope and evidence requirements are explicit, never inferred.
+// PILAH acceptance matrix: scope and evidence requirements are explicit, never inferred.
 // Local reports cannot independently attest browser state, visual parity or hardware.
 import {sha256} from './security.mjs';
 
@@ -46,7 +46,7 @@ export function normalizeAcceptanceCriterion(input){
 
 
 const LOCAL_ATTESTATION_EXCLUDED=new Set(['browser','visual','hardware','security','independent']);
-// A2A machine reports are inspectable local assertions, not independent
+// PILAH machine reports are inspectable local assertions, not independent
 // execution/visual/hardware witnesses. Shared by assess and verify_handoff.
 export function localEvidencePolicy(criterion){
   const kind=criterion?.evidence_type||'unspecified';

@@ -20,7 +20,7 @@ test('PR and manual CI run the full 3 OS × 3 Node matrix; main pushes use 3 OS 
   assert.ok(yaml.includes(check),'CI skipped a mandatory gate: '+check);
 });
 
-test('routing public recommendations use PILAH, never a default legacy A2A tool',()=>{
+test('routing public recommendations use PILAH, never a default retired alias',()=>{
  for(const profile of ['economy','balanced','deep-review']){
   for(const task of ['simple','cross-file','change-impact','verification','recovery']){
    const r=routeWorkflow({profile,task,uncertainty:true,risk:'critical'});

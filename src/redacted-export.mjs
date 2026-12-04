@@ -4,10 +4,10 @@ import {Database} from './sqlite-compat.mjs';
 import {dataDir} from './security.mjs';
 
 const SAFE_TABLES=['workspaces','revisions','files','nodes','edges','telemetry','runs','evidence','incidents','hypotheses','rca_experiments','acceptance_plans','side_questions','artifact_versions','recovery_checkpoints'];
-const SAFE_TOOL_NAMES=new Set(['pilah_context','pilah_impact','pilah_verify','pilah_evidence','a2a_context','a2a_impact','a2a_verify','a2a_evidence','verifykit_context','verifykit_impact','verifykit_verify','verifykit_evidence']);
+const SAFE_TOOL_NAMES=new Set(['pilah_context','pilah_impact','pilah_verify','pilah_evidence']);
 const safeCount=n=>Number.isSafeInteger(Number(n))&&Number(n)>=0?Number(n):0;
 
-export function exportRedacted(file=path.join(dataDir(),'a2a.sqlite')){
+export function exportRedacted(file=path.join(dataDir(),'pilah.sqlite')){
   const full=path.resolve(file);
   let stat;
   try{stat=fs.lstatSync(full)}catch(e){

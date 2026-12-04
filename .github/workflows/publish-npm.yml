@@ -31,10 +31,10 @@ jobs:
 
       - name: Verify independently authorized release candidate
         env:
-          A2A_RELEASE_APPROVED_SHA: ${{ vars.A2A_RELEASE_APPROVED_SHA }}
-          A2A_RELEASE_EVIDENCE_B64: ${{ secrets.A2A_RELEASE_EVIDENCE_B64 }}
-          A2A_RELEASE_TRUST_KEYS_B64: ${{ secrets.A2A_RELEASE_TRUST_KEYS_B64 }}
-          A2A_RELEASE_REGISTRY_B64: ${{ secrets.A2A_RELEASE_REGISTRY_B64 }}
+          PILAH_RELEASE_APPROVED_SHA: ${{ vars.PILAH_RELEASE_APPROVED_SHA }}
+          PILAH_RELEASE_EVIDENCE_B64: ${{ secrets.PILAH_RELEASE_EVIDENCE_B64 }}
+          PILAH_RELEASE_TRUST_KEYS_B64: ${{ secrets.PILAH_RELEASE_TRUST_KEYS_B64 }}
+          PILAH_RELEASE_REGISTRY_B64: ${{ secrets.PILAH_RELEASE_REGISTRY_B64 }}
         run: |
           set -euo pipefail
           # Missing external evidence is NOT release approval.
@@ -70,10 +70,10 @@ jobs:
 
       - name: Verify independently authorized release candidate
         env:
-          A2A_RELEASE_APPROVED_SHA: ${{ vars.A2A_RELEASE_APPROVED_SHA }}
-          A2A_RELEASE_EVIDENCE_B64: ${{ secrets.A2A_RELEASE_EVIDENCE_B64 }}
-          A2A_RELEASE_TRUST_KEYS_B64: ${{ secrets.A2A_RELEASE_TRUST_KEYS_B64 }}
-          A2A_RELEASE_REGISTRY_B64: ${{ secrets.A2A_RELEASE_REGISTRY_B64 }}
+          PILAH_RELEASE_APPROVED_SHA: ${{ vars.PILAH_RELEASE_APPROVED_SHA }}
+          PILAH_RELEASE_EVIDENCE_B64: ${{ secrets.PILAH_RELEASE_EVIDENCE_B64 }}
+          PILAH_RELEASE_TRUST_KEYS_B64: ${{ secrets.PILAH_RELEASE_TRUST_KEYS_B64 }}
+          PILAH_RELEASE_REGISTRY_B64: ${{ secrets.PILAH_RELEASE_REGISTRY_B64 }}
         run: |
           set -euo pipefail
           # Missing external evidence is NOT release approval.

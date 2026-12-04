@@ -4,13 +4,13 @@ import fs from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 const variants=new Set(['native','pilah-on-demand','pilah-always-on','native-subagent','pilah-subagent','native-swarm','pilah-swarm','native-teamwork','pilah-teamwork']);
-const normalizedVariant=v=>typeof v==='string'?v.replace(/^a2a(?=-)/,'pilah'):v;
+const normalizedVariant=v=>v;
 const statuses=new Set(['SUCCESS','ERROR','CANCELED','INTERRUPTED','WAITING','INVALID','RUNNING','UNKNOWN']);
 const numeric=v=>typeof v==='number'&&Number.isFinite(v)&&v>=0&&v<=1e15?v:null;
 const check=(v,msg)=>{if(!v)throw new Error(msg)};
 export function safeBenchmarkExport(report){
  check(report&&typeof report==='object'&&!Array.isArray(report),'Expected parsed benchmark report');
- check(['pilah-ab-evaluation-v1','a2a-ab-evaluation-v1'].includes(report.schema),'Only known benchmark schemas are supported');
+ check(report.schema==='pilah-ab-evaluation-v1','Only known benchmark schemas are supported');
  check(Array.isArray(report.runs)&&report.runs.length<=300,'Invalid or oversized runs');
  const result=[];
  for(let i=0;i<report.runs.length;i++){

@@ -10,12 +10,12 @@ test('impact follows reverse imports, never incorrectly classifies providers as 
  const dir=fs.mkdtempSync(path.join(os.tmpdir(),'pilah-graph-direction-'));
  const home=path.join(dir,'home'),work=path.join(dir,'project');
  fs.mkdirSync(home);fs.mkdirSync(work);
- const previous={HOME:process.env.HOME,USERPROFILE:process.env.USERPROFILE,A2A_DATA_DIR:process.env.A2A_DATA_DIR,VERIFYKIT_DATA_DIR:process.env.VERIFYKIT_DATA_DIR};
+ const previous={HOME:process.env.HOME,USERPROFILE:process.env.USERPROFILE,PILAH_DATA_DIR:process.env.PILAH_DATA_DIR,PLUGIN_DATA:process.env.PLUGIN_DATA};
  let engine;
  try{
   process.env.HOME=home;process.env.USERPROFILE=home;
-  process.env.A2A_DATA_DIR=path.join(dir,'data');
-  delete process.env.VERIFYKIT_DATA_DIR;
+  process.env.PILAH_DATA_DIR=path.join(dir,'data');
+  delete process.env.PLUGIN_DATA;
   invalidateWorkspaceCache();
   const write=(name,body)=>{const full=path.join(work,name);fs.mkdirSync(path.dirname(full),{recursive:true});fs.writeFileSync(full,body)};
   write('package.json',JSON.stringify({name:'graph-fixture'}));
@@ -57,9 +57,9 @@ test('heuristic MAY_TEST edges never propagate impact through unrelated provider
  const dir=fs.mkdtempSync(path.join(os.tmpdir(),'pilah-graph-heuristics-'));
  const home=path.join(dir,'home'),work=path.join(dir,'project');
  fs.mkdirSync(home);fs.mkdirSync(work);
- const old={HOME:process.env.HOME,A2A_DATA_DIR:process.env.A2A_DATA_DIR};let engine;
+ const old={HOME:process.env.HOME,PILAH_DATA_DIR:process.env.PILAH_DATA_DIR};let engine;
  try{
-  process.env.HOME=home;process.env.A2A_DATA_DIR=path.join(dir,'data');invalidateWorkspaceCache();
+  process.env.HOME=home;process.env.PILAH_DATA_DIR=path.join(dir,'data');invalidateWorkspaceCache();
   const write=(p,s)=>{const f=path.join(work,p);fs.mkdirSync(path.dirname(f),{recursive:true});fs.writeFileSync(f,s)};
   write('package.json','{"name":"test"}');
   write('src/ledger.js','export const ledger = 1;\n');

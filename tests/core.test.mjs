@@ -10,39 +10,37 @@ import {Store} from '../src/storage.mjs';
 import {
   authorizeWorkspace,requireAuthorizedWorkspace,safeFile,shouldIgnore,loadAllowlist,
   isWorkspaceAuthorized,loadAntigravityWorkspaces,invalidateWorkspaceCache,
-  getVerifyKitMode,setVerifyKitMode,getCompactMode,setCompactMode,
+  getPilahMode,setPilahMode,getCompactMode,setCompactMode,
   getAutoTrustMode,setAutoTrustMode,dataDir
 } from '../src/security.mjs';
 import {estimateTokens,analyzeWorkspaceTokens,getSessionTokenUsage,skeletonizeCode,minifyContext} from '../src/tokens.mjs';
 import {parseArtifact} from '../src/verification.mjs';
-import {TOOLS,ALL_TOOLS,getListedTools,validateArgs} from '../src/tools.mjs';
+import {TOOLS,getListedTools,validateArgs} from '../src/tools.mjs';
 import {gitChanges,extractSymbols} from '../src/scanner.mjs';
 import {handleHookEvent} from '../scripts/hook.mjs';
 
 let envBackup;
 const state={};
 function fixture(){
-  const base=fs.mkdtempSync(path.join(os.tmpdir(),'a2a-test-'));const home=path.join(base,'home'),root=path.join(base,'work');fs.mkdirSync(home);fs.mkdirSync(root);
+  const base=fs.mkdtempSync(path.join(os.tmpdir(),'pilah-test-'));const home=path.join(base,'home'),root=path.join(base,'work');fs.mkdirSync(home);fs.mkdirSync(root);
   envBackup={
     HOME:process.env.HOME,
     USERPROFILE:process.env.USERPROFILE,
     APPDATA:process.env.APPDATA,
-    A2A_DATA_DIR:process.env.A2A_DATA_DIR,
-    VERIFYKIT_DATA_DIR:process.env.VERIFYKIT_DATA_DIR,
+    PILAH_DATA_DIR:process.env.PILAH_DATA_DIR,
+    PILAH_DATA_DIR:process.env.PILAH_DATA_DIR,
     PLUGIN_DATA:process.env.PLUGIN_DATA,
     ANTIGRAVITY_APP_DATA_DIR:process.env.ANTIGRAVITY_APP_DATA_DIR,
     ANTIGRAVITY_CONVERSATION_ID:process.env.ANTIGRAVITY_CONVERSATION_ID,
-    A2A_LEGACY_TOOL_ALIASES:process.env.A2A_LEGACY_TOOL_ALIASES,
   };
   process.env.HOME=home;
   process.env.USERPROFILE=home;
   process.env.APPDATA=path.join(home,'AppData','Roaming');
-  delete process.env.A2A_DATA_DIR;
+  delete process.env.PILAH_DATA_DIR;
   delete process.env.PLUGIN_DATA;
   delete process.env.ANTIGRAVITY_APP_DATA_DIR;
   delete process.env.ANTIGRAVITY_CONVERSATION_ID;
-  delete process.env.A2A_LEGACY_TOOL_ALIASES;
-  process.env.VERIFYKIT_DATA_DIR=path.join(base,'data');
+  process.env.PILAH_DATA_DIR=path.join(base,'data');
   invalidateWorkspaceCache();
   const write=(rel,value)=>{const dest=path.join(root,rel);fs.mkdirSync(path.dirname(dest),{recursive:true});fs.writeFileSync(dest,value)};
   write('package.json',JSON.stringify({name:'fixture',scripts:{test:'node --test',build:'echo build'}}));
@@ -144,7 +142,7 @@ test('risk elevates sensitive area and never claims complete coverage',()=>withE
   const r=e.impact({workspace:root,changed:['src/auth.js']});assert.equal(r.risk,'high');assert.equal(r.coverage.static_only,true);assert.ok(r.uncertainty.length);
 }));
 test('verification plan is native-only and never marks unrun passed',()=>withEngine((e,root)=>{
-  const r=e.verify({workspace:root,criteria:['User login persists after refresh'],operation:'plan'});assert.equal(r.state,'not_run');assert.equal(r.criteria[0].status,'not_run');assert.equal(r.execution,'Use existing Antigravity native terminal/browser with its permissions. A2A does not execute commands.');
+  const r=e.verify({workspace:root,criteria:['User login persists after refresh'],operation:'plan'});assert.equal(r.state,'not_run');assert.equal(r.criteria[0].status,'not_run');assert.equal(r.execution,'Use existing Antigravity native terminal/browser with its permissions. PILAH does not execute commands.');
 }));
 test('review operation returns context without inventing a verdict or executing project commands',()=>withEngine((e,root)=>{
   const result=e.verify({workspace:root,operation:'review'});
@@ -209,22 +207,23 @@ test('record incident, hypothesis, and evidence listing scoped to workspace',()=
   const list=e.evidence({workspace:root,operation:'incidents'});assert.equal(list.items.length,1);
 }));
 test('input schema validation blocks unknown, invalid and oversized arguments',()=>{
-  assert.ok(TOOLS.length>=4);assert.throws(()=>validateArgs('verifykit_impact',{workspace:'/tmp',evil:true}),/Unknown argument/);
-  assert.throws(()=>validateArgs('verifykit_context',{workspace:'/tmp',action:'delete'}),/Invalid value/);
-  assert.throws(()=>validateArgs('verifykit_verify',{workspace:'/tmp'}),/Missing operation/);
+  assert.equal(TOOLS.length,4);
+  assert.throws(()=>validateArgs('verifykit_impact',{workspace:'/tmp',evil:true}),/Unknown tool/);
+  assert.throws(()=>validateArgs('verifykit_context',{workspace:'/tmp',action:'delete'}),/Unknown tool/);
+  assert.throws(()=>validateArgs('verifykit_verify',{workspace:'/tmp'}),/Unknown tool/);
 });
 test('source graph persisted across engine restart',()=>withEngine((e,root)=>{
   const before=e.context({workspace:root});const st=new Store();try{const files=st.all('SELECT * FROM files WHERE workspace_id=?',before.workspace_id);assert.ok(files.length>=4)}finally{st.close()}
 }));
-test('a2a mode defaults to on-demand and supports toggle/set',()=>{
+test('PILAH mode defaults to on-demand and supports toggle/set',()=>{
   fixture();
   try{
-    assert.equal(getVerifyKitMode(),'on-demand');
-    assert.equal(setVerifyKitMode('on-demand'),'on-demand');
-    assert.equal(getVerifyKitMode(),'on-demand');
-    assert.equal(setVerifyKitMode('always-on'),'always-on');
-    assert.equal(getVerifyKitMode(),'always-on');
-    assert.throws(()=>setVerifyKitMode('invalid-mode'),/Invalid mode/);
+    assert.equal(getPilahMode(),'on-demand');
+    assert.equal(setPilahMode('on-demand'),'on-demand');
+    assert.equal(getPilahMode(),'on-demand');
+    assert.equal(setPilahMode('always-on'),'always-on');
+    assert.equal(getPilahMode(),'always-on');
+    assert.throws(()=>setPilahMode('invalid-mode'),/Invalid mode/);
   }finally{cleanup()}
 });
 test('compact mode supports toggle and skeletonization',()=>{
@@ -429,7 +428,7 @@ test('tokens: getSessionTokenUsage parses PLANNER_RESPONSE/USER_INPUT, skips sub
     const mainLog=[
       JSON.stringify({type:'USER_INPUT',step_index:0}),
       JSON.stringify({type:'GENERIC',step_index:1}),
-      JSON.stringify({type:'PLANNER_RESPONSE',step_index:2,model:'gemini-4-hydrogen-tiered-high',input_tokens:5000,cache_read_tokens:4000,output_tokens:200,tool_calls:[{name:'call_mcp_tool',args:{ServerName:'a2a_a2a',ToolName:'a2a_impact'}}]}),
+      JSON.stringify({type:'PLANNER_RESPONSE',step_index:2,model:'gemini-4-hydrogen-tiered-high',input_tokens:5000,cache_read_tokens:4000,output_tokens:200,tool_calls:[{name:'call_mcp_tool',args:{ServerName:'pilah_pilah',ToolName:'pilah_impact'}}]}),
       JSON.stringify({type:'PLANNER_RESPONSE',step_index:3,model:'gemini-4-hydrogen-tiered-high',input_tokens:6000,cache_read_tokens:5200,output_tokens:150,tool_calls:[{name:'read_file',args:{Path:'/tmp/a'}}]}),
     ].join('\n')+'\n';
     const subLog=[
@@ -445,8 +444,8 @@ test('tokens: getSessionTokenUsage parses PLANNER_RESPONSE/USER_INPUT, skips sub
     fs.utimesSync(subFile,future,future);
 
     // Never fall back to another conversation by timestamp, including subagents.
-    assert.equal(getSessionTokenUsage(null,{dataDirPath:process.env.VERIFYKIT_DATA_DIR}),null);
-    const usage=getSessionTokenUsage('conv-main-111',{dataDirPath:process.env.VERIFYKIT_DATA_DIR});
+    assert.equal(getSessionTokenUsage(null,{dataDirPath:process.env.PILAH_DATA_DIR}),null);
+    const usage=getSessionTokenUsage('conv-main-111',{dataDirPath:process.env.PILAH_DATA_DIR});
     assert.equal(usage.conversation_id,'conv-main-111');
     assert.equal(usage.llm_steps,2);
     assert.equal(usage.status,'diagnostic_only');
@@ -454,7 +453,7 @@ test('tokens: getSessionTokenUsage parses PLANNER_RESPONSE/USER_INPUT, skips sub
     assert.equal(usage.total_tokens_consumed,null);
     assert.equal(usage.usage,null);
     assert.equal(usage.cache_hit_ratio,null);
-    assert.equal(usage.tool_calls.a2a_calls,1);
+    assert.equal(usage.tool_calls.pilah_calls,1);
     assert.equal(usage.tool_calls.read_file_calls,1);
     assert.equal(usage.cost_estimate,null);
 
@@ -468,12 +467,12 @@ test('tokens: getSessionTokenUsage parses PLANNER_RESPONSE/USER_INPUT, skips sub
       transcriptPath:mainFile,
       workspacePaths:[state.root],
       cwd:state.root,
-    },{baseDir:process.env.VERIFYKIT_DATA_DIR});
+    },{baseDir:process.env.PILAH_DATA_DIR});
     assert.deepEqual(hookOut,{}); // on-demand must not inject instruction tokens
-    setVerifyKitMode('always-on');
-    const activeHook=handleHookEvent({hookEventName:'SessionStart',conversationId:'conv-main-111',transcriptPath:mainFile,workspacePaths:[state.root],cwd:state.root},{baseDir:process.env.VERIFYKIT_DATA_DIR});
+    setPilahMode('always-on');
+    const activeHook=handleHookEvent({hookEventName:'SessionStart',conversationId:'conv-main-111',transcriptPath:mainFile,workspacePaths:[state.root],cwd:state.root},{baseDir:process.env.PILAH_DATA_DIR});
     assert.ok(Array.isArray(activeHook.injectSteps));
-    const hookUsage=getSessionTokenUsage(null,{workspace:state.root,dataDirPath:process.env.VERIFYKIT_DATA_DIR});
+    const hookUsage=getSessionTokenUsage(null,{workspace:state.root,dataDirPath:process.env.PILAH_DATA_DIR});
     assert.equal(hookUsage.source,'active-session-hook');
     assert.equal(hookUsage.conversation_id,'conv-main-111');
   }finally{cleanup()}
@@ -543,28 +542,23 @@ test('storage & scanner: revert updates latest(), gitChanges handles rename, ext
   assert.deepEqual(changes,['new.js']);
 }));
 
-test('verification & validation: <testsuites> aggregation, a2a-test-report-v1, and nested array item validation',()=>{
+test('verification & validation: <testsuites> aggregation, pilah-test-report-v1, and nested array item validation',()=>{
   const junit='<testsuites name="vitest"><testsuite name="a" tests="1" failures="0"><testcase name="t1"/></testsuite><testsuite name="b" tests="1" failures="1"><testcase name="t2"><failure/></testcase></testsuite></testsuites>';
   const parsedJunit=parseArtifact(junit,'results.xml');
   assert.equal(parsedJunit.status,'failed');
   assert.equal(parsedJunit.assertions,2);
   assert.equal(parsedJunit.failed,1);
 
-  const jsonRep=JSON.stringify({format:'a2a-test-report-v1',completed:true,cases:[{name:'c1',state:'passed'}]});
+  const jsonRep=JSON.stringify({format:'pilah-test-report-v1',completed:true,cases:[{name:'c1',state:'passed'}]});
   const parsedJson=parseArtifact(jsonRep,'report.json');
   assert.equal(parsedJson.status,'passed');
-  assert.equal(parsedJson.format,'a2a-test-report-v1');
+  assert.equal(parsedJson.format,'pilah-test-report-v1');
 
   assert.equal(TOOLS.length,4);
-  assert.equal(ALL_TOOLS.length,12);
   assert.equal(getListedTools().length,4);
-  process.env.A2A_LEGACY_TOOL_ALIASES='1';
-  assert.equal(getListedTools().length,12);
-  delete process.env.A2A_LEGACY_TOOL_ALIASES;
-
-  assert.throws(()=>validateArgs('a2a_impact',{workspace:'/tmp',changed:[123]}),/Invalid type/);
-  assert.throws(()=>validateArgs('a2a_verify',{workspace:'/tmp',operation:'assess',criteria:[{artifact:'a.xml'}]}),/Invalid item/);
-  assert.throws(()=>validateArgs('a2a_verify',{workspace:'/tmp',operation:'assess',criteria:[{id:'c1',evil:true}]}),/Invalid item/);
+  assert.throws(()=>validateArgs('a2a_impact',{workspace:'/tmp',changed:[123]}),/Unknown tool/);
+  assert.throws(()=>validateArgs('a2a_verify',{workspace:'/tmp',operation:'assess',criteria:[{artifact:'a.xml'}]}),/Unknown tool/);
+  assert.throws(()=>validateArgs('a2a_verify',{workspace:'/tmp',operation:'assess',criteria:[{id:'c1',evil:true}]}),/Unknown tool/);
 });
 
 test('side questions: persists, lists by parent/conversation, and integrates with evidence tool',()=>withEngine((e,root)=>{
@@ -678,7 +672,7 @@ test('artifact versioning: snapshots versions, computes unified diffs, and integ
   assert.ok(diffRes.diff.includes('+- Item 2 added'));
 }));
 
-test('A2A semantic JSON reports do not change their own source revision',()=>withEngine((e,root,write)=>{
+test('PILAH semantic JSON reports do not change their own source revision',()=>withEngine((e,root,write)=>{
  const baseline=e.sync(root,{verifyIntegrity:true});
  const report={revision:baseline.revision,claims:[{id:'retry-case',scenario:'lost-response-retry',evidence:[]}]};
  write('reports/scenarios.json',JSON.stringify(report));

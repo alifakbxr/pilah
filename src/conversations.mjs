@@ -8,7 +8,7 @@ import {isPilahMcpCall} from './mcp-invocation.mjs';
 
 const VALID_ID=/^[a-zA-Z0-9._-]{4,128}$/;
 const safeCount=v=>Number.isSafeInteger(v)&&v>=0?v:0;
-const blank=()=>({input:0,cache:0,output:0,steps:0,tools:0,a2a:0});
+const blank=()=>({input:0,cache:0,output:0,steps:0,tools:0,pilah:0});
 function add(a,b){for(const k of Object.keys(a))a[k]+=b[k]||0}
 export function localBrainRoots(){
   return process.env.ANTIGRAVITY_APP_DATA_DIR
@@ -57,7 +57,7 @@ function parseLocalLog(file,id){
     if(x.type!=='PLANNER_RESPONSE'&&!(x.input_tokens!==undefined&&!x.type))return;
     const calls=Array.isArray(x.tool_calls)?x.tool_calls.slice(0,2000):[];
     const c={input:safeCount(x.input_tokens),cache:safeCount(x.cache_read_tokens),
-      output:safeCount(x.output_tokens),steps:1,tools:calls.length,a2a:calls.filter(isPilahMcpCall).length};
+      output:safeCount(x.output_tokens),steps:1,tools:calls.length,pilah:calls.filter(isPilahMcpCall).length};
     last={input:c.input,cache:c.cache,output:c.output};
     if(Number.isSafeInteger(x.step_index)){
       if(byStep.size<50000||byStep.has(x.step_index))byStep.set(x.step_index,c);
@@ -100,7 +100,7 @@ function view(r){
   return {
     conversation_id:r.id,short_id:r.id.slice(0,8),last_modified:r.date,active:r.active,
     model:r.model,subagent:r.subagent,steps:r.totals.steps,user_turns:r.userTurns,
-    a2a_calls:r.totals.a2a,tool_calls:r.totals.tools,complete:r.complete,
+    pilah_calls:r.totals.pilah,tool_calls:r.totals.tools,complete:r.complete,
     official_tokens:r.official?.usage?.total_tokens??null,
     local_counters:r.official?null:{input:r.totals.input,cache:r.totals.cache,output:r.totals.output},
     latest_step:r.last,
@@ -186,9 +186,8 @@ export function scanConversationHistory({brainRoots=localBrainRoots(),dataDirPat
     overlapping_worker_accounting:subagentSessions.length?'possible':'excluded-from-aggregate',
     safe_to_combine_worker_and_parent_totals:subagentSessions.length===0,
     missing_or_partial_records:skipped+partial,
-    pilah_calls_detected:sessions.reduce((n,r)=>n+r.totals.a2a,0),
-    a2a_calls_detected:sessions.reduce((n,r)=>n+r.totals.a2a,0), // compatibility
-    a2a_attributable_model_tokens:null,
+    pilah_calls_detected:sessions.reduce((n,r)=>n+r.totals.pilah,0),
+    pilah_attributable_model_tokens:null,
     current_in_progress_step_tokens:null,
     weekly_quota_consumption:null,
     measured_token_savings:null,
@@ -211,8 +210,7 @@ export function scanConversationHistory({brainRoots=localBrainRoots(),dataDirPat
       note:'These are counters found in older local logs. Cache accounting is undocumented; neither interpretation is a confirmed usage total or bill.'},
     latest_conversation:last?view(last):null,
     recent_conversations:sessions.slice(0,Math.min(30,Math.max(1,limit))).map(view),
-    pilah_calls_seen:sessions.reduce((n,r)=>n+r.totals.a2a,0),
-    a2a_calls_seen:sessions.reduce((n,r)=>n+r.totals.a2a,0), // compatibility
+    pilah_calls_seen:sessions.reduce((n,r)=>n+r.totals.pilah,0),
     conversations_without_counts:noCounts,
     usage_accounting:usageAccounting,
     self_report:{current_invocation:1,response_bytes:null,estimated_text_tokens:null,
@@ -252,7 +250,7 @@ export function formatConversationReport(r){
     lines.push('');
   }
   lines.push('PILAH activity:');
-  lines.push('- A2A tool calls found in these logs: '+num(r.a2a_calls_seen)+'.');
+  lines.push('- PILAH tool calls found in these logs: '+num(r.pilah_calls_seen)+'.');
   lines.push('- Size of this report: about '+num(r.self_report.estimated_text_tokens)+' estimated text tokens ('+num(r.self_report.response_bytes)+' bytes).');
   lines.push('- This is the report\'s approximate size, not tokens already billed by Gemini.');
   if(r.recent_conversations.length){
@@ -261,11 +259,11 @@ export function formatConversationReport(r){
       const usage=c.official_tokens!==null
         ? num(c.official_tokens)+' confirmed tokens'
         : num(c.local_counters?.input)+' input / '+num(c.local_counters?.cache)+' cache-read (local logs)';
-      lines.push('- '+c.short_id+' | '+usage+(c.a2a_calls===0?' | No A2A tool calls found':''));
+      lines.push('- '+c.short_id+' | '+usage+(c.pilah_calls===0?' | No PILAH tool calls found':''));
     }
   }
   if(r.warnings.length)lines.push('','Notes: '+r.warnings.join(' '));
-  lines.push('','For confirmed run usage: a2a tokens --usage-file agy-result.json');
+  lines.push('','For confirmed run usage: pilah tokens --usage-file agy-result.json');
   lines.push('Your conversations are read locally. Their contents are not copied or sent anywhere.');
   return lines.join('\n');
 }

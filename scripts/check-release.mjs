@@ -35,7 +35,7 @@ assert.ok(fs.existsSync(rulesFile),'rules/AGENTS.md must exist');
 assert.deepEqual(read('schemas/mcp-tools.json').tools,TOOLS,'Generated MCP schemas are out of sync');
 assert.equal(TOOLS.length,4);
 
-for(const file of ['src/mcp.mjs','scripts/a2a.mjs','scripts/hook.mjs','schemas/database.sql','README.md','docs/ARCHITECTURE.md','docs/COMPATIBILITY.md','docs/CONTRACTS.md','docs/SECURITY.md','docs/RELEASE.md']){
+for(const file of ['src/mcp.mjs','scripts/pilah.mjs','scripts/hook.mjs','schemas/database.sql','README.md','docs/ARCHITECTURE.md','docs/COMPATIBILITY.md','docs/CONTRACTS.md','docs/SECURITY.md','docs/RELEASE.md']){
   assert.ok(fs.existsSync(path.join(root,file)),'Missing required file: '+file);
 }
 

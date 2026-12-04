@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {spawnSync} from 'node:child_process';
 
 test('doctor --public reports PILAH without exposing private local paths',()=>{
- const env={...process.env,HOME:process.env.HOME,USERPROFILE:process.env.USERPROFILE,A2A_DATA_DIR:'/tmp/pilah-private-sensitive-store'};
+ const env={...process.env,HOME:process.env.HOME,USERPROFILE:process.env.USERPROFILE,PILAH_DATA_DIR:'/tmp/pilah-private-sensitive-store'};
  const r=spawnSync(process.execPath,['scripts/pilah.mjs','doctor','--public'],{encoding:'utf8',timeout:15000,env});
  assert.equal(r.status,0,r.stderr);
  const d=JSON.parse(r.stdout);

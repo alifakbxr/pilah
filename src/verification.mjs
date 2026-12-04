@@ -124,7 +124,7 @@ export function parseArtifact(text, filename){
   if(ext==='json'){
     try {
       const obj=JSON.parse(sample);
-      const validFormats=new Set(['a2a-test-report-v1','verifykit-test-report-v1']);
+      const validFormats=new Set(['pilah-test-report-v1']);
       if(!validFormats.has(obj?.format)||!Array.isArray(obj.cases)||obj.cases.length<1||obj.cases.length>10000||obj.completed!==true)return {status:'inconclusive',assertions:0,reason:'Unsupported or incomplete report schema',cases:[]};
       const cases=obj.cases.map(c=>({name:String(c.name||'').slice(0,160),state:['passed','failed','skipped'].includes(c.state)?c.state:'unknown'}));
       if(cases.some(c=>!c.name||c.state==='unknown'))return {status:'inconclusive',assertions:cases.length,reason:'Invalid test cases',cases};
@@ -132,7 +132,7 @@ export function parseArtifact(text, filename){
       return {status:failed?'failed':skipped===cases.length?'inconclusive':'passed',assertions:cases.length,failed,skipped,format:obj.format,cases};
     }catch{}
   }
-  return {status:'inconclusive',assertions:0,reason:'Unsupported artifact type; require JUnit, TAP, or a2a-test-report-v1',cases:[]};
+  return {status:'inconclusive',assertions:0,reason:'Unsupported artifact type; require JUnit, TAP, or pilah-test-report-v1',cases:[]};
 }
 
 export function planVerification({index,impact,criteria=[],compact=false}){
@@ -158,7 +158,7 @@ export function planVerification({index,impact,criteria=[],compact=false}){
     ],
     proof:'native-test-and-human-review-required'
   }:null;
-  return {criteria:plan,impact:impact?{risk:impact.risk,related_tests:impact.related_tests,unknowns:impact.uncertainty}:null,risk_guidance:riskGuidance,...(maintainerReview?{maintainer_review:maintainerReview}:{}),checks,completion:acceptanceCompletion(plan,[],{planning:true}),execution:'Use existing Antigravity native terminal/browser with its permissions. A2A does not execute commands.',state:'not_run'};
+  return {criteria:plan,impact:impact?{risk:impact.risk,related_tests:impact.related_tests,unknowns:impact.uncertainty}:null,risk_guidance:riskGuidance,...(maintainerReview?{maintainer_review:maintainerReview}:{}),checks,completion:acceptanceCompletion(plan,[],{planning:true}),execution:'Use existing Antigravity native terminal/browser with its permissions. PILAH does not execute commands.',state:'not_run'};
 }
 function aggregate(results){if(results.some(r=>r.status==='failed'))return 'failed';if(results.some(r=>r.status==='blocked'))return 'blocked';if(results.length&&results.every(r=>r.status==='passed'))return 'passed';return 'inconclusive'}
 export function assessVerification(store,wsId,root,rev,criteria,{planId=null}={}){
@@ -255,7 +255,7 @@ export const CANDIDATE_ARTIFACTS = [
   'test.tap',
   'report.tap',
   'test-results.json',
-  'a2a-test-report.json',
+  'pilah-test-report.json',
   'test-results/junit.xml',
   'test-results/test-results.xml',
   'coverage/junit.xml',

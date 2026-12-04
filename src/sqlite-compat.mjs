@@ -7,5 +7,5 @@ export const sqliteApiName = typeof sqlite.Database === 'function' ? 'Database' 
 export const Database = sqlite[sqliteApiName];
 
 if (typeof Database !== 'function') {
-  throw new Error('A2A requires the built-in node:sqlite synchronous Database API (Node >=22.13.0)');
+  throw new Error('PILAH requires the built-in node:sqlite synchronous Database API (Node >=22.13.0)');
 }

@@ -1,5 +1,5 @@
 import path from 'node:path';
-import {getA2AMode,getHomeDir,requireAuthorizedWorkspace,sha256,debugLog} from './security.mjs';
+import {getPilahMode,getHomeDir,requireAuthorizedWorkspace,sha256,debugLog} from './security.mjs';
 import {sanitizeConversationId} from './tokens.mjs';
 import {Store} from './storage.mjs';
 import {routeCapabilities} from './capability-router.mjs';
@@ -10,7 +10,7 @@ export function recommendSkillGuidance(payload,baseDir,{throwErrors=false,onStat
  const conversationId=sanitizeConversationId(payload?.conversationId);
  const report=(status,skills=[])=>{try{onStatus?.({status,conversationId,skills:skills.slice(0,2)})}catch{}};
  const latestInput=typeof payload?.lastUserInput==='string'?payload.lastUserInput:'';
- if(getA2AMode()!=='always-on'){report('disabled');return{}}
+ if(getPilahMode()!=='always-on'){report('disabled');return{}}
  if(!conversationId||!latestInput.trim()||latestInput.length>4000){report('insufficient_context');return{}}
  const candidates=[...(Array.isArray(payload?.workspacePaths)?payload.workspacePaths:[]),...(typeof payload?.cwd==='string'?[payload.cwd]:[])].filter(x=>typeof x==='string'&&x.length<=1024&&path.isAbsolute(x)).slice(0,33);
  let workspace=null;

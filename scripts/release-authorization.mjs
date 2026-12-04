@@ -12,7 +12,7 @@ const SHA=/^[a-f0-9]{40}$/;
 const digest=x=>typeof x==='string'&&/^[a-f0-9]{64}$/i.test(x);
 const check=(ok,msg)=>{if(!ok)throw new Error(msg)};
 const isObject=x=>x!==null&&typeof x==='object'&&!Array.isArray(x);
-const CANONICAL_REPOS=['alifakbxr/pilah','alifakbxr/a2a'];
+const CANONICAL_REPOS=['alifakbxr/pilah'];
 const REQUIRED_SCENARIOS=Array.from({length:18},(_,i)=>'F'+String(i+1).padStart(2,'0'));
 
 // Canonicalize the complete unsigned manifest, not only commit metadata.
@@ -24,7 +24,7 @@ export function releaseManifestDigest(manifest){
 }
 export function releaseApprovalPayload({release_target,revision,approved_at,manifest_sha256}){
  return JSON.stringify({
-   schema:'a2a-release-approval-v1',
+   schema:'pilah-release-approval-v1',
    repository:release_target.repository,commit_sha:release_target.commit_sha,
    version:release_target.version,revision,manifest_sha256,
    acceptance_registry_sha256:release_target.acceptance_registry_sha256,
@@ -74,7 +74,7 @@ export function assertPublishAuthorized({
  check(manifest.release_target.repository===repository&&
    manifest.release_target.commit_sha===checkoutSha&&
    manifest.release_target.version===packageVersion,'Release evidence does not bind to the exact commit and version');
- check(isObject(registry)&&registry.schema==='a2a-acceptance-registry-v1'&&
+ check(isObject(registry)&&registry.schema==='pilah-acceptance-registry-v1'&&
    Array.isArray(registry.scenarios),'Independent frozen acceptance registry missing');
  const ids=registry.scenarios.map(x=>x?.id);
  check(ids.length>=REQUIRED_SCENARIOS.length&&REQUIRED_SCENARIOS.every(x=>ids.includes(x)),
@@ -114,15 +114,15 @@ function readExternalJson(name,{maxBytes=64*1024}={}){
 
 export function authorizeFromEnvironment(){
  const repository=process.env.GITHUB_REPOSITORY,eventName=process.env.GITHUB_EVENT_NAME,
-   ref=process.env.GITHUB_REF,approvedSha=process.env.A2A_RELEASE_APPROVED_SHA;
+   ref=process.env.GITHUB_REF,approvedSha=process.env.PILAH_RELEASE_APPROVED_SHA;
  const checkoutSha=execFileSync('git',['rev-parse','HEAD'],{encoding:'utf8',timeout:5000}).trim();
  const mainSha=execFileSync('git',['rev-parse','origin/main'],{encoding:'utf8',timeout:5000}).trim();
  const pkg=JSON.parse(fs.readFileSync(new URL('../package.json',import.meta.url),'utf8'));
  return assertPublishAuthorized({repository,eventName,ref,checkoutSha,mainSha,approvedSha,
    packageVersion:pkg.version,
-   manifest:readExternalJson('A2A_RELEASE_EVIDENCE_B64',{maxBytes:128*1024}),
-   trustKeys:readExternalJson('A2A_RELEASE_TRUST_KEYS_B64'),
-   registry:readExternalJson('A2A_RELEASE_REGISTRY_B64')});
+   manifest:readExternalJson('PILAH_RELEASE_EVIDENCE_B64',{maxBytes:128*1024}),
+   trustKeys:readExternalJson('PILAH_RELEASE_TRUST_KEYS_B64'),
+   registry:readExternalJson('PILAH_RELEASE_REGISTRY_B64')});
 }
 
 if(process.argv[1]&&fileURLToPath(import.meta.url)===path.resolve(process.argv[1])){

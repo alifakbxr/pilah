@@ -7,7 +7,7 @@ import {fileURLToPath} from 'node:url';
 import {captureQuality} from './capture-quality.mjs';
 const MAX=8*1024*1024;
 const VARIANTS=new Set(['native','pilah-on-demand','pilah-always-on','native-subagent','pilah-subagent','native-swarm','pilah-swarm','native-teamwork','pilah-teamwork']);
-const normalizeVariant=value=>typeof value==='string'?value.replace(/^a2a(?=-)/,'pilah'):value; // imported historical captures only
+const normalizeVariant=value=>value;
 const VERDICTS=new Set(['passed','failed','partial','not-tested','blocked']);
 const object=x=>x!==null&&typeof x==='object'&&!Array.isArray(x);
 const nat=x=>Number.isSafeInteger(x)&&x>=0;

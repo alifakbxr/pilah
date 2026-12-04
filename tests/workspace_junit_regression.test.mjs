@@ -21,20 +21,20 @@ test('JUnit structural validation rejects testcases outside the root, duplicate 
 });
 
 test('protected plugin workspaces cannot be authorized and MCP error never recommends allow',()=>{
- const home=fs.mkdtempSync(path.join(os.tmpdir(),'a2a-protected-diagnostic-'));
+ const home=fs.mkdtempSync(path.join(os.tmpdir(),'pilah-protected-diagnostic-'));
  const prior=process.env.HOME;
  try{
   process.env.HOME=home;
-  const plugin=path.join(home,'.gemini','config','plugins','a2a');
+  const plugin=path.join(home,'.gemini','config','plugins','pilah');
   fs.mkdirSync(plugin,{recursive:true});
   assert.throws(()=>requireAuthorizedWorkspace(plugin),/Protected workspace denied/);
-  const err=classifyMcpFailure('a2a_context',new Error('Protected workspace denied; select an ordinary trusted project'));
+  const err=classifyMcpFailure('pilah_context',new Error('Protected workspace denied; select an ordinary trusted project'));
   assert.equal(err.code,'workspace_access_denied');
   assert.match(err.next_step,/Do not run allow/i);
-  const grants=path.join(home,'.config','a2a','allowed-workspaces.json');
+  const grants=path.join(home,'.config','pilah','allowed-workspaces.json');
   fs.mkdirSync(path.dirname(grants),{recursive:true});
   fs.writeFileSync(grants,JSON.stringify({version:1,allowed:[plugin],revoked:[]}));
-  const run=spawnSync(process.execPath,['scripts/a2a.mjs','doctor'],{cwd:path.resolve('.'),encoding:'utf8',env:{...process.env,HOME:home},timeout:10000});
+  const run=spawnSync(process.execPath,['scripts/pilah.mjs','doctor'],{cwd:path.resolve('.'),encoding:'utf8',env:{...process.env,HOME:home},timeout:10000});
   assert.equal(run.status,0,run.stderr);
   const doctor=JSON.parse(run.stdout);
   assert.equal(doctor.ignored_protected_grants,1);
