@@ -14,7 +14,7 @@ function terms(value) {
     .filter(x => x.length > 1 && !STOP.has(x)))].slice(0, 80);
 }
 function words(value) {
-  return new Set(String(value || '').normalize('NFKC').toLowerCase()
+  return new Set(String(value || '').replace(/([a-z0-9])([A-Z])/g,'$1 $2').normalize('NFKC').toLowerCase()
     .split(/[^\p{L}\p{N}]+/u).filter(x => x.length > 1));
 }
 function addReason(entry, reason) {
