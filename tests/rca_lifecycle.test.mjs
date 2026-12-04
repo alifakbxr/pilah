@@ -10,13 +10,13 @@ import {authorizeWorkspace} from '../src/security.mjs';
 
 function fixture(){
  const base=fs.mkdtempSync(path.join(os.tmpdir(),'pilah-rca-test-'));
- const vars=['HOME','USERPROFILE','PILAH_DATA_DIR','PLUGIN_DATA','PLUGIN_DATA'];
+ const vars=['HOME','USERPROFILE','PILAH_DATA_DIR' ,'PLUGIN_DATA'];
  const prev=Object.fromEntries(vars.map(k=>[k,process.env[k]]));
  const home=path.join(base,'home'),workspace=path.join(base,'work');
  fs.mkdirSync(home);fs.mkdirSync(path.join(workspace,'src'),{recursive:true});
  process.env.HOME=home;process.env.USERPROFILE=home;
  process.env.PILAH_DATA_DIR=path.join(base,'private');
- delete process.env.PLUGIN_DATA;delete process.env.PLUGIN_DATA;
+ delete process.env.PLUGIN_DATA;
  fs.writeFileSync(path.join(workspace,'package.json'),'{"name":"rca-synthetic"}');
  fs.writeFileSync(path.join(workspace,'src','checkin.js'),'export const canPrint=(repeat)=>!repeat;\n');
  authorizeWorkspace(workspace);
