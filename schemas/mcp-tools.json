@@ -91,41 +91,12 @@
                   "shared",
                   "unknown"
                 ]
-              },
-              "complexity": {
-                "type": "string",
-                "enum": [
-                  "low",
-                  "medium",
-                  "high"
-                ]
-              },
-              "risk": {
-                "type": "string",
-                "enum": [
-                  "low",
-                  "medium",
-                  "high",
-                  "critical"
-                ]
-              },
-              "requirements_clear": {
-                "type": "boolean"
               }
             }
           },
           "query": {
             "type": "string",
-            "maxLength": 160
-          },
-          "task_description": {
-            "type": "string",
             "maxLength": 4000
-          },
-          "budget_tokens": {
-            "type": "integer",
-            "minimum": 250,
-            "maximum": 8000
           },
           "queries": {
             "type": "array",
