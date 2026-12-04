@@ -5,32 +5,28 @@ import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 const check=(v,m)=>{if(!v)throw new Error(m)};
 function plain(v){return String(v||'').replace(/^["']|["']$/g,'').slice(0,120)}
-const KNOWN=new Set(['pilah_context','pilah_impact','pilah_verify','pilah_evidence','pilah_context','pilah_impact','pilah_verify','pilah_evidence','pilah_context','pilah_impact','pilah_verify','pilah_evidence']);
+const KNOWN=new Set(['pilah_context','pilah_impact','pilah_verify','pilah_evidence']);
+const SERVERS=new Set(['pilah','pilah_pilah']);
 export function isPilahInvocation(call){
  const name=plain(call?.name);
  const explicitServer=plain(call?.args?.ServerName??call?.args?.server_name??call?.serverName??call?.server_name);
- if(KNOWN.has(name))return !explicitServer||['pilah','pilah_pilah','pilah','pilah_pilah','pilah','pilah_verifykit'].includes(explicitServer)?name:null;
- // Match exact known tool names before parsing server prefixes: pilah + pilah_context
- // would otherwise be misread as pilah_pilah + context.
- for(const server of ['pilah','pilah_pilah','pilah','pilah_pilah','pilah','pilah_verifykit']){
-  for(const tool of KNOWN){
-   if(name===`mcp_${server}_${tool}`||name===`mcp__${server}__${tool}`||
-      name===`${server}/${tool}`||name===`${server}.${tool}`||name===`${server}:${tool}`)return tool;
-  }
+ if(KNOWN.has(name))return !explicitServer||SERVERS.has(explicitServer)?name:null;
+ for(const server of SERVERS)for(const tool of KNOWN){
+  if(name===`mcp_${server}_${tool}`||name===`mcp__${server}__${tool}`||
+     name===`${server}/${tool}`||name===`${server}.${tool}`||name===`${server}:${tool}`)return tool;
  }
- // Antigravity surfaces MCP calls as both a nested call_mcp_tool event and
- // namespaced direct invocation strings. Normalize only known PILAH namespaces.
- const scoped=name.match(/^(?:pilah_pilah|pilah|pilah_pilah|a2a|pilah_verifykit|verifykit)[/.:]([a-z0-9_]+)$/);
- const encoded=name.match(/^mcp__(?:pilah_pilah|pilah|pilah_pilah|a2a|pilah_verifykit|verifykit)__([a-z0-9_]+)$/);
- const eager=name.match(/^mcp_(?:pilah_pilah|pilah|pilah_pilah|a2a|pilah_verifykit|verifykit)_([a-z0-9_]+)$/);
+ const scoped=name.match(/^(?:pilah_pilah|pilah)[/.:]([a-z0-9_]+)$/);
+ const encoded=name.match(/^mcp__(?:pilah_pilah|pilah)__([a-z0-9_]+)$/);
+ const eager=name.match(/^mcp_(?:pilah_pilah|pilah)_([a-z0-9_]+)$/);
  if(scoped||encoded||eager){
-   const tool=(scoped||encoded||eager)[1];
-   return KNOWN.has(tool)?tool:'unknown-pilah-tool';
+  const tool=(scoped||encoded||eager)[1];
+  return KNOWN.has(tool)?tool:'unknown-pilah-tool';
  }
- if(name.startsWith('pilah_')||name.startsWith('a2a_')||name.startsWith('verifykit_'))return 'unknown-pilah-tool';
+ if(name.startsWith('pilah_'))return 'unknown-pilah-tool';
  if(name!=='call_mcp_tool')return null;
- const tool=plain(call?.args?.ToolName??call?.args?.tool_name),server=plain(call?.args?.ServerName??call?.args?.server_name);
- if(!['pilah','pilah_pilah','pilah','pilah_pilah','pilah','pilah_verifykit'].includes(server))return null;
+ const tool=plain(call?.args?.ToolName??call?.args?.tool_name);
+ const server=plain(call?.args?.ServerName??call?.args?.server_name);
+ if(!SERVERS.has(server))return null;
  return KNOWN.has(tool)?tool:'unknown-pilah-tool';
 }
 function resultOf(e){
