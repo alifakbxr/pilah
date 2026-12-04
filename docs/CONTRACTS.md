@@ -1,12 +1,12 @@
 # PILAH — MCP contracts and data dictionary
 
-The four public tools are `pilah_context`, `pilah_impact`, `pilah_verify` and `pilah_evidence`. Earlier names remain callable compatibility aliases, hidden from default discovery. Existing configuration keys and database identities are retained internally.
+The four public and callable MCP tools are exclusively `pilah_context`, `pilah_impact`, `pilah_verify` and `pilah_evidence`. Retired product/tool aliases are not registered or callable. Existing user settings, workspace grants, release trust files and databases are read only as migration sources; new writes use PILAH paths and `pilah.sqlite`.
 
 **Executable source of truth:** [`src/tools.mjs`](../src/tools.mjs), [generated MCP schema](../schemas/mcp-tools.json), [SQLite DDL](../schemas/database.sql), [plugin manifest](../plugin.json), [hooks](../hooks.json). Current contracts supersede historical examples in earlier audit notes. Documentation is not an executable verifier.
 
 ## MCP surface
 
-Four public, JSON-RPC 2.0 **stdio** tools. Every tool requires an authorized absolute `workspace`. The legacy tool-list option remains available, but its exact identifier is defined in [tool source](../src/tools.mjs); do not invent a renamed setting.
+Four public, JSON-RPC 2.0 **stdio** tools. Every tool requires an authorized absolute `workspace`. The optional `PILAH_MCP_SCHEMA_PROFILE=minimal` setting changes only the host-facing JSON Schema projection; it does not add alternate tool names.
 
 | MCP tool | `action` / `operation` | Meaning |
 | --- | --- | --- |
@@ -15,7 +15,7 @@ Four public, JSON-RPC 2.0 **stdio** tools. Every tool requires an authorized abs
 | `pilah_verify` | `plan`, `review`, `assess`, `verify_handoff`, `assess_release`, `assess_semantic`, `assess_browser` | Test planning, scoped local machine results, independent signed release assessment |
 | `pilah_evidence` | `list`, `runs`, `incidents`, `record_incident`, `add_hypothesis`, `assess_hypothesis`, `hypotheses`, `delete_incident`, `side_questions`, `record_side_question`, `artifact_versions`, `artifact_diff`, `snapshot_artifact`, `task_start`, `task_checkpoint`, `task_status`, `task_handoff`, `task_context_capture`, `task_context_restore`, `task_loop_check`, `save_checkpoint`, `model_recovery`, `tool_recovery` | Revision-bound evidence, incident hypotheses, explicit checkpoints, bounded recovery guidance |
 
-The public operation enums above reflect current `src/tools.mjs`. Additional engine-internal compatibility aliases may exist but are not guaranteed as public input enums. PILAH cannot launch native commands, edit project source, run browsers, force model selection or guarantee upstream agent obedience.
+The public operation enums above reflect current `src/tools.mjs`. No retired product tool aliases are accepted; unknown tool names fail closed. PILAH cannot launch native commands, edit project source, run browsers, force model selection or guarantee upstream agent obedience.
 
 
 ### Durable task continuity (Phase 1)
@@ -229,7 +229,7 @@ The CLI `tokens` absolute workspace argument and `artifacts snapshot|list|diff|s
 - `tools/list` enforces a 6,500-byte serialized contract budget with bounded IDs and criteria. Removed unused `pilah_context.conversation_id`, `pilah_context.transcript_path`, and `pilah_evidence.version_number`; deprecated `allow_stale` never permits PASS.
 - Syntax validation recursively covers all source and script `.mjs` files on all CI/runtime-publish gates. `pilah doctor` advises about shell-managed Node version manager paths without executing a shell or changing user configuration.
 
-See [security](SECURITY.md), [compatibility](COMPATIBILITY.md), and release gate #15. PILAH source v1.2.0 is **not** independently certified or authorized for package publication; these safety controls remain part of the maintained contract.
+See [security](SECURITY.md), [compatibility](COMPATIBILITY.md), and release gate #15. PILAH source v1.3.0 is **not** independently certified or authorized for package publication; these safety controls remain part of the maintained contract.
 
 ## File safety and workspace origin
 
