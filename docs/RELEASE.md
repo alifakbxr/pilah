@@ -1,6 +1,6 @@
 # PILAH — release process
 
-**Current source: 1.2.0 (stable source baseline). Independent authorization gate: NO-GO** until the independently signed release requirements below are met.
+**Current source: 1.3.0 (source-only release). Package authorization gate: NO-GO** until the independently signed release requirements below are met.
 
 `@aliip/pilah@1.2.0` (`latest`, `stable`) on npmjs and `@alifakbxr/pilah@1.2.0` on GitHub Packages were published manually. Manual registry publication and the `v1.2.0` Git tag / GitHub Release are **not** independent release authorization or proof of live Antigravity adoption.
 
@@ -16,7 +16,7 @@ node scripts/pilah.mjs doctor
 npm pack --dry-run
 ```
 
-Verify the npm package, `package-lock.json`, plugin manifest, MCP initialize version and dashboard all agree on `1.2.0`. Confirm the package tarball excludes tests, benchmarks, sensitive files and local databases.
+Verify `package.json`, `package-lock.json`, plugin manifest, MCP initialize version and dashboard all agree on source version `1.3.0`. The published registry artifacts remain at `1.2.0`; do not publish 1.3.0 until the independent authorization gate passes. Confirm the package tarball excludes tests, benchmarks, sensitive files and local databases.
 
 Routine CI is **1** Ubuntu/Node 24 job per PR and **3** Ubuntu/macOS/Windows Node 24 jobs on a `main` push. The separately dispatched **9-job** compatibility matrix (3 OS × Node 22/24/26.13.1) is required before external release authorization. [CI guide](CI_EFFICIENCY.md).
 
@@ -49,8 +49,8 @@ The approved package identities are:
 
 | Registry | Target package |
 | --- | --- |
-| npmjs | `@aliip/pilah@1.2.0` |
-| GitHub Packages | `@alifakbxr/pilah@1.2.0` |
+| npmjs | `@aliip/pilah@1.2.0` (latest published; 1.3.0 not published) |
+| GitHub Packages | `@alifakbxr/pilah@1.2.0` (latest published; 1.3.0 not published) |
 
 These are the published registry identities for `1.2.0` (manual publication; not independently authorized). Once all signed gates pass, a maintainer may run the guarded workflows. Only confirmed registry 404 is treated as absent; authentication, rate-limit and network failures must fail closed.
 

@@ -1,6 +1,6 @@
 # PILAH — independently authorized releases
 
-**Status: NO-GO for package publication.** PILAH's stable source baseline is version `1.2.0`, but independent installed-host and F01–F18 acceptance have not been completed and signed. A green CI, merged PR, Git tag, manual workflow dispatch or GitHub Release is **not** authorization to publish.
+**Status: NO-GO for package publication.** PILAH's current source-only baseline is version `1.3.0` (the latest published packages remain `1.2.0`), but independent installed-host and F01–F18 acceptance have not been completed and signed. A green CI, merged PR, Git tag, manual workflow dispatch or GitHub Release is **not** authorization to publish.
 
 ## Executable authority
 

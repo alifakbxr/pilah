@@ -1,34 +1,58 @@
 # PILAH — source and release status
 
-**3 December 2026 — stable source baseline v1.2.0.**
+**4 December 2026 — source baseline v1.3.0 (source-only).**
 
-**Registry status:** `@aliip/pilah@1.2.0` (`latest`, `stable`) is manually published on npmjs, and `@alifakbxr/pilah@1.2.0` is manually published on GitHub Packages. Neither manual registry publication nor the `v1.2.0` Git tag / GitHub Release satisfies the independent external release authorization gate.
+**Source merge:** PR [#154](https://github.com/alifakbxr/pilah/pull/154) merged into `main` as `faa941ddbc3b1062fcf965a7b20ee6b04bb184b2`. The follow-up source version bump and release documentation are being prepared separately.
 
-## Verified source scope
+**Automated CI:** the merged implementation passed the full **9/9** matrix across Ubuntu, macOS and Windows on Node 22, 24 and 26.13.1 ([run #917](https://github.com/alifakbxr/pilah/actions/runs/47314379483)). Ubuntu / Node 22 reported **497 tests passed, 0 failed**. Every matrix job completed successfully, including syntax validation, tests, skill-routing benchmark, context-retrieval benchmark, release-contract/schema checks and package tarball inspection.
 
-| Evidence | Status | Boundary |
-| --- | --- | --- |
-| CI on exact v1.1.1 source commit | **3/3 passed** on Ubuntu/macOS/Windows, Node 24 ([run](https://github.com/alifakbxr/pilah/actions/runs/45945302975)) | Source CI only; does not prove installed Antigravity behavior or external acceptance |
-| Main CI after Skill discovery & Task Continuity Phases 0–4 | **3/3 passed** on Ubuntu/macOS/Windows, Node 24 ([run](https://github.com/alifakbxr/pilah/actions/runs/47023195694); 450/450 Ubuntu & macOS, 449 passed / 1 skipped Windows) | Source CI and contract tests only; live host benchmarks remain operator-run |
-| Full compatibility matrix | **Not run on the exact v1.2.0 commit** | The 9-job Node 22/24/26.13.1 × three-OS matrix remains required before package-release authorization |
-| PR #144 and PR #146 | Merged: headless audit, accepted-task denominator and regression tests | Local parser correctness, not live agent correctness |
-| Source manifests | `package.json`, lockfile and plugin manifest agree on **1.2.0** | This is not evidence that 1.2.0 exists in a registry |
-| Historical source branding | PILAH rebrand [PR #107](https://github.com/alifakbxr/pilah/pull/107), CI optimization [PR #108](https://github.com/alifakbxr/pilah/pull/108) | Historical traceability only |
+**Registry status:** `@aliip/pilah@1.2.0` remains the latest published npmjs package and `@alifakbxr/pilah@1.2.0` remains the latest published GitHub Packages version. **PILAH 1.3.0 is not published to either registry.** Package publication remains NO-GO until the independent signed acceptance and approval requirements below are met.
 
-PILAH's runtime is based on Node >=22.13.0 and four local MCP tools. Routine main CI covers three Node 24 OS jobs. The full nine-job matrix must be run before an authorized package release; unrun combinations must not be described as passing.
+## Implemented source scope
 
-## Publication history and authorization
+| Area | v1.3.0 source changes | Evidence boundary |
+|---|---|---|
+| Adaptive context | Budgeted graph-ranked context planning, bounded multi-file slices, source-window limits and explicit deferred candidates | Estimates are not provider tokenizer measurements |
+| Engineering memory | Revision-aware checkpoints, task context snapshots, freshness checks and bounded recovery | Explicit checkpoint data is not proof that work completed |
+| Workflow intelligence | Adaptive task phases, risk-sensitive approval gates, review context and instruction-drift analysis | PILAH advises; Antigravity remains the executor |
+| MCP compatibility | Full local initialize / initialized-notification / tools-list lifecycle and protocol compatibility matrix | Local stdio success does not prove host registration or agent selection |
+| Skill intelligence | Task- and recovery-checkpoint-aware routing, bounded deduplication and modern `read_file` usage observation | Suggested Skills are not guaranteed to be loaded |
+| Hook observability | Human-readable recommendation messages and privacy-safe status exposed through `pilah://status` | Status records hook decisions, not proof of model-side Skill use |
+| Verification | Evidence-scoped validation, task acceptance and regression checks | Source CI does not substitute for independent application acceptance |
+| Measurement | Skill-routing and context-retrieval benchmarks in CI | Synthetic benchmark scores do not establish real-world token savings or task quality |
 
-The project records `@aliip/pilah@1.1.0`, `@aliip/pilah@1.1.1`, and `@aliip/pilah@1.2.0` (plus `@alifakbxr/pilah@1.2.0` on GitHub Packages) as manually published. The visible repository Actions history does not contain a matching guarded publish-workflow run, and no signed approval artifact is linked from the repository. This audit cannot determine whether a separate out-of-band approval existed; treat manual publications as an authorization-evidence gap until signed F01–F18 acceptance is completed.
+## Historical source traceability\n\n- The v1.2.0 baseline passed **3/3** routine Node 24 OS jobs ([historical run](https://github.com/alifakbxr/pilah/actions/runs/47023195694)).\n- PILAH rebrand: [PR #107](https://github.com/alifakbxr/pilah/pull/107).\n- CI efficiency work: [PR #108](https://github.com/alifakbxr/pilah/pull/108).\n\n## Automated verification
 
-The current checked-in npmjs and GitHub Packages publishing workflows are `workflow_dispatch` only. Both invoke the independent authorization validator before publication. A source tag, GitHub Release, green CI run or manual workflow dispatch is not approval.
+| Evidence | Status | Scope |
+|---|---|---|
+| Full compatibility matrix | **9/9 passed** | Ubuntu/macOS/Windows × Node 22/24/26.13.1 |
+| Ubuntu / Node 22 test suite | **497 passed / 0 failed** | Automated repository tests |
+| Syntax and ESM compilation | **Passed across matrix** | Source and script syntax |
+| Skill-routing benchmark | **Passed across matrix** | Deterministic synthetic task fixtures |
+| Context-retrieval benchmark | **Passed across matrix** | Deterministic synthetic retrieval fixtures |
+| Release contracts and schema drift | **Passed across matrix** | Source manifests and generated MCP schema |
+| Package tarball inspection | **Passed across matrix** | Dry-run package content validation |
 
-## External acceptance and publication
+The exact CI evidence is [workflow run #917](https://github.com/alifakbxr/pilah/actions/runs/47314379483).
 
-**Source stability:** the source-level APIs, tests, privacy boundaries and documentation are maintained as the 1.2.0 baseline.
+## Remaining independent acceptance — NO-GO
 
-**Package-release gate: NO-GO.** Installed Antigravity H01–H06 adoption, externally executed F01–F18, independent privacy review, controlled Native/PILAH A/B acceptance, the full compatibility matrix, and a signed approval for the exact release commit are **unverified**. No source-only CI can satisfy these gates.
+| Required evidence | Current state |
+|---|---|
+| H01–H06 installed-host validation in Antigravity App, IDE and CLI | **Not independently verified** |
+| Fresh, resumed, continued, handoff and subagent conversation behavior on the user's installed host | **Requires manual host testing** |
+| Skill discovery, recommendation, host-read confirmation and actual model use | **Requires host-level evidence** |
+| F01–F18 independently controlled application scenarios | **Not independently verified** |
+| Matched Native/PILAH A/B benchmark with provider-reported usage and accepted outcomes | **No qualifying comparison established** |
+| Independent privacy/security review | **Not independently approved** |
+| Detached release approval bound to exact commit and acceptance registry | **Not supplied** |
 
-The 27 November headless pilot contained **zero independently comparable Native/PILAH pairs**. Quota/permission-blocked attempts are not efficiency wins. Issue #145 was closed after PR #146 introduced fail-closed task acceptance metrics; source closure is not independent validation.
+A green CI matrix proves the tested source behavior only. It does not prove the installed Antigravity host loads hooks, selects MCP tools, injects Skills, inherits subagent state or displays the status resource as expected. The user still needs to perform the installed-host manual test.
 
-See [changelog](CHANGELOG.md), [release process](docs/RELEASE.md), [release authorization](docs/RELEASE_AUTHORIZATION.md) and [validation backlog](docs/MAIN_VALIDATION_BACKLOG.md).
+## Release decision
+
+**Source 1.3.0: CI-verified, source-only.**
+
+**npmjs / GitHub Packages 1.3.0 publication: NO-GO.** The checked-in publishing workflows require independent externally controlled F01–F18 evidence, installed-host validation, privacy review, pinned trust keys and detached Ed25519 approval for the exact release commit. Do not bypass those controls or describe source CI as release authorization.
+
+See [changelog](CHANGELOG.md), [release process](docs/RELEASE.md), [release authorization](docs/RELEASE_AUTHORIZATION.md), [host validation](docs/HOST_VALIDATION.md) and [validation backlog](docs/MAIN_VALIDATION_BACKLOG.md).

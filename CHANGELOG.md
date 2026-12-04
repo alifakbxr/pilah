@@ -2,7 +2,7 @@
 
 All notable PILAH source changes are documented here. Versions in this file describe source manifests; a version bump or Git merge alone does **not** establish a published package, installed-host validation, or independent release approval.
 
-## Unreleased — v1.3 upgrade track
+## [1.3.0] - 2026-12-04
 
 ### Added
 - **Bounded multi-file source slices:** pilah_context action=slices reads up to six explicit relative path:line-range excerpts with numbered lines, secret-like line redaction, sensitive-path and symlink guards, and aggregate byte/line budgets.
@@ -15,6 +15,12 @@ All notable PILAH source changes are documented here. Versions in this file desc
 - **Adaptive source-window budgets:** `pilah_context(action="plan", budget_tokens=...)` now honors the caller's bounded 250–8,000 estimate budget, applies the Compact cap, uses a conservative byte/line source-window estimate and never exceeds the selected budget to force seed files.
 - **Descriptor-pinned source slices:** bounded source excerpts now use no-follow, size-limited descriptor reads with inode and metadata checks to reduce symlink and time-of-check/time-of-use risks.
 - **Opt-in schema compatibility profile:** PILAH_MCP_SCHEMA_PROFILE=minimal omits only schema bounds independently enforced by PILAH's runtime validator plus the non-validating default annotation. Standard schema output remains the default; runtime validation is unchanged.
+- **Resumed-task Skill guidance:** PreInvocation routing now combines the latest user input with an explicitly linked task goal, phase and checkpoint, or a recent explicit recovery checkpoint when no task record exists.
+- **Bounded recommendation lifecycle:** Skill guidance deduplicates repeated recommendations while allowing a limited number of new task/phase recommendations within one conversation.
+- **Modern Skill-read observation:** successful complete `read_file` Skill reads are observed alongside legacy `view_file` reads.
+- **Human-readable guidance:** recommendations use plain language and clearly distinguish suggested Skills from Skills confirmed as loaded.
+- **Privacy-safe hook status:** the last Skill-guidance decision is stored locally as a bounded status record without prompts, transcripts, project paths or raw conversation IDs, and is exposed through `pilah://status`.
+- **MCP protocol matrix fixture correction:** local lifecycle tests now simulate the exact protocol version requested for each compatibility probe.
 
 ## [1.2.0] - 2026-12-03
 
