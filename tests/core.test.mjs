@@ -135,7 +135,7 @@ test('risk elevates sensitive area and never claims complete coverage',()=>withE
 test('verification plan is native-only and never marks unrun passed',()=>withEngine((e,root)=>{
   const r=e.verify({workspace:root,criteria:['User login persists after refresh'],operation:'plan'});assert.equal(r.state,'not_run');assert.equal(r.criteria[0].status,'not_run');assert.equal(r.execution,'Use existing Antigravity native terminal/browser with its permissions. A2A does not execute commands.');
 }));
-test('review operation returns context without inventing a verdict or executing commands',()=>withEngine((e,root)=>{
+test('review operation returns context without inventing a verdict or executing project commands',()=>withEngine((e,root)=>{
   const result=e.verify({workspace:root,operation:'review'});
   assert.equal(result.operation,'review');
   assert.equal(result.verdict,'not_assessed');
