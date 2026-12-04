@@ -300,7 +300,7 @@ export function stripCommentsLex(code, ext = '', { preserveLines = false } = {})
 }
 
 /**
- * A2A Code Skeletonizer: Strips comments and redundant blank lines using a
+ * PILAH Code Skeletonizer: Strips comments and redundant blank lines using a
  * single-pass lexer while preserving strings, templates, regexes, and code structure.
  */
 export function skeletonizeCode(code, ext = '') {
@@ -313,7 +313,7 @@ export function skeletonizeCode(code, ext = '') {
 }
 
 /**
- * A2A Context Minifier: Compacts whitespace while preserving leading indentation.
+ * PILAH Context Minifier: Compacts whitespace while preserving leading indentation.
  */
 export function minifyContext(text) {
   if (!text || typeof text !== 'string') return '';
@@ -331,7 +331,7 @@ export function minifyContext(text) {
 }
 
 /**
- * A2A cannot infer billable savings from tool/source-size estimates. Retained
+ * PILAH cannot infer billable savings from tool/source-size estimates. Retained
  * as a compatibility helper but deliberately does not fabricate a USD amount.
  */
 export function estimateCostSavings() { return null; }
@@ -467,7 +467,7 @@ export function getSessionTokenUsage(conversationId = null, opts = {}) {
     let llmSteps = 0;
     let userTurns = 0;
     let totalToolCalls = 0;
-    let a2aToolCalls = 0;
+    let pilahToolCalls = 0;
     let readFileCalls = 0;
     let lastModel = null;
 
@@ -491,8 +491,8 @@ export function getSessionTokenUsage(conversationId = null, opts = {}) {
           for (const tc of obj.tool_calls) {
             totalToolCalls++;
             const name = String(tc?.name || '');
-            if (name.startsWith('a2a_') || name.startsWith('verifykit_') || (name === 'call_mcp_tool' && (tc?.args?.ServerName === 'a2a_a2a' || String(tc?.args?.ToolName || '').startsWith('a2a_')))) {
-              a2aToolCalls++;
+            if (name.startsWith('pilah_') || name.startsWith('verifykit_') || (name === 'call_mcp_tool' && (tc?.args?.ServerName === 'pilah_pilah' || String(tc?.args?.ToolName || '').startsWith('pilah_')))) {
+              pilahToolCalls++;
             } else if (name === 'read_file' || name === 'view_file') {
               readFileCalls++;
             }
@@ -513,14 +513,14 @@ export function getSessionTokenUsage(conversationId = null, opts = {}) {
       user_turns:userTurns,
       tool_calls:{
         total:totalToolCalls,
-        a2a_calls:a2aToolCalls,
+        pilah_calls:pilahToolCalls,
         read_file_calls:readFileCalls,
       },
       usage:null,
       total_tokens_consumed:null,
       cache_hit_ratio:null,
       cost_estimate:null,
-      note:'Internal transcript counters have unknown accounting semantics. For real token totals, import Antigravity CLI JSON usage with a2a tokens --usage-file <path>.',
+      note:'Internal transcript counters have unknown accounting semantics. For real token totals, import Antigravity CLI JSON usage with pilah tokens --usage-file <path>.',
     };
   } catch {
     return null;
@@ -565,7 +565,7 @@ export function analyzeWorkspaceTokens(index, changedFiles = [], telemetrySummar
     efficiency:{
       measurement_basis:'no_controlled_baseline',
       raw_source_tokens:null,
-      a2a_compact_tokens:null,
+      pilah_compact_tokens:null,
       estimated_tokens_saved:null,
       savings_ratio:null,
       estimated_cost_saved:null,
