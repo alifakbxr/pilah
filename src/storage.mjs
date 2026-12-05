@@ -83,7 +83,7 @@ export class Store {
           // host-provided PLUGIN_DATA directory while hooks used ~/.config.
           // Treat that old plugin-private database as a read-only migration
           // source when the canonical target does not yet exist.
-          ...(process.env.PLUGIN_DATA?.trim()
+          ...(!process.env.PILAH_DATA_DIR?.trim()&&process.env.PLUGIN_DATA?.trim()
             ? [path.join(path.resolve(process.env.PLUGIN_DATA),'pilah.sqlite')]
             : [])
         ])]
