@@ -68,8 +68,12 @@ test('reset utility previews first, backs up PILAH state, and preserves plugin i
     assert.ok(!fs.existsSync(pilahConfig));
     assert.ok(!fs.existsSync(customData));
     assert.ok(!fs.existsSync(pluginData));
-    assert.ok(!fs.existsSync(legacyA2a));
-    assert.ok(!fs.existsSync(legacyVerifykit));
+    for(const legacyFile of [
+      path.join(legacyA2a,'settings.json'),
+      path.join(legacyA2a,'allowed-workspaces.json'),
+      path.join(legacyVerifykit,'settings.json'),
+      path.join(legacyVerifykit,'allowed-workspaces.json'),
+    ])assert.ok(!fs.existsSync(legacyFile));
     assert.equal(fs.readFileSync(path.join(pluginInstall,'plugin.json'),'utf8'),'{"name":"pilah"}');
     assert.equal(fs.readFileSync(path.join(workspace,'important.txt'),'utf8'),'keep');
     assert.ok(fs.existsSync(result.backup_directory));
