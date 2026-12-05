@@ -1,5 +1,9 @@
 # PILAH — threat model and safety boundaries
 
+## Operating mode is not a trust grant
+
+PILAH defaults to On-Demand. Always-On is an explicit user-level preference that enables prompt guidance; it does not authorize a workspace, weaken protected-root checks, enable a disabled plugin, or make lazy MCP tools callable without host discovery. After a clean reset, re-authorize each project before expecting workspace-scoped Skill guidance or MCP operations. Turning Always-On off stops proactive guidance but does not remove local session telemetry or revoke previously granted workspace access.
+
 ## Trust boundaries
 
 1. **Agent to MCP:** requests are untrusted inputs. Schema validation checks known arguments, array item schemas, types, bounds, and unknown keys, and the engine enforces path and size limits.
@@ -12,7 +16,7 @@
 
 - No automatic `npm install` or arbitrary script execution in project folders.
 - No general `exec`, shell command, write-file, Git mutation, or browser-control MCP tool.
-- Hooks (`hooks.json`) use `SessionStart`, `PreInvocation`, `PostInvocation`, targeted `PreToolUse`, and targeted `PostToolUse` events. They record bounded session/tool metadata, native test-run observations and explicitly changed Antigravity brain Markdown snapshots where permitted. The combined `PreInvocation` hook refreshes the active-session heartbeat and only offers a high-confidence Skill hint in explicit Always-On mode; default On-Demand mode injects no guidance. Hooks do not run arbitrary project commands or modify repository source.
+- Hooks (`hooks.json`) use `SessionStart`, `PreInvocation`, `PostInvocation`, targeted `PreToolUse`, and targeted `PostToolUse` events. They record bounded session/tool metadata, native test-run observations and explicitly changed Antigravity brain Markdown snapshots where permitted. `SessionStart` injects the compact native-first policy only in explicit Always-On mode. `PreInvocation` refreshes the active-session heartbeat and may offer a high-confidence Skill hint only when Always-On is enabled and the workspace is authorized. `PostInvocation` refreshes the heartbeat again, including for Continue Chat. Default On-Demand mode injects no policy or proactive Skill guidance. Hooks do not grant workspace authorization, automatically call MCP tools, run arbitrary project commands or modify repository source.
 - No scanning symlink targets, `.env`, keys, credentials, lockfiles, `node_modules`, `vendor`, `.git`, build outputs, or generated caches.
 - No cross-workspace retrieval and no automatic reuse of history from a project with the same basename.
 
