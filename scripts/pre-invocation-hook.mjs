@@ -22,8 +22,8 @@ try{
   });
   const injectSteps=[...(Array.isArray(session?.injectSteps)?session.injectSteps:[]),
     ...(Array.isArray(guidance?.injectSteps)?guidance.injectSteps:[])];
-  process.stdout.write(JSON.stringify(injectSteps.length?{...session,injectSteps}:{...session})+'\\n');
+  process.stdout.write(JSON.stringify(injectSteps.length?{...session,injectSteps}:{...session})+'');
 }catch{
   try{writeSkillGuidanceStatus(base,{status:'error',conversationId:payload?.conversationId})}catch{}
-  process.stdout.write('{}\\n');
+  process.stdout.write('{}');
 }
