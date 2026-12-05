@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import {pathToFileURL, fileURLToPath} from 'node:url';
-import {TOOLS,validateArgs} from '../src/tools.mjs';
+import {TOOLS,validateArgs,getListedTools} from '../src/tools.mjs';
 import {getPilahMode,authorizeWorkspace} from '../src/security.mjs';
 import {Engine} from '../src/engine.mjs';
 import {handleHookEvent} from '../scripts/hook.mjs';
@@ -27,6 +27,29 @@ test('MCP verify_handoff is available in the published contract',()=>{
   }),/Unknown argument/);
   assert.doesNotThrow(()=>validateArgs('pilah_impact',{workspace:process.cwd(),changed:['src/test.js'],summary:true}));
   assert.throws(()=>validateArgs('pilah_impact',{workspace:process.cwd(),summary:'yes'}),/Invalid boolean/);
+});
+
+test('compact Antigravity schema reduces eager context metadata without weakening runtime validation',()=>{
+  const standard=getListedTools({schemaProfile:'standard'});
+  const compact=getListedTools({schemaProfile:'minimal'});
+  const full=standard.find(tool=>tool.name==='pilah_context');
+  const small=compact.find(tool=>tool.name==='pilah_context');
+  assert.ok(full&&small);
+  assert.ok(Buffer.byteLength(JSON.stringify(small.inputSchema))<Buffer.byteLength(JSON.stringify(full.inputSchema)));
+  assert.deepEqual(Object.keys(small.inputSchema.properties).sort(),Object.keys(full.inputSchema.properties).sort());
+  assert.deepEqual(small.inputSchema.required,full.inputSchema.required);
+  for(const action of full.inputSchema.properties.action.enum)assert.ok(small.inputSchema.properties.action.enum.includes(action));
+  assert.doesNotThrow(()=>validateArgs('pilah_context',{workspace:process.cwd(),action:'orchestration',task:{
+    tier:'pro',available_commands:['/teamwork'],workstreams:['frontend','backend'],
+    dependencies:'low',milestones:3,long_horizon:true,file_ownership:'independent'
+  }}));
+  assert.throws(()=>validateArgs('pilah_context',{workspace:process.cwd(),action:'orchestration',task:{unknown:true}}),/Unknown argument/);
+  assert.throws(()=>validateArgs('pilah_context',{workspace:process.cwd(),action:'orchestration',task:{workstreams:Array(31).fill('x')}}),/Invalid array/);
+});
+
+test('plugin MCP config pins compact schema profile and local checker reads configured environment',()=>{
+  const config=JSON.parse(fs.readFileSync(new URL('../mcp_config.json',import.meta.url),'utf8'));
+  assert.equal(config.mcpServers.pilah.env.PILAH_MCP_SCHEMA_PROFILE,'minimal');
 });
 
 test('file URL conversion preserves OS-native paths including encoded spaces',()=>{
