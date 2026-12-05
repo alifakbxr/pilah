@@ -146,7 +146,7 @@ Privacy caveat: explicitly saved artifact versions and checkpoints **can contain
 
 - `node >=22.13.0` and built-in `node:sqlite`, with no third-party runtime package dependencies. Node 26.11+ uses `sqlite.Database`; Node 22 uses the compatible `sqlite.DatabaseSync` fallback. Cross-platform Node 22/24/26.13.1 tests and NVM launcher notes are documented in [Compatibility](COMPATIBILITY.md).
 - Local JSON-RPC messages are bounded; tool responses larger than **64 KiB** are rejected, not silently truncated into a false complete verdict. Reduce requested scope.
-- Workspace authorization, protected roots, symlink checks and explicit revocation take precedence over convenience. Hooks only record limited local metadata; there is **no `PreInvocation`** hook.
+- Workspace authorization, protected roots, symlink checks and explicit revocation take precedence over convenience. `SessionStart`, `PreInvocation` and `PostInvocation` record bounded session metadata; Always-On may inject a compact policy at session start and high-confidence Skill guidance before an invocation. `PostToolUse` records only supported bounded activity/evidence metadata. Hooks do not grant workspace access or automatically call MCP tools.
 - No third-party browser, runtime model API, prompt content upload or remote PILAH telemetry.
 
 For actual error behavior and constraints, consult the executable [MCP server](../src/mcp.mjs), [verification](../src/verification.mjs), [acceptance matrix](../src/acceptance-matrix.mjs), [model recovery](../src/model-recovery.mjs), and [native recovery](../src/native-tool-recovery.mjs).
