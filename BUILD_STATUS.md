@@ -21,7 +21,11 @@
 | Verification | Evidence-scoped validation, task acceptance and regression checks | Source CI does not substitute for independent application acceptance |
 | Measurement | Skill-routing and context-retrieval benchmarks in CI | Synthetic benchmark scores do not establish real-world token savings or task quality |
 
-## Historical source traceability\n\n- The v1.2.0 baseline passed **3/3** routine Node 24 OS jobs ([historical run](https://github.com/alifakbxr/pilah/actions/runs/47023195694)).\n- PILAH rebrand: [PR #107](https://github.com/alifakbxr/pilah/pull/107).\n- CI efficiency work: [PR #108](https://github.com/alifakbxr/pilah/pull/108).\n\n## Automated verification
+## Historical source traceability
+
+- The v1.2.0 baseline passed **3/3** routine Node 24 OS jobs ([historical run](https://github.com/alifakbxr/pilah/actions/runs/47023195694)).
+- PILAH rebrand: [PR #107](https://github.com/alifakbxr/pilah/pull/107).
+- CI efficiency work: [PR #108](https://github.com/alifakbxr/pilah/pull/108).\n\n## Automated verification
 
 | Evidence | Status | Scope |
 |---|---|---|
