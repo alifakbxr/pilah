@@ -5,7 +5,7 @@ import path from 'node:path';
 import readline from 'node:readline';
 import {Engine} from './engine.mjs';
 import {getListedTools,validateArgs} from './tools.mjs';
-import {dataDir,getPilahMode,getCompactMode,getAutoTrustMode,loadAllowlist,loadAntigravityWorkspaces,requireAuthorizedWorkspace} from './security.mjs';
+import {dataDir,getHomeDir,getPilahMode,getCompactMode,getAutoTrustMode,loadAllowlist,loadAntigravityWorkspaces,requireAuthorizedWorkspace} from './security.mjs';
 import {getSessionTokenUsage} from './tokens.mjs';
 import {classifyMcpFailure} from './mcp-diagnostics.mjs';
 import {getMcpAppHtml} from './mcp-app.mjs';
@@ -51,24 +51,38 @@ const RESOURCES = [
 ];
 
 function getActiveSession(){
-  try{
-    const file=path.join(engine.store.base,'active-session.json');
-    const stat=fs.lstatSync(file);
-    if(!stat.isFile()||stat.size>128*1024)return null;
-    const data=JSON.parse(fs.readFileSync(file,'utf8'));
-    const active=data?.latest;
-    if(typeof active?.conversationId!=='string'||!active.conversationId)return null;
-    const byWorkspace=data?.byWorkspace&&typeof data.byWorkspace==='object'?data.byWorkspace:{};
-    const candidates=[...(Array.isArray(active.workspacePaths)?active.workspacePaths:[]),active.cwd]
-      .filter((value,index,array)=>typeof value==='string'&&value&&array.indexOf(value)===index);
-    const workspace=candidates.find(value=>byWorkspace[value]?.conversationId===active.conversationId);
-    return workspace ? {conversationId:active.conversationId,workspace,updatedAt:active.updatedAt||byWorkspace[workspace]?.updatedAt||data.updatedAt||null} : null;
-  }catch{return null}
+  const bases=[...new Set([engine.store.base,dataDir(),path.join(getHomeDir(),'.config','pilah','data')])];
+  const records=[];
+  for(const base of bases){
+    try{
+      const file=path.join(base,'active-session.json'),stat=fs.lstatSync(file);
+      if(!stat.isFile()||stat.isSymbolicLink()||stat.size>128*1024)continue;
+      const data=JSON.parse(fs.readFileSync(file,'utf8'));
+      const active=data?.latest;
+      if(typeof active?.conversationId!=='string'||!active.conversationId)continue;
+      const byWorkspace=data?.byWorkspace&&typeof data.byWorkspace==='object'?data.byWorkspace:{};
+      const candidates=[...(Array.isArray(active.workspacePaths)?active.workspacePaths:[]),active.cwd,
+        ...Object.entries(byWorkspace).filter(([,v])=>v?.conversationId===active.conversationId).map(([workspace])=>workspace)]
+        .filter((value,index,array)=>typeof value==='string'&&value&&array.indexOf(value)===index);
+      const workspace=candidates.find(value=>path.isAbsolute(value));
+      if(workspace)records.push({conversationId:active.conversationId,workspace,
+        updatedAt:active.updatedAt||data.updatedAt||byWorkspace[workspace]?.updatedAt||null});
+    }catch{}
+  }
+  records.sort((a,b)=>Date.parse(b.updatedAt||0)-Date.parse(a.updatedAt||0));
+  return records[0]||null;
 }
+function readDashboardGuidance(){
+  const bases=[...new Set([engine.store.base,dataDir(),path.join(getHomeDir(),'.config','pilah','data')])];
+  const rows=bases.map(base=>readSkillGuidanceStatus(base)).filter(Boolean);
+  rows.sort((a,b)=>Date.parse(b.updated_at||0)-Date.parse(a.updated_at||0));
+  return rows[0]||null;
+}
+
 function dashboardSnapshot(){
   const active=getActiveSession();
   const mode=getPilahMode();
-  const guidance=readSkillGuidanceStatus(engine.store.base);
+  const guidance=readDashboardGuidance();
   const snapshot={
     version:server.version,
     mode,
