@@ -4,7 +4,7 @@
 
 PILAH helps an agent understand a codebase, scope change impact and plan verification without replacing the host's native tools. It does not edit your project, execute tests or switch models on its own.
 
-**Version 1.3.0 — current source baseline.** The prior stable baseline passed **3/3** Node 24 OS jobs; the merged 1.3.0 source passed the **9-job** Node 22/24/26.13.1 × Ubuntu/macOS/Windows matrix, including **497/497 tests** on Ubuntu/Node 22 ([run](https://github.com/alifakbxr/pilah/actions/runs/47314379483)). The published npmjs and GitHub Packages artifacts remain **1.2.0**; 1.3.0 is a source-only release pending independent installed-host, privacy and F01–F18 acceptance. See [status](BUILD_STATUS.md).
+**Version 1.3.0 — current source baseline.** The original 1.3.0 implementation passed the **9-job** Node 22/24/26.13.1 × Ubuntu/macOS/Windows matrix. Subsequent 1.3.0 maintenance merges include the schema-v2/Continue Chat heartbeat fixes and complete legacy-state reset coverage. The latest documented clean-install preflight is **516/516 local tests**, a passing MCP stdio contract, and zero findings from strict plugin validation; these are operator-run source/CLI checks, not live IDE acceptance. The published npmjs and GitHub Packages artifacts remain **1.2.0**. See [status](BUILD_STATUS.md) for evidence boundaries and release gates.
 
 [Getting started](#quick-start) · [Documentation](docs/README.md) · [Changelog](CHANGELOG.md) · [License](LICENSE)
 
@@ -97,6 +97,7 @@ Run commands as `node scripts/pilah.mjs <command>` in a checkout, or use `pilah 
 ```sh
 node scripts/pilah.mjs help
 node scripts/pilah.mjs doctor
+node scripts/pilah.mjs mode status
 node scripts/pilah.mjs mode on-demand
 node scripts/pilah.mjs mode always-on
 node scripts/pilah.mjs toggle
@@ -109,7 +110,7 @@ node scripts/pilah.mjs impact /path/to/project src/index.js
 node scripts/pilah.mjs tokens --limit 5 --json
 ```
 
-Grant workspace access explicitly. Token diagnostics are not provider billing and cannot independently establish savings; use the [headless audit guide](docs/HEADLESS_CAPTURE_AUDIT.md) for captured A/B runs.
+Grant workspace access explicitly. **On-Demand** is the fresh-install default. **Always-On** is an explicit opt-in that injects a short native-first policy at session start and enables high-confidence Skill hints before model invocations; it does not auto-call MCP tools or bypass workspace authorization. Check the mode with `node scripts/pilah.mjs mode status`. Token diagnostics are not provider billing and cannot independently establish savings; use the [headless audit guide](docs/HEADLESS_CAPTURE_AUDIT.md) for captured A/B runs.
 
 ## Documentation
 
