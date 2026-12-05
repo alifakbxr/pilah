@@ -57,10 +57,14 @@ if(process.env.PLUGIN_DATA?.trim()&&path.basename(path.resolve(process.env.PLUGI
   add('host-provided PILAH PLUGIN_DATA',process.env.PLUGIN_DATA,{explicit:true});
 
 for(const dir of legacyDataDirs())add('legacy data directory',dir,{explicit:true});
-for(const surface of ['antigravity','antigravity-cli','antigravity-ide','antigravity-backup']){
-  const candidate=path.join(home,'.gemini',surface,'plugin_data','pilah');
-  if(hasPilahMarker(candidate))add('Antigravity '+surface+' PILAH plugin data',candidate);
-}
+try{
+  const geminiRoot=path.join(home,'.gemini');
+  for(const entry of fs.readdirSync(geminiRoot,{withFileTypes:true})){
+    if(!entry.isDirectory()||!/^antigravity(?:-|$)/i.test(entry.name))continue;
+    const candidate=path.join(geminiRoot,entry.name,'plugin_data','pilah');
+    if(hasPilahMarker(candidate))add('Antigravity '+entry.name+' PILAH plugin data',candidate);
+  }
+}catch{}
 
 const existing=[];
 const skipped=[];
