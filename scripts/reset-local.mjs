@@ -109,7 +109,13 @@ try{
   for(let i=0;i<selected.length;i++){
     const item=selected[i];
     const destination=path.join(backupRoot,String(i+1).padStart(2,'0')+'-'+item.label.toLowerCase().replace(/[^a-z0-9]+/g,'-'));
-    fs.renameSync(item.path,destination);
+    try{
+      fs.renameSync(item.path,destination);
+    }catch(error){
+      if(error?.code!=='EXDEV')throw error;
+      fs.cpSync(item.path,destination,{recursive:item.type==='directory',errorOnExist:true,force:false});
+      fs.rmSync(item.path,{recursive:item.type==='directory',force:false});
+    }
     moved.push({label:item.label,backup_path:destination});
   }
 }catch(error){
