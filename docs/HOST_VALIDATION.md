@@ -1,6 +1,6 @@
 # PILAH — installed Antigravity acceptance runbook
 
-Before host-level checks, run [`npm run mcp:check`](MCP_LIFECYCLE_DIAGNOSTICS.md) to verify the local MCP stdio contract. A local PASS is not evidence of IDE registration or model tool selection.
+Before host-level checks, run `npm test`, [`npm run mcp:check`](MCP_LIFECYCLE_DIAGNOSTICS.md), and strict plugin validation. A local PASS is not evidence of IDE hook execution or model tool selection.
 
 This is a **manual, evidence-based** host acceptance plan. Repository CI and a CLI plugin listing cannot prove an agent loaded the skill, selected the right tool, or completed a coding task.
 
@@ -11,11 +11,35 @@ From the exact checkout:
 ```sh
 node scripts/pilah.mjs doctor --public
 node scripts/host-check.mjs
-agy plugin validate --strict .
+agy plugin validate "$PWD" --strict --json
 agy plugin list --json
+node scripts/pilah.mjs mode status
 ```
 
 Unsupported or missing commands mean **not tested / blocked**, not PASS. The host checker executes only read-only native plugin validation and listing commands (no model runs, network probes or workspace writes). Redact any host logs before sharing. Actual host CLI syntax depends on the installed version; inspect `agy --help` when a command is unsupported.
+
+## Mode and hook lifecycle preflight
+
+PILAH ships in **On-Demand** mode on a fresh install. To test proactive guidance, explicitly opt in:
+
+```sh
+node scripts/pilah.mjs mode always-on
+node scripts/pilah.mjs mode status
+cat ~/.config/pilah/settings.json
+```
+
+Expected mode output is `{"mode":"always-on"}`. The setting is user-level and persists across plugin reloads. To return to the quiet default, run `node scripts/pilah.mjs mode on-demand`. The supported status syntax is `node scripts/pilah.mjs mode status`; `node scripts/pilah.mjs status` is not a valid command.
+
+Always-On has three distinct behaviors: `SessionStart` injects the short native-first policy; `PreInvocation` refreshes the session heartbeat and may inject at most two high-confidence Skill hints when the workspace is authorized; `PostInvocation` refreshes the heartbeat again, including for Continue Chat. None of these automatically calls an MCP tool. All four MCP tools remain lazy and the agent must discover and select them when the task warrants it.
+
+After a reset, re-authorize the project because reset intentionally moves workspace grants to backup:
+
+```sh
+node scripts/pilah.mjs allow "$PWD"
+node scripts/pilah.mjs inspect "$PWD"
+```
+
+Restart Antigravity after changing plugin files or reinstalling so the host reloads the manifest and hooks. Then test in a **new conversation** in that authorized workspace.
 
 ## Live acceptance scenarios (operator-run)
 
@@ -27,6 +51,7 @@ Unsupported or missing commands mean **not tested / blocked**, not PASS. The hos
 | H04 | A high-risk edit → `pilah_verify` creates a typed plan, still `not_tested` before execution | Plan criteria and revision |
 | H05 | A stale or missing native test report → handoff remains `stale`/`unknown`/`partial` | Original report, run provenance and non-PASS outcome |
 | H06 | A real UI or stateful bug → native terminal/browser test runs, PILAH does not claim independent proof | Test report, actual interactions, source revision and unmet assertions |
+| H07 | Always-On enabled → SessionStart policy appears; high-confidence Skill guidance is eligible only in an authorized workspace; Continue Chat refreshes the same session heartbeat | Sanitized hook observations, dashboard timestamp before/after continuation, and actual prompt/tool trace |
 
 **Frozen control variables:** same source SHA, Antigravity version, model, effort, permissions and tool availability for Native and PILAH. Evaluate at least five counterbalanced runs per configuration. Keep raw captures private and use `benchmarks/ab-evaluate.mjs` on explicitly supplied final CLI usage. Do not treat its results as independently accepted when `comparability.ready=false`.
 
@@ -34,7 +59,7 @@ Unsupported or missing commands mean **not tested / blocked**, not PASS. The hos
 
 A host PASS requires real CLI/IDE test evidence for each scenario, not a generated summary. Record `completed`, `failed`, `partial`, `stale`, `unknown` or `not_tested`; never translate missing observations into PASS. The independent STOCKROOM F01–F18 suite and signed release authorization remain separate gates.
 
-**Current status:** all H01–H06 are **not tested** in this repository-only audit. Do not publish or claim measured token savings.
+**Current status (6 December 2026):** clean GitHub reinstall, plugin enabled state, strict CLI validation, 516 local tests, and the four-tool MCP stdio contract are confirmed. H01–H07 live App/IDE/CLI acceptance remains **not independently verified**. Do not publish or claim measured token savings.
 
 ## Antigravity IDE 2.8.0 extension cases (operator-run; not CI proof)
 
