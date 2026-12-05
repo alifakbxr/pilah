@@ -35,7 +35,9 @@ function isolatedEnvironment(env){
 function verifyConfig(config){
   const server=config?.mcpServers?.pilah;
   return !!server&&server.command==='node'&&Array.isArray(server.args)&&server.args.length===1&&
-    (server.args[0]==='${PLUGIN_ROOT}/src/mcp.mjs'||server.args[0]==='src/mcp.mjs');
+    (server.args[0]==='${PLUGIN_ROOT}/src/mcp.mjs'||server.args[0]==='src/mcp.mjs')&&
+    (!server.env||typeof server.env==='object'&&!Array.isArray(server.env))&&
+    server.env?.PILAH_MCP_SCHEMA_PROFILE==='minimal';
 }
 function inspectTools({config,listedTools,schemaProfile='standard',protocol,serverInfo}={}){
   const errors=[];
@@ -158,8 +160,9 @@ export function runMcpCheck({root=ROOT,exec=spawnSync,env=process.env}={}){
     return {schema:'pilah-local-mcp-contract-v2',status:'blocked',scope:'local_stdio_contract_only',
       errors:['plugin_mcp_config_unavailable'],host_registry:'not_tested',live_agent_selection:'not_tested'};
   }
-  const modern=runModernProbe({root,config,exec,env});
-  const legacy=SUPPORTED_PROTOCOLS.map(protocol=>runLegacyProbe({root,config,exec,env,protocol}));
+  const configuredEnv={...env,...(config.mcpServers.pilah.env||{})};
+  const modern=runModernProbe({root,config,exec,env:configuredEnv});
+  const legacy=SUPPORTED_PROTOCOLS.map(protocol=>runLegacyProbe({root,config,exec,env:configuredEnv}));
   const probes=[modern,...legacy];
   const failures=probes.filter(x=>x.status!=='passed');
   return {
@@ -170,7 +173,7 @@ export function runMcpCheck({root=ROOT,exec=spawnSync,env=process.env}={}){
     protocol_matrix_passed:probes.length-failures.length,
     protocol_matrix_total:probes.length,
     errors:[...new Set(failures.flatMap(x=>x.errors||[]))],
-    note:'A passing local stdio protocol matrix proves only source-level compatibility; it does not prove Antigravity registered, exposed, selected, or invoked these tools.'
+    note:'A passing local stdio protocol matrix proves only source-level compatibility; it does not prove Antigravity registered, exposed, selected, or invoked these tools. The compact schema omits only constraints enforced by the server-side validator.'
   };
 }
 
