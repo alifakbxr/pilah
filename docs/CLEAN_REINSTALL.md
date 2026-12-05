@@ -89,7 +89,7 @@ node ~/.gemini/config/plugins/pilah/scripts/pilah.mjs inspect "$PWD"
 ## Important behavior
 
 - The default data directory is ~/.config/pilah/data. Hooks and MCP use this same process-independent location.
-- PILAH_DATA_DIR is an explicit override. If set, it must be inherited consistently by hook and MCP processes.
+- PILAH_DATA_DIR is an explicit override. For the clean default installation, remove it from your shell and desktop-launch environment before starting Antigravity. If you intentionally keep it, the exact same value must be inherited by hook and MCP processes.
 - PLUGIN_DATA is not used as the default data directory because Antigravity documents it for plugin MCP server processes, not as a shared hook/MCP environment contract. A previous plugin-private database is considered a migration source when safe to do so.
 - PILAH defaults to on-demand mode. Installing the plugin does not automatically scan every project or populate the source graph. Run an explicit inspect/context operation for each authorized workspace.
 - A passing local MCP check proves stdio and schema compatibility only. It does not prove that the Antigravity host loaded the plugin, selected a tool, or executed a lifecycle hook. Those require the first-run acceptance steps above.
