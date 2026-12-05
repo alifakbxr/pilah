@@ -12,7 +12,7 @@
 
 - No automatic `npm install` or arbitrary script execution in project folders.
 - No general `exec`, shell command, write-file, Git mutation, or browser-control MCP tool.
-- Hooks (`hooks.json`) use `SessionStart` and targeted `PostToolUse` to record bounded metadata, native test-run observations and explicitly changed Antigravity brain Markdown snapshots where permitted. They do not run arbitrary project commands, modify repository source, or use `PreInvocation`.
+- Hooks (`hooks.json`) use `SessionStart`, `PreInvocation`, `PostInvocation`, targeted `PreToolUse`, and targeted `PostToolUse` events. They record bounded session/tool metadata, native test-run observations and explicitly changed Antigravity brain Markdown snapshots where permitted. The combined `PreInvocation` hook refreshes the active-session heartbeat and only offers a high-confidence Skill hint in explicit Always-On mode; default On-Demand mode injects no guidance. Hooks do not run arbitrary project commands or modify repository source.
 - No scanning symlink targets, `.env`, keys, credentials, lockfiles, `node_modules`, `vendor`, `.git`, build outputs, or generated caches.
 - No cross-workspace retrieval and no automatic reuse of history from a project with the same basename.
 
