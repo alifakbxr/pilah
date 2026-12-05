@@ -133,7 +133,17 @@ function dashboardSnapshot(){
   if(!selectedWorkspace?.root)return snapshot;
   try{
     const root=selectedWorkspace.root;
-    const wsId=engine.store.register(root);
+    // The dashboard is a read-only projection. Do not create a workspace row
+    // merely because its UI was opened; indexing/registration belongs to an
+    // explicit PILAH context operation.
+    const registered=engine.store.get('SELECT id FROM workspaces WHERE canonical_path=?',root);
+    if(!registered){
+      snapshot.workspace={name:path.basename(root),revision:null,indexed:false,
+        source:selectedWorkspace.source,registered:false};
+      snapshot.graph.status='empty';
+      return snapshot;
+    }
+    const wsId=registered.id;
     const revision=engine.store.latest(wsId);
     const counts={
       files:engine.store.get('SELECT COUNT(*) AS n FROM files WHERE workspace_id=?',wsId)?.n||0,
@@ -204,7 +214,7 @@ function dashboardSnapshot(){
     };
     const evidence={runs:0,passed:0,failed:0,blocked:0};
     for(const row of runs){evidence.runs+=row.n;if(Object.hasOwn(evidence,row.verdict))evidence[row.verdict]=row.n}
-    snapshot.workspace={name:path.basename(root),revision:revision?.id||null,indexed:counts.files>0,source:selectedWorkspace.source};
+    snapshot.workspace={name:path.basename(root),revision:revision?.id||null,indexed:counts.files>0,source:selectedWorkspace.source,registered:true};
     snapshot.graph={nodes,edges,counts,status:counts.nodes?'available':'empty'};
     snapshot.tasks=tasks;
     snapshot.workGraph={nodes:workNodes.slice(0,240),edges:workEdges.slice(0,480),counts:{nodes:workNodes.length,relations:workEdges.length},status:workNodes.length?'available':'empty'};
