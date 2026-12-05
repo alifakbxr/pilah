@@ -1,4 +1,4 @@
--- PILAH database schema v1; runtime applies idempotently.
+-- PILAH database schema v2; runtime reconciles existing databases transactionally.
 CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS workspaces (id TEXT PRIMARY KEY, canonical_path TEXT UNIQUE NOT NULL, created_at TEXT NOT NULL, current_revision_id TEXT, indexed_revision_id TEXT);
 CREATE TABLE IF NOT EXISTS revisions (id TEXT PRIMARY KEY, workspace_id TEXT NOT NULL, git_head TEXT, snapshot_sha TEXT NOT NULL, environment_json TEXT NOT NULL DEFAULT '{}', created_at TEXT NOT NULL, FOREIGN KEY(workspace_id) REFERENCES workspaces(id));
@@ -100,6 +100,7 @@ CREATE TABLE IF NOT EXISTS skill_recommendation_state (
   workspace_id TEXT NOT NULL,
   conversation_id TEXT NOT NULL,
   fingerprint TEXT NOT NULL,
+  injection_count INTEGER NOT NULL DEFAULT 1,
   updated_at TEXT NOT NULL,
   PRIMARY KEY(workspace_id,conversation_id),
   FOREIGN KEY(workspace_id) REFERENCES workspaces(id) ON DELETE CASCADE

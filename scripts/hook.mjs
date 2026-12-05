@@ -122,6 +122,12 @@ function recordActiveSession(payload, baseDir) {
   const sessionFile = path.join(baseDir, 'active-session.json');
   const existing=safeLocalJson(sessionFile)||{};
   const prev = existing.latest || {};
+  const hookEvent=typeof payload?.hookEventName==='string'?payload.hookEventName:null;
+  const hookObservation={
+    ...(hookEvent?{lastHookEvent:hookEvent}:{}),
+    ...(Number.isSafeInteger(payload?.invocationNum)?{invocationNum:payload.invocationNum}:{}),
+    ...(Number.isSafeInteger(payload?.initialNumSteps)?{initialNumSteps:payload.initialNumSteps}:{})
+  };
   const continuing=prev.conversationId===convId;
   const transcriptPath = vettedTranscript(payload?.transcriptPath,convId)?.logFile||(continuing?prev.transcriptPath:null);
   const providedWorkspaces=Array.isArray(payload?.workspacePaths)
@@ -141,7 +147,7 @@ function recordActiveSession(payload, baseDir) {
       if(byWorkspace[ws]?.conversationId===convId)byWorkspace[ws]={...byWorkspace[ws],updatedAt:now};
     }
     if(cwd&&byWorkspace[cwd]?.conversationId===convId)byWorkspace[cwd]={...byWorkspace[cwd],updatedAt:now};
-    writeJsonSecure(sessionFile,{...existing,updatedAt:now,latest:{...prev,updatedAt:now},byWorkspace});
+    writeJsonSecure(sessionFile,{...existing,updatedAt:now,latest:{...prev,...hookObservation,updatedAt:now},byWorkspace});
     return;
   }
 
@@ -156,6 +162,7 @@ function recordActiveSession(payload, baseDir) {
     cwd,
     modelName: typeof payload?.modelName === 'string' ? payload.modelName.slice(0,100) : null,
     updatedAt: now,
+    ...hookObservation,
     ...(sideQ.isSideQuestion ? {
       sideQuestion: {
         isSideQuestion: true,
@@ -393,10 +400,10 @@ export function handleHookEvent(payload, { baseDir = dataDir() } = {}) {
   if (!payload || typeof payload !== 'object') return {};
   const event = payload.hookEventName || payload.hook_event_name || '';
 
-  if (event === 'PreInvocation') {
-    // Antigravity can continue an existing conversation without emitting a new
-    // SessionStart. The combined PreInvocation entrypoint runs Skill guidance
-    // immediately after this session heartbeat is recorded.
+  if (event === 'PreInvocation' || event === 'PostInvocation') {
+    // Both invocation boundaries run for each model call, including Continue Chat.
+    // PreInvocation remains the injection point; PostInvocation is a second
+    // heartbeat so the dashboard can distinguish a live host hook from stale DB history.
     recordActiveSession(payload, baseDir);
     return {};
   } else if (event === 'SessionStart') {

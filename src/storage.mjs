@@ -5,6 +5,47 @@ import os from 'node:os';
 import {dataDir,legacyDataDirs,sha256,safeArtifactPath,MAX_ARTIFACT_BYTES,realpathIfExists,readSafeBytesFile,getHomeDir,isSamePath,requireAuthorizedWorkspace} from './security.mjs';
 
 const DDL=fs.readFileSync(new URL('../schemas/database.sql',import.meta.url),'utf8');
+const SCHEMA_VERSION=2;
+
+function splitSqlDefinitions(source){
+  const parts=[];let start=0,depth=0,quote=null;
+  for(let i=0;i<source.length;i++){
+    const ch=source[i];
+    if(quote){
+      if(ch===quote){
+        if(source[i+1]===quote){i++;continue;}
+        quote=null;
+      }else if(quote===']'&&ch===']')quote=null;
+      continue;
+    }
+    if(ch==="'"||ch=='"'||ch==='\x60'){quote=ch;continue;}
+    if(ch==='['){quote=']';continue;}
+    if(ch==='('){depth++;continue;}
+    if(ch===')'){depth--;continue;}
+    if(ch===','&&depth===0){parts.push(source.slice(start,i).trim());start=i+1;}
+  }
+  const tail=source.slice(start).trim();if(tail)parts.push(tail);
+  return parts;
+}
+
+function declaredSchemaColumns(ddl){
+  const clean=ddl.replace(/^\s*--.*$/gm,'');
+  const tables=new Map();
+  const re=/CREATE\s+TABLE\s+IF\s+NOT\s+EXISTS\s+([A-Za-z_][A-Za-z0-9_]*)\s*\(([\s\S]*?)\)\s*;/gi;
+  for(const match of clean.matchAll(re)){
+    const columns=[];
+    for(const definition of splitSqlDefinitions(match[2])){
+      if(/^(?:CONSTRAINT|PRIMARY|UNIQUE|CHECK|FOREIGN)\b/i.test(definition))continue;
+      const column=/^([A-Za-z_][A-Za-z0-9_]*)\s+([\s\S]+)$/.exec(definition);
+      if(column)columns.push({name:column[1],definition});
+    }
+    tables.set(match[1],columns);
+  }
+  return tables;
+}
+
+const DECLARED_COLUMNS=declaredSchemaColumns(DDL);
+
 export class Store {
   constructor(base=dataDir()) {
     this.base=path.resolve(base);
@@ -57,38 +98,50 @@ export class Store {
     this.file=pilahFile;
     this.db=new Database(this.file);
     this.db.exec('PRAGMA foreign_keys=ON; PRAGMA journal_mode=WAL; PRAGMA busy_timeout=4000; PRAGMA trusted_schema=OFF;');
-    this.#ensureColumn('workspaces','current_revision_id','TEXT');
-    this.#ensureColumn('workspaces','indexed_revision_id','TEXT');
-    this.#ensureColumn('files','mtime_ms','REAL');
-    this.#ensureColumn('files','ctime_ms','REAL');
-    for(const [name,type] of [['scan_duration_ms','REAL'],['scan_read_files','INTEGER'],['scan_reused_files','INTEGER'],['scan_read_bytes','INTEGER']])this.#ensureColumn('telemetry',name,type);
-    this.#ensureColumn('artifact_versions','workspace_id','TEXT');
-    // Upgrade old v2.0.1 RCA tables BEFORE applying DDL indexes that depend
-    // on newly added columns. Other user data and incidents are preserved.
-    this.#ensureColumn('incidents','signature_sha','TEXT');
-    for(const [column,type] of [
-      ['revision_id','TEXT'],['parent_hypothesis_id','TEXT'],
-      ['why_depth','INTEGER NOT NULL DEFAULT 1'],['predicted_observation','TEXT'],
-      ['disconfirming_test','TEXT'],['expected_criterion_id','TEXT'],
-      ['plan_id','TEXT'],['assessment_json',"TEXT NOT NULL DEFAULT '{}'"],
-      ['assessed_revision_id','TEXT'],['updated_at','TEXT']
-    ])this.#ensureColumn('hypotheses',column,type);
-    this.db.exec(DDL);
-    this.#ensureColumn('skill_recommendation_state','injection_count','INTEGER NOT NULL DEFAULT 1');
-    // Existing v2.0.1 SQLite databases must upgrade in place, without
-    // deleting prior user checkpoints or requiring a new major DB schema.
-    this.#ensureColumn('recovery_checkpoints','decisions_json',"TEXT NOT NULL DEFAULT '[]'");
-    this.#ensureColumn('recovery_checkpoints','pending_tests_json',"TEXT NOT NULL DEFAULT '[]'");
+    this.#migrateSchema();
     try{fs.chmodSync(this.file,0o600)}catch{}
-    this.db.prepare("INSERT OR IGNORE INTO meta(key,value) VALUES('schema_version','1')").run();
-    const actual=this.db.prepare("SELECT value FROM meta WHERE key='schema_version'").get()?.value;
-    if(actual!=='1') throw new Error('Incompatible PILAH database schema '+actual);
   }
-  #ensureColumn(table,col,type){
-    const tableExists=this.db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name=?").get(table);
-    if(!tableExists) return;
-    const cols=this.db.prepare(`PRAGMA table_info(${table})`).all();
-    if(!cols.some(c=>c.name===col)) this.db.exec(`ALTER TABLE ${table} ADD COLUMN ${col} ${type}`);
+  #migrateSchema(){
+    // The metadata marker used by older releases was stuck at "1" even as
+    // the schema kept evolving. Never trust that marker alone: reconcile the
+    // actual table definitions against the canonical schema before opening
+    // the rest of the store.
+    this.db.exec("CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT NOT NULL)");
+    const metaVersion=Number(this.db.prepare("SELECT value FROM meta WHERE key='schema_version'").get()?.value||0);
+    const pragmaVersion=Number(this.db.prepare('PRAGMA user_version').get()?.user_version||0);
+    if(!Number.isSafeInteger(metaVersion)||!Number.isSafeInteger(pragmaVersion)||
+       metaVersion>SCHEMA_VERSION||pragmaVersion>SCHEMA_VERSION){
+      throw new Error(`PILAH database schema is newer than this runtime (meta=${metaVersion}, sqlite=${pragmaVersion}, runtime=${SCHEMA_VERSION})`);
+    }
+    this.db.exec('BEGIN IMMEDIATE');
+    let active=true;
+    try{
+      for(const [table,columns] of DECLARED_COLUMNS){
+        const exists=this.db.prepare("SELECT 1 AS found FROM sqlite_master WHERE type='table' AND name=?").get(table);
+        if(!exists)continue;
+        const current=new Set(this.db.prepare(`PRAGMA table_info("${table}")`).all().map(row=>row.name));
+        for(const column of columns){
+          if(current.has(column.name))continue;
+          if(column.definition.toUpperCase().includes('PRIMARY KEY')||column.definition.toUpperCase().includes(' UNIQUE')){
+            throw new Error(`PILAH schema migration cannot safely add missing key column ${table}.${column.name}; database preserved`);
+          }
+          this.db.exec(`ALTER TABLE "${table}" ADD COLUMN ${column.definition}`);
+          current.add(column.name);
+        }
+      }
+      this.db.exec(DDL);
+      for(const [table,columns] of DECLARED_COLUMNS){
+        const current=new Set(this.db.prepare(`PRAGMA table_info("${table}")`).all().map(row=>row.name));
+        const missing=columns.filter(column=>!current.has(column.name)).map(column=>column.name);
+        if(missing.length)throw new Error(`PILAH schema validation failed for ${table}: missing ${missing.join(', ')}`);
+      }
+      this.db.prepare("INSERT INTO meta(key,value) VALUES('schema_version',?) ON CONFLICT(key) DO UPDATE SET value=excluded.value").run(String(SCHEMA_VERSION));
+      this.db.exec(`PRAGMA user_version=${SCHEMA_VERSION}`);
+      this.db.exec('COMMIT');active=false;
+    }catch(error){
+      if(active){try{this.db.exec('ROLLBACK')}catch{}}
+      throw error;
+    }
   }
   close(){this.db.close()}
   get(sql,...params){return this.db.prepare(sql).get(...params)}

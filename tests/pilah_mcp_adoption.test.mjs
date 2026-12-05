@@ -80,8 +80,9 @@ test('skill and opt-in hook document real host MCP namespace without forcing use
 
 test('MCP App dashboard separates observed session data from unverified host state',()=>{
  const html=getMcpAppHtml({session:{status:'not_observed'},mode:'on-demand',graph:{nodes:[],edges:[]}});
- assert.ok(html.includes('Session not observed'));
- assert.ok(html.includes('Session observed'));
+ assert.ok(html.includes('No hook heartbeat'));
+ assert.ok(html.includes('Hook observed'));
+ assert.ok(html.includes('on-demand mode'));
  assert.ok(html.includes('No usage evidence in this snapshot'));
  assert.ok(html.includes('Token columns are local payload estimates'));
  assert.ok(html.includes('cannot independently verify whether the host has disabled or unloaded the plugin'));
