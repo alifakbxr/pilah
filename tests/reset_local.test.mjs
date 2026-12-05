@@ -23,9 +23,9 @@ test('reset utility previews first, backs up PILAH state, and preserves plugin i
   fs.writeFileSync(path.join(pluginData,'pilah.sqlite'),'plugin-db');
   fs.writeFileSync(path.join(pluginInstall,'plugin.json'),'{"name":"pilah"}');
   fs.writeFileSync(path.join(workspace,'important.txt'),'keep');
-  const canonicalPilahConfig=fs.realpathSync(pilahConfig);
-  const canonicalCustomData=fs.realpathSync(customData);
-  const canonicalPluginData=fs.realpathSync(pluginData);
+  const canonicalPilahConfig=fs.realpathSync.native(pilahConfig);
+  const canonicalCustomData=fs.realpathSync.native(customData);
+  const canonicalPluginData=fs.realpathSync.native(pluginData);
 
   const env={...process.env,HOME:home,USERPROFILE:home};
   delete env.PLUGIN_DATA;
