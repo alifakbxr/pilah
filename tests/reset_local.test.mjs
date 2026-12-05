@@ -23,9 +23,10 @@ test('reset utility previews first, backs up PILAH state, and preserves plugin i
   fs.writeFileSync(path.join(pluginData,'pilah.sqlite'),'plugin-db');
   fs.writeFileSync(path.join(pluginInstall,'plugin.json'),'{"name":"pilah"}');
   fs.writeFileSync(path.join(workspace,'important.txt'),'keep');
-  const canonicalPilahConfig=fs.realpathSync.native(pilahConfig);
-  const canonicalCustomData=fs.realpathSync.native(customData);
-  const canonicalPluginData=fs.realpathSync.native(pluginData);
+  const canonicalize=value=>process.platform==='darwin'?fs.realpathSync.native(value):path.resolve(value);
+  const canonicalPilahConfig=canonicalize(pilahConfig);
+  const canonicalCustomData=canonicalize(customData);
+  const canonicalPluginData=canonicalize(pluginData);
 
   const env={...process.env,HOME:home,USERPROFILE:home};
   delete env.PLUGIN_DATA;
@@ -40,7 +41,7 @@ test('reset utility previews first, backs up PILAH state, and preserves plugin i
     assert.equal(preview.status,0,preview.stderr);
     const previewJson=JSON.parse(preview.stdout);
     assert.equal(previewJson.status,'dry_run');
-    assert.ok(previewJson.targets.some(x=>x.path===canonicalPilahConfig));
+    assert.ok(previewJson.targets.some(x=>x.path===canonicalPilahConfig),preview.stdout);
     assert.ok(previewJson.targets.some(x=>x.path===canonicalCustomData));
     assert.ok(previewJson.targets.some(x=>x.path===canonicalPluginData));
     assert.ok(fs.existsSync(path.join(pilahConfig,'data','pilah.sqlite')));
