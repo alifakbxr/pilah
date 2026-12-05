@@ -26,6 +26,7 @@ test('reset utility previews first, backs up PILAH state, and preserves plugin i
 
   const env={...process.env,HOME:home,USERPROFILE:home};
   delete env.PLUGIN_DATA;
+  for(const key of Object.keys(env))if(key.endsWith('_DATA_DIR')&&key!=='PILAH_DATA_DIR')delete env[key];
   env.PILAH_DATA_DIR=customData;
   const run=args=>spawnSync(process.execPath,['scripts/reset-local.mjs',...args],{
     cwd:process.cwd(),env,encoding:'utf8',timeout:10000
