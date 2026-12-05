@@ -138,9 +138,10 @@ test('permanent plugin rule stays tiny and PreInvocation hook remains bounded',(
   const hooks=JSON.parse(fs.readFileSync(new URL('../hooks.json',import.meta.url),'utf8'));
   assert.ok(rule.length<400,'Persistent rule must not carry full always-on policy on each turn');
   for(const group of Object.values(hooks)) if(group.PreInvocation) {
-    assert.equal(group.PreInvocation.length,2);
-    assert.deepEqual(group.PreInvocation.map(x=>x.command),['node ./scripts/skill-hook.mjs','node ./scripts/hook.mjs']);
-    for(const hook of group.PreInvocation){assert.equal(hook.timeout,5);assert.equal(hook.type,'command')}
+    assert.equal(group.PreInvocation.length,1);
+    assert.deepEqual(group.PreInvocation.map(x=>x.command),['node ./scripts/pre-invocation-hook.mjs']);
+    for(const hook of group.PreInvocation){assert.equal(hook.timeout,8);assert.equal(hook.type,'command')
+    assert.equal(group.enabled,true)}
   }
   assert.ok(Object.values(hooks).some(group=>Array.isArray(group.PreInvocation)));
 });
