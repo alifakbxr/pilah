@@ -19,7 +19,8 @@ test('PILAH is the only default public skill and MCP identity',()=>{
  assert.equal(fs.existsSync(new URL('../scripts/a2a.mjs',import.meta.url)),false);
  assert.equal(fs.existsSync(new URL('../scripts/verifykit.mjs',import.meta.url)),false);
  assert.equal(Object.keys(mcp.mcpServers).join(','),'pilah');
- assert.deepEqual(Object.keys(mcp.mcpServers.pilah.tools),['pilah_context']);
+ assert.equal(mcp.mcpServers.pilah.tools,undefined);
+ assert.equal(mcp.mcpServers.pilah.env.PILAH_MCP_SCHEMA_PROFILE,'minimal');
  assert.deepEqual(TOOLS.map(x=>x.name),['pilah_context','pilah_impact','pilah_verify','pilah_evidence']);
  assert.deepEqual(getListedTools().map(x=>x.name),TOOLS.map(x=>x.name));
  assert.equal(TOOLS.length,4);
