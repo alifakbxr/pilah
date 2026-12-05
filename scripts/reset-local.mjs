@@ -1,0 +1,133 @@
+#!/usr/bin/env node
+import fs from 'node:fs';
+import path from 'node:path';
+import os from 'node:os';
+import {getHomeDir,legacyDataDirs} from '../src/security.mjs';
+
+const args=process.argv.slice(2);
+const confirm=args.includes('--confirm-reset');
+const unknown=args.filter(x=>x!=='--confirm-reset');
+if(unknown.length){
+  process.stderr.write('Usage: node scripts/reset-local.mjs [--confirm-reset]\\n');
+  process.exit(2);
+}
+
+const home=path.resolve(getHomeDir());
+const pluginInstall=path.join(home,'.gemini','config','plugins','pilah');
+const backupParent=path.join(home,'.local','share','pilah','reset-backups');
+const stamp=new Date().toISOString().replace(/[:.]/g,'-');
+let backupRoot=path.join(backupParent,stamp);
+for(let suffix=1;fs.existsSync(backupRoot);suffix++)backupRoot=path.join(backupParent,stamp+'-'+suffix);
+
+const candidates=[];
+function add(label,value,{explicit=false,always=false}={}){
+  if(typeof value!=='string'||!value.trim())return;
+  const target=path.resolve(value);
+  if(target===home||target===path.parse(target).root||target===path.resolve(os.tmpdir()))return;
+  const rel=path.relative(home,target);
+  if(!explicit&&(rel==='..'||rel.startsWith('..'+path.sep)||path.isAbsolute(rel)))return;
+  const installRel=path.relative(pluginInstall,target);
+  if(installRel===''||(!installRel.startsWith('..'+path.sep)&&installRel!=='..'&&!path.isAbsolute(installRel)))return;
+  if(candidates.some(x=>x.path===target))return;
+  candidates.push({label,path:target,always});
+}
+function hasPilahMarker(target){
+  try{
+    const st=fs.lstatSync(target);
+    if(st.isSymbolicLink())return false;
+    if(st.isFile())return ['settings.json','allowed-workspaces.json'].includes(path.basename(target))
+      || /^(?:pilah|a2a|verifykit)\\.sqlite$/.test(path.basename(target));
+    if(!st.isDirectory())return false;
+    const names=new Set(fs.readdirSync(target));
+    return ['pilah.sqlite','a2a.sqlite','verifykit.sqlite','active-session.json',
+      'skill-guidance-status.json','last-test-run.json','pending-tests'].some(name=>names.has(name));
+  }catch{return false}
+}
+
+add('PILAH user configuration',path.join(home,'.config','pilah'),{always:true});
+add('legacy A2A data',path.join(home,'.config','a2a','data'));
+add('legacy A2A settings',path.join(home,'.config','a2a','settings.json'));
+add('legacy A2A workspace grants',path.join(home,'.config','a2a','allowed-workspaces.json'));
+add('legacy VerifyKit data',path.join(home,'.config','verifykit','data'));
+add('legacy VerifyKit settings',path.join(home,'.config','verifykit','settings.json'));
+add('legacy VerifyKit workspace grants',path.join(home,'.config','verifykit','allowed-workspaces.json'));
+
+if(process.env.PILAH_DATA_DIR?.trim())add('explicit PILAH_DATA_DIR',process.env.PILAH_DATA_DIR,{explicit:true});
+if(process.env.PLUGIN_DATA?.trim())add('host-provided PLUGIN_DATA',process.env.PLUGIN_DATA,{explicit:true});
+
+for(const dir of legacyDataDirs())add('legacy data directory',dir,{explicit:true});
+for(const surface of ['antigravity','antigravity-cli','antigravity-ide','antigravity-backup']){
+  const candidate=path.join(home,'.gemini',surface,'plugin_data','pilah');
+  if(hasPilahMarker(candidate))add('Antigravity '+surface+' PILAH plugin data',candidate);
+}
+
+const existing=[];
+const skipped=[];
+for(const item of candidates){
+  let st;
+  try{st=fs.lstatSync(item.path)}catch(error){if(error.code==='ENOENT')continue;skipped.push({label:item.label,reason:'unreadable'});continue}
+  if(st.isSymbolicLink()||(!st.isDirectory()&&!st.isFile())){
+    skipped.push({label:item.label,reason:'unsafe_file_type'});
+    continue;
+  }
+  if(!item.always&&!hasPilahMarker(item.path))continue;
+  existing.push({...item,type:st.isDirectory()?'directory':'file'});
+}
+
+// Prefer moving a containing PILAH directory once instead of moving its children.
+existing.sort((a,b)=>a.path.length-b.path.length);
+const selected=[];
+for(const item of existing){
+  const nested=selected.some(parent=>{
+    const rel=path.relative(parent.path,item.path);
+    return rel!==''&&rel!=='..'&&!rel.startsWith('..'+path.sep)&&!path.isAbsolute(rel);
+  });
+  if(!nested)selected.push(item);
+}
+
+if(!confirm){
+  process.stdout.write(JSON.stringify({
+    status:'dry_run',
+    action:'move_only_PILAH_owned_state_to_backup',
+    backup_directory:backupRoot,
+    targets:selected.map(({label,path,type})=>({label,path,type,action:'would_move'})),
+    skipped,
+    plugin_install_directory:pluginInstall,
+    note:'No files were changed. Close Antigravity before confirming. The plugin installation directory, workspace source, Antigravity conversations, IDE trust state and unrelated plugin data are not removed.'
+  },null,2)+'\\n');
+  process.exit(0);
+}
+
+if(!selected.length){
+  process.stdout.write(JSON.stringify({status:'nothing_to_reset',skipped},null,2)+'\\n');
+  process.exit(0);
+}
+
+fs.mkdirSync(backupRoot,{recursive:true,mode:0o700});
+const moved=[];
+try{
+  for(let i=0;i<selected.length;i++){
+    const item=selected[i];
+    const destination=path.join(backupRoot,String(i+1).padStart(2,'0')+'-'+item.label.toLowerCase().replace(/[^a-z0-9]+/g,'-'));
+    fs.renameSync(item.path,destination);
+    moved.push({label:item.label,backup_path:destination});
+  }
+}catch(error){
+  process.stderr.write(JSON.stringify({
+    status:'partial_failure',
+    error_code:String(error?.code||'unknown'),
+    moved,
+    backup_directory:backupRoot,
+    note:'No remaining targets were touched after the first failed move. Restore moved entries from the backup directory if needed.'
+  },null,2)+'\\n');
+  process.exit(1);
+}
+
+process.stdout.write(JSON.stringify({
+  status:'completed',
+  moved,
+  backup_directory:backupRoot,
+  plugin_install_directory:pluginInstall,
+  next_steps:['Run agy plugin uninstall pilah','Reinstall the reviewed GitHub source','Validate the installed plugin and restart Antigravity'],
+  note:'PILAH-owned state was moved out of active locations, not permanently destroyed. Workspace source, Antigravity conversations, IDE trust state and unrelated plugin data were preserved.'
+},null,2)+'\\n');
