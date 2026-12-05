@@ -2,7 +2,7 @@
 
 Technical documentation index for **PILAH** (*Project Intelligence, Logic, Analysis & Handoffs*) on Google Antigravity.
 
-Official repository: [alifakbxr/pilah](https://github.com/alifakbxr/pilah). Stable source baseline: **1.3.0**. Package publication for 1.3.0 remains blocked by independent authorization. Registry publication requires independent authorization.
+Official repository: [alifakbxr/pilah](https://github.com/alifakbxr/pilah). Stable source baseline: **1.3.0**. Package publication for 1.3.0 remains blocked pending independent authorization.
 
 [Changelog](../CHANGELOG.md) · [Build status](../BUILD_STATUS.md) · [Quick start](../README.md).
 
