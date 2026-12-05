@@ -385,7 +385,7 @@ function recordCommandRun(payload, baseDir) {
   });
 }
 
-export const ALWAYS_ON_POLICY = 'PILAH Always-On (opt-in): Native first; zero calls for clear tasks. On cross-file uncertainty use eager PILAH context (actual mcp_<server>_pilah_context; workspace=<trusted project>, limit=5) if listed in /mcp. Others lazy: discover their schema and call_mcp_tool with actual server. No chains without new evidence. Local PASS is not E2E.';
+export const ALWAYS_ON_POLICY = 'PILAH Always-On (opt-in): Native first; zero calls for clear tasks. On cross-file uncertainty use one scoped pilah_context call through call_mcp_tool with the exact server/tool names discovered in /mcp and workspace=<trusted project>. All tools are lazy; read each cached schema before calling. No chains without new evidence. Local PASS is not E2E.';
 
 export {recommendSkillGuidance};
 
