@@ -125,7 +125,7 @@ To discriminate *unavailable tool* from *available but not selected*:
    differences in weekly-limit percentage are descriptive only.
 
 Do not alter prompt/permissions to force a passing intervention count.
-Keep issue #127 open until real installed-host H01–H06 and matched outcomes
+Keep issue #127 open until real installed-host H01–H07 and matched outcomes
 are independently recorded.
 
 ## Private full-transcript MCP forensic auditor (26 November 2026)
@@ -237,7 +237,7 @@ Interpretation: if an explicit correlation field is confirmed, extend
 the auditor with a narrowly supported matcher and test against genuine
 sanitized event fixtures; otherwise leave outcomes \`unmatched\`.
 Do not pair by adjacency/order or assume a generic error event means a
-PILAH error. This structural discovery is not H01–H06 acceptance,
+PILAH error. This structural discovery is not H01–H07 acceptance,
 proof of installed host availability, or token savings.
 
 
