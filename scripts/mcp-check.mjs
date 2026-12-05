@@ -160,7 +160,8 @@ export function runMcpCheck({root=ROOT,exec=spawnSync,env=process.env}={}){
     return {schema:'pilah-local-mcp-contract-v2',status:'blocked',scope:'local_stdio_contract_only',
       errors:['plugin_mcp_config_unavailable'],host_registry:'not_tested',live_agent_selection:'not_tested'};
   }
-  const configuredEnv={...env,...(config.mcpServers.pilah.env||{})};
+  const configuredEnv={...config.mcpServers.pilah.env,...env,
+    PILAH_MCP_SCHEMA_PROFILE:env.PILAH_MCP_SCHEMA_PROFILE??config.mcpServers.pilah.env?.PILAH_MCP_SCHEMA_PROFILE};
   const modern=runModernProbe({root,config,exec,env:configuredEnv});
   const legacy=SUPPORTED_PROTOCOLS.map(protocol=>runLegacyProbe({root,config,exec,env:configuredEnv}));
   const probes=[modern,...legacy];
