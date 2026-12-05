@@ -1,8 +1,10 @@
 # PILAH — native-first workflow
 
-**Current workflow for PILAH v1.0.0** on Antigravity; replaces historical PILAH branch instructions. The plugin does not launch agents, run browser/terminal tools, edit source, bypass permissions or automatically switch models.
+**Current workflow for PILAH v1.3.0** on Antigravity. The plugin does not launch agents, run browser/terminal tools, edit source, bypass permissions or automatically switch models. The plugin does not launch agents, run browser/terminal tools, edit source, bypass permissions or automatically switch models.
 
 ## Choose the least expensive sufficient path
+
+PILAH starts in **On-Demand** mode. Use `node scripts/pilah.mjs mode always-on` only when proactive session policy and high-confidence Skill hints are desired; read the setting with `node scripts/pilah.mjs mode status`. Always-On is guidance, not an instruction to call PILAH on every task. The native-first zero-call rule remains in force.
 
 | Task | PILAH action | Native Antigravity action |
 | --- | --- | --- |
