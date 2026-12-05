@@ -72,6 +72,23 @@ function getActiveSession(){
   records.sort((a,b)=>Date.parse(b.updatedAt||0)-Date.parse(a.updatedAt||0));
   return records[0]||null;
 }
+function resolveDashboardWorkspace(active){
+  if(active?.workspace){
+    try{return {root:requireAuthorizedWorkspace(active.workspace),source:'active_session'};}
+    catch{}
+  }
+  // The database is durable workspace history. A missing/stale session heartbeat
+  // must not hide indexed records that already belong to an authorized project.
+  const candidates=engine.store.all(
+    'SELECT w.canonical_path FROM workspaces w LEFT JOIN revisions r ON r.id=w.current_revision_id ORDER BY COALESCE(r.created_at,w.created_at) DESC LIMIT 100'
+  );
+  for(const row of candidates){
+    try{return {root:requireAuthorizedWorkspace(row.canonical_path),source:'database_history'};}
+    catch{}
+  }
+  return null;
+}
+
 function readDashboardGuidance(){
   const bases=[...new Set([engine.store.base,dataDir(),path.join(getHomeDir(),'.config','pilah','data')])];
   const rows=bases.map(base=>readSkillGuidanceStatus(base)).filter(Boolean);
@@ -81,6 +98,7 @@ function readDashboardGuidance(){
 
 function dashboardSnapshot(){
   const active=getActiveSession();
+  const selectedWorkspace=resolveDashboardWorkspace(active);
   const mode=getPilahMode();
   const guidance=readDashboardGuidance();
   const snapshot={
@@ -90,7 +108,9 @@ function dashboardSnapshot(){
     auto_trust:getAutoTrustMode(),
     authorized_workspace_count:loadAllowlist().length,
     antigravity_workspace_count:loadAntigravityWorkspaces().length,
-    session:{status:active?'observed':'not_observed',last_seen:active?.updatedAt||null},
+    session:{status:active?'observed':'not_observed',last_seen:active?.updatedAt||null,
+      last_hook_event:active?.lastHookEvent||null,invocation_num:Number.isSafeInteger(active?.invocationNum)?active.invocationNum:null,
+      initial_num_steps:Number.isSafeInteger(active?.initialNumSteps)?active.initialNumSteps:null},
     skill_guidance:guidance?{status:guidance.status,skills:guidance.skills,updated_at:guidance.updated_at}:{status:'unknown'},
     workspace:null,
     graph:{nodes:[],edges:[],counts:{files:0,nodes:0,relations:0,tests:0},status:'unavailable'},
@@ -106,9 +126,9 @@ function dashboardSnapshot(){
       'Token and payload estimates are not provider billing or proven savings.'
     ]
   };
-  if(!active?.workspace)return snapshot;
+  if(!selectedWorkspace?.root)return snapshot;
   try{
-    const root=requireAuthorizedWorkspace(active.workspace);
+    const root=selectedWorkspace.root;
     const wsId=engine.store.register(root);
     const revision=engine.store.latest(wsId);
     const counts={
@@ -180,7 +200,7 @@ function dashboardSnapshot(){
     };
     const evidence={runs:0,passed:0,failed:0,blocked:0};
     for(const row of runs){evidence.runs+=row.n;if(Object.hasOwn(evidence,row.verdict))evidence[row.verdict]=row.n}
-    snapshot.workspace={name:path.basename(root),revision:revision?.id||null,indexed:counts.files>0};
+    snapshot.workspace={name:path.basename(root),revision:revision?.id||null,indexed:counts.files>0,source:selectedWorkspace.source};
     snapshot.graph={nodes,edges,counts,status:counts.nodes?'available':'empty'};
     snapshot.tasks=tasks;
     snapshot.workGraph={nodes:workNodes.slice(0,240),edges:workEdges.slice(0,480),counts:{nodes:workNodes.length,relations:workEdges.length},status:workNodes.length?'available':'empty'};
