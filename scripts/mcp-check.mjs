@@ -164,7 +164,7 @@ export function runMcpCheck({root=ROOT,exec=spawnSync,env=process.env}={}){
   const configuredEnv={...serverEnv,...env,
     PILAH_MCP_SCHEMA_PROFILE:env.PILAH_MCP_SCHEMA_PROFILE??serverEnv.PILAH_MCP_SCHEMA_PROFILE};
   const modern=runModernProbe({root,config,exec,env:configuredEnv});
-  const legacy=SUPPORTED_PROTOCOLS.map(protocol=>runLegacyProbe({root,config,exec,env:configuredEnv}));
+  const legacy=SUPPORTED_PROTOCOLS.map(protocol=>runLegacyProbe({root,config,exec,env:configuredEnv,protocol}));
   const probes=[modern,...legacy];
   const failures=probes.filter(x=>x.status!=='passed');
   return {
