@@ -85,10 +85,16 @@ test('previous PLUGIN_DATA database is preserved and migrated into the canonical
   try{
     withEnvironment({HOME:home,USERPROFILE:home,PILAH_DATA_DIR:null,PLUGIN_DATA:pluginData},()=>{
       assert.equal(dataDir(),canonical);
-      const store=new Store();
+      // Hooks pass their resolved base explicitly; this must still perform
+      // canonical-store migration before creating the new database.
+      const hookStore=new Store(canonical);
       try{
-        assert.equal(store.get("SELECT value FROM migration_probe WHERE id='kept'").value,'legacy-plugin-row');
-      }finally{store.close()}
+        assert.equal(hookStore.get("SELECT value FROM migration_probe WHERE id='kept'").value,'legacy-plugin-row');
+      }finally{hookStore.close()}
+      const mcpStore=new Store();
+      try{
+        assert.equal(mcpStore.get("SELECT value FROM migration_probe WHERE id='kept'").value,'legacy-plugin-row');
+      }finally{mcpStore.close()}
     });
     assert.ok(fs.existsSync(legacyFile),'legacy source database must remain untouched');
     assert.ok(fs.existsSync(path.join(canonical,'pilah.sqlite')));
