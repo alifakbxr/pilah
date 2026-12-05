@@ -80,9 +80,9 @@ Historical issue #44 addressed unnecessary instruction/context overhead before t
 | --- | ---: | ---: | --- |
 | `skills/pilah/SKILL.md` | 5,658 characters | 2,792 characters | **51%** less text if the complete skill is loaded |
 | `rules/AGENTS.md` | 382 | 241 characters | Tiny permanent instruction |
-| Always-On `SessionStart` message | 622 | 324 characters | Injected only when opt-in; zero on default On-Demand |
+| Always-On `SessionStart` policy | 622 | 324 characters | Injected only when opt-in; zero on default On-Demand |
 
-**Combined static character footprint:** 6,662 → 3,357 (**49.6% lower**), equivalent to roughly 1,753 → 883 local **chars/3.8 estimates**, *not* live Gemini billed tokens or cumulative session usage. Actual injection behavior depends on the installed IDE and which prompt surfaces are loaded. Do not add these numbers to provider usage or call them net savings.
+**Combined static character footprint:** 6,662 → 3,357 (**49.6% lower**), equivalent to roughly 1,753 → 883 local **chars/3.8 estimates**, *not* live Gemini billed tokens or cumulative session usage. This historical static comparison covers the SessionStart policy only; the separate high-confidence PreInvocation Skill hint is task-dependent and is not included in that character total. Actual injection behavior depends on the installed IDE and which prompt surfaces are loaded. Do not add these numbers to provider usage or call them net savings.
 
 **MCP output limits in default Compact (new installations):**
 
