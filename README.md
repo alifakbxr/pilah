@@ -67,7 +67,7 @@ An installed plugin or successful CLI preflight is not proof the IDE has loaded 
 | `pilah_verify` | Acceptance needs to be structured | Given/When/Then plans, not automatically executed tests |
 | `pilah_evidence` | A result or checkpoint needs recording | Revision-scoped evidence, task continuity checkpoints, and recovery notes |
 
-All four tools use lazy discovery. Antigravity loads a tool schema only when needed, keeping the per-turn context lean. **Native-first:** simple, well-scoped work should not require a PILAH tool call. See the [MCP contracts](docs/CONTRACTS.md) and [native-first workflow](docs/NATIVE_FIRST_WORKFLOW.md).
+All four tools use lazy discovery. Antigravity caches each schema and loads it only when needed; invoke the discovered tool through `call_mcp_tool` with its exact server and tool names. **Native-first:** simple, well-scoped work should not require a PILAH tool call. See the [MCP contracts](docs/CONTRACTS.md) and [native-first workflow](docs/NATIVE_FIRST_WORKFLOW.md).
 
 Example scoped verification request:
 
