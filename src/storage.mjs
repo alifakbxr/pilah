@@ -29,14 +29,14 @@ function splitSqlDefinitions(source){
 }
 
 function declaredSchemaColumns(ddl){
-  const clean=ddl.replace(/^\\s*--.*$/gm,'');
+  const clean=ddl.replace(/^\s*--.*$/gm,'');
   const tables=new Map();
-  const re=/CREATE\\s+TABLE\\s+IF\\s+NOT\\s+EXISTS\\s+([A-Za-z_][A-Za-z0-9_]*)\\s*\\(([\\s\\S]*?)\\)\\s*;/gi;
+  const re=/CREATE\s+TABLE\s+IF\s+NOT\s+EXISTS\s+([A-Za-z_][A-Za-z0-9_]*)\s*\(([\s\S]*?)\)\s*;/gi;
   for(const match of clean.matchAll(re)){
     const columns=[];
     for(const definition of splitSqlDefinitions(match[2])){
-      if(/^(?:CONSTRAINT|PRIMARY|UNIQUE|CHECK|FOREIGN)\\b/i.test(definition))continue;
-      const column= /^([A-Za-z_][A-Za-z0-9_]*)\\s+([\\s\\S]+)$/.exec(definition);
+      if(/^(?:CONSTRAINT|PRIMARY|UNIQUE|CHECK|FOREIGN)\b/i.test(definition))continue;
+      const column=/^([A-Za-z_][A-Za-z0-9_]*)\s+([\s\S]+)$/.exec(definition);
       if(column)columns.push({name:column[1],definition});
     }
     tables.set(match[1],columns);
@@ -100,9 +100,6 @@ export class Store {
     this.db.exec('PRAGMA foreign_keys=ON; PRAGMA journal_mode=WAL; PRAGMA busy_timeout=4000; PRAGMA trusted_schema=OFF;');
     this.#migrateSchema();
     try{fs.chmodSync(this.file,0o600)}catch{}
-    this.db.prepare("INSERT OR IGNORE INTO meta(key,value) VALUES('schema_version','1')").run();
-    const actual=this.db.prepare("SELECT value FROM meta WHERE key='schema_version'").get()?.value;
-    if(actual!=='1') throw new Error('Incompatible PILAH database schema '+actual);
   }
   #migrateSchema(){
     // The metadata marker used by older releases was stuck at "1" even as
