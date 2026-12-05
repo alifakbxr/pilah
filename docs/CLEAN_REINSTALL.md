@@ -15,7 +15,7 @@ node scripts/reset-local.mjs
 Review every path in targets. The utility may identify:
 
 - ~/.config/pilah (database, workspace grants, settings and caches)
-- Legacy A2A / VerifyKit data locations used by earlier PILAH identities
+- Retired predecessor data locations used by earlier PILAH versions
 - Known Antigravity plugin_data/pilah locations
 - Explicit PILAH_DATA_DIR or PLUGIN_DATA locations when they are available in the current environment
 
