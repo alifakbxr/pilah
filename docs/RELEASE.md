@@ -25,12 +25,13 @@ Routine CI is **1** Ubuntu/Node 24 job per PR and **3** Ubuntu/macOS/Windows Nod
 On a machine running the actual Antigravity installation:
 
 ```sh
-agy plugin validate --strict .
+agy plugin validate "$PWD" --strict --json
 agy plugin list --json
 node scripts/pilah.mjs host-check
+node scripts/pilah.mjs mode status
 ```
 
-Run the [H01–H06 host scenarios](HOST_VALIDATION.md): tool registration/selection, permission denial, zero-call control, parent/subagent behavior, IDE restart and workspace isolation. A CLI preflight alone is not proof of an IDE session.
+Run the [H01–H07 host scenarios](HOST_VALIDATION.md): tool registration/selection, permission denial, zero-call control, parent/subagent behavior, IDE restart and workspace isolation. A CLI preflight alone is not proof of an IDE session.
 
 ## 3. Independent functional evidence
 
