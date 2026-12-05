@@ -4,10 +4,6 @@
 
 PILAH defaults to On-Demand. Always-On is an explicit user-level preference that enables prompt guidance; it does not authorize a workspace, weaken protected-root checks, enable a disabled plugin, or make lazy MCP tools callable without host discovery. After a clean reset, re-authorize each project before expecting workspace-scoped Skill guidance or MCP operations. Turning Always-On off stops proactive guidance but does not remove local session telemetry or revoke previously granted workspace access.
 
-## Operating mode is not a trust grant
-
-PILAH defaults to On-Demand. Always-On is an explicit user-level preference that enables prompt guidance; it does not authorize a workspace, weaken protected-root checks, enable a disabled plugin, or make lazy MCP tools callable without host discovery. After a clean reset, re-authorize each project before expecting workspace-scoped Skill guidance or MCP operations. Turning Always-On off stops proactive guidance but does not remove local session telemetry or revoke previously granted workspace access.
-
 ## Trust boundaries
 
 1. **Agent to MCP:** requests are untrusted inputs. Schema validation checks known arguments, array item schemas, types, bounds, and unknown keys, and the engine enforces path and size limits.
