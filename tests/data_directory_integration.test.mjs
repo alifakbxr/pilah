@@ -42,9 +42,12 @@ test('lifecycle hooks and MCP use the same canonical store when only MCP receive
       }finally{mcpStore.close()}
     });
 
+    const hookEnv={...process.env,HOME:home,USERPROFILE:home};
+    delete hookEnv.PILAH_DATA_DIR;
+    delete hookEnv.PLUGIN_DATA;
     const hook=spawnSync(process.execPath,['scripts/hook.mjs'],{
       cwd:process.cwd(),
-      env:{...process.env,HOME:home,USERPROFILE:home,PILAH_DATA_DIR:undefined,PLUGIN_DATA:undefined},
+      env:hookEnv,
       input:JSON.stringify({hookEventName:'SessionStart',conversationId:'shared-store-session-1234',
         workspacePaths:[workspace],cwd:workspace}),
       encoding:'utf8',timeout:5000
@@ -53,10 +56,12 @@ test('lifecycle hooks and MCP use the same canonical store when only MCP receive
     assert.deepEqual(JSON.parse(hook.stdout),{});
     assert.ok(fs.existsSync(path.join(canonical,'active-session.json')));
 
+    const pluginEnv={...process.env,HOME:home,USERPROFILE:home,PLUGIN_DATA:pluginData};
+    delete pluginEnv.PILAH_DATA_DIR;
     const hookWithPluginEnv=spawnSync(process.execPath,['--input-type=module','-e',
       "import {dataDir} from './src/security.mjs'; process.stdout.write(dataDir())"],{
       cwd:process.cwd(),
-      env:{...process.env,HOME:home,USERPROFILE:home,PILAH_DATA_DIR:undefined,PLUGIN_DATA:pluginData},
+      env:pluginEnv,
       encoding:'utf8',timeout:5000
     });
     assert.equal(hookWithPluginEnv.status,0,hookWithPluginEnv.stderr);
