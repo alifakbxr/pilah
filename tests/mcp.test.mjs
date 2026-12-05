@@ -122,6 +122,33 @@ test('MCP handshake, default 4-tool listing, legacy alias routing, resources, an
   }finally{await close()}
 });
 
+test('dashboard loads authorized indexed database history when no active-session heartbeat exists',async()=>{
+  const {temp,ask,close}=spawnServer();try{
+    const work=path.join(temp,'persisted-project');
+    fs.mkdirSync(path.join(work,'src'),{recursive:true});
+    fs.writeFileSync(path.join(work,'package.json'),'{"name":"persisted-project"}');
+    fs.writeFileSync(path.join(work,'src','saved.js'),'export const persisted = true;');
+    const cfgDir=path.join(temp,'.config','pilah');
+    fs.mkdirSync(cfgDir,{recursive:true});
+    fs.writeFileSync(path.join(cfgDir,'allowed-workspaces.json'),JSON.stringify({version:1,allowed:[fs.realpathSync(work)],revoked:[]}));
+
+    const indexed=await ask({jsonrpc:'2.0',id:1,method:'tools/call',params:{
+      name:'pilah_context',arguments:{workspace:work,action:'inspect'}
+    }});
+    assert.equal(indexed.result.isError,false);
+    assert.equal(fs.existsSync(path.join(temp,'db','active-session.json')),false,
+      'fixture intentionally has no hook heartbeat');
+
+    const app=await ask({jsonrpc:'2.0',id:2,method:'resources/read',params:{uri:'ui://pilah/app.html'}});
+    const html=app.result.contents[0].text;
+    assert.ok(html.includes('saved.js'),'Dashboard should query the persisted workspace index');
+    assert.ok(html.includes('"source":"database_history"'));
+    assert.ok(html.includes('"status":"not_observed"'),
+      'Database history must not be misrepresented as a live hook session');
+    assert.ok(!html.includes(temp),'Dashboard must not disclose absolute workspace or home paths');
+  }finally{await close()}
+});
+
 test('retired alias environment variables cannot expand the public tool surface',async()=>{
   const {ask,close}=spawnServer({A2A_LEGACY_TOOL_ALIASES:'1'});try{
     const tools=await ask({jsonrpc:'2.0',id:1,method:'tools/list',params:{}});
