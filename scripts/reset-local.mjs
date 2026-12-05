@@ -8,7 +8,7 @@ const args=process.argv.slice(2);
 const confirm=args.includes('--confirm-reset');
 const unknown=args.filter(x=>x!=='--confirm-reset');
 if(unknown.length){
-  process.stderr.write('Usage: node scripts/reset-local.mjs [--confirm-reset]\\n');
+  process.stderr.write('Usage: node scripts/reset-local.mjs [--confirm-reset]\n');
   process.exit(2);
 }
 
@@ -36,7 +36,7 @@ function hasPilahMarker(target){
     const st=fs.lstatSync(target);
     if(st.isSymbolicLink())return false;
     if(st.isFile())return ['settings.json','allowed-workspaces.json'].includes(path.basename(target))
-      || /^(?:pilah|a2a|verifykit)\\.sqlite$/.test(path.basename(target));
+      || /^(?:pilah|a2a|verifykit)\.sqlite$/.test(path.basename(target));
     if(!st.isDirectory())return false;
     const names=new Set(fs.readdirSync(target));
     return ['pilah.sqlite','a2a.sqlite','verifykit.sqlite','active-session.json',
@@ -94,12 +94,12 @@ if(!confirm){
     skipped,
     plugin_install_directory:pluginInstall,
     note:'No files were changed. Close Antigravity before confirming. The plugin installation directory, workspace source, Antigravity conversations, IDE trust state and unrelated plugin data are not removed.'
-  },null,2)+'\\n');
+  },null,2)+'\n');
   process.exit(0);
 }
 
 if(!selected.length){
-  process.stdout.write(JSON.stringify({status:'nothing_to_reset',skipped},null,2)+'\\n');
+  process.stdout.write(JSON.stringify({status:'nothing_to_reset',skipped},null,2)+'\n');
   process.exit(0);
 }
 
@@ -119,7 +119,7 @@ try{
     moved,
     backup_directory:backupRoot,
     note:'No remaining targets were touched after the first failed move. Restore moved entries from the backup directory if needed.'
-  },null,2)+'\\n');
+  },null,2)+'\n');
   process.exit(1);
 }
 
@@ -130,4 +130,4 @@ process.stdout.write(JSON.stringify({
   plugin_install_directory:pluginInstall,
   next_steps:['Run agy plugin uninstall pilah','Reinstall the reviewed GitHub source','Validate the installed plugin and restart Antigravity'],
   note:'PILAH-owned state was moved out of active locations, not permanently destroyed. Workspace source, Antigravity conversations, IDE trust state and unrelated plugin data were preserved.'
-},null,2)+'\\n');
+},null,2)+'\n');
