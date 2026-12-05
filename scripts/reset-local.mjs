@@ -12,7 +12,8 @@ if(unknown.length){
   process.exit(2);
 }
 
-const home=path.resolve(getHomeDir());
+const homeInput=path.resolve(getHomeDir());
+const home=fs.realpathSync.native(homeInput);
 const pluginInstall=path.join(home,'.gemini','config','plugins','pilah');
 const backupParent=path.join(home,'.local','share','pilah-reset-backups');
 const stamp=new Date().toISOString().replace(/[:.]/g,'-');
@@ -22,7 +23,11 @@ for(let suffix=1;fs.existsSync(backupRoot);suffix++)backupRoot=path.join(backupP
 const candidates=[];
 function add(label,value,{explicit=false,always=false}={}){
   if(typeof value!=='string'||!value.trim())return;
-  const target=path.resolve(value);
+  let target=path.resolve(value);
+  try{
+    const st=fs.lstatSync(target);
+    if(!st.isSymbolicLink())target=fs.realpathSync.native(target);
+  }catch{}
   if(target===home||target===path.parse(target).root||target===path.resolve(os.tmpdir()))return;
   const inside=(relative)=>relative===''||(!relative.startsWith('..'+path.sep)&&!path.isAbsolute(relative));
   if(inside(path.relative(target,backupParent))||inside(path.relative(backupParent,target)))return;
