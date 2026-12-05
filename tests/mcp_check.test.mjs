@@ -42,7 +42,7 @@ test('unexpected configured tools are disclosed without leaking local paths',()=
 });
 
 test('real source checkout completes modern and legacy standard/minimal stdio probes',()=>{
- const standard=runMcpCheck();
+ const standard=runMcpCheck({env:{...process.env,PILAH_MCP_SCHEMA_PROFILE:'standard'}});
  const minimal=runMcpCheck({env:{...process.env,PILAH_MCP_SCHEMA_PROFILE:'minimal'}});
  assert.equal(standard.status,'passed',JSON.stringify(standard));
  assert.equal(minimal.status,'passed',JSON.stringify(minimal));
