@@ -4,25 +4,25 @@ import fs from 'node:fs';
 import path from 'node:path';
 import {inspectMcpContract,inspectModernMcpContract,runMcpCheck,MODERN_PROTOCOL} from '../scripts/mcp-check.mjs';
 
-const config={mcpServers:{pilah:{command:'node',args:['${PLUGIN_ROOT}/src/mcp.mjs'],tools:{pilah_context:{eager:true}}}}};
+const config={mcpServers:{pilah:{command:'node',args:['${PLUGIN_ROOT}/src/mcp.mjs'],env:{PILAH_MCP_SCHEMA_PROFILE:'minimal'}}}};
 const tools=['pilah_context','pilah_impact','pilah_verify','pilah_evidence'].map(name=>({name,inputSchema:{type:'object',properties:{workspace:{type:'string'}}}}));
 const initialize={result:{protocolVersion:'2024-11-05',serverInfo:{name:'pilah',version:'1.2.0'}}};
 
-test('local MCP contract reports all expected tools and eager/lazy split',()=>{
+test('local MCP contract reports all expected tools as lazy-loaded',()=>{
  const report=inspectMcpContract({config,initialize,listedTools:tools});
  assert.equal(report.status,'passed');
  assert.deepEqual(report.advertised_tools,['pilah_context','pilah_impact','pilah_verify','pilah_evidence']);
- assert.deepEqual(report.eager_tools,['pilah_context']);
- assert.deepEqual(report.lazy_tools,['pilah_impact','pilah_verify','pilah_evidence']);
+ assert.deepEqual(report.eager_tools,[]);
+ assert.deepEqual(report.lazy_tools,['pilah_context','pilah_impact','pilah_verify','pilah_evidence']);
  assert.equal(report.host_registry,'not_tested');
  assert.equal(report.live_agent_selection,'not_tested');
 });
 
-test('missing eager context is a failure, not a host-level diagnosis',()=>{
+test('missing context tool is a failure, not a host-level diagnosis',()=>{
  const report=inspectMcpContract({config,initialize,listedTools:tools.slice(1)});
  assert.equal(report.status,'failed');
  assert.deepEqual(report.missing_expected_tools,['pilah_context']);
- assert.deepEqual(report.eager_tools_missing_from_server,['pilah_context']);
+ assert.deepEqual(report.eager_tools_missing_from_server,[]);
  assert.equal(report.host_registry,'not_tested');
 });
 
@@ -72,11 +72,11 @@ test('modern MCP discovery requires resultType, identity, capabilities and cache
  assert.ok(incomplete.errors.includes('modern_result_type_missing'));
 });
 
-test('missing eager entrypoint or unknown configured tools fails local preflight',()=>{
- const noEager={mcpServers:{pilah:{command:'node',args:['${PLUGIN_ROOT}/src/mcp.mjs'],tools:{}}}};
- const result=inspectMcpContract({config:noEager,initialize,listedTools:tools});
- assert.ok(result.errors.includes('pilah_context_not_configured_eager'));
- const unknown={mcpServers:{pilah:{command:'node',args:['${PLUGIN_ROOT}/src/mcp.mjs'],tools:{pilah_context:{eager:true},not_a_tool:{eager:true}}}}};
+test('eager tool overrides are rejected and unknown configured tools fail local preflight',()=>{
+ const eager={mcpServers:{pilah:{command:'node',args:['${PLUGIN_ROOT}/src/mcp.mjs'],env:{PILAH_MCP_SCHEMA_PROFILE:'minimal'},tools:{pilah_context:{eager:true}}}}};
+ const result=inspectMcpContract({config:eager,initialize,listedTools:tools});
+ assert.ok(result.errors.includes('unexpected_eager_tools'));
+ const unknown={mcpServers:{pilah:{command:'node',args:['${PLUGIN_ROOT}/src/mcp.mjs'],env:{PILAH_MCP_SCHEMA_PROFILE:'minimal'},tools:{not_a_tool:{eager:true}}}}};
  const other=inspectMcpContract({config:unknown,initialize,listedTools:tools});
  assert.ok(other.errors.includes('unrecognized_configured_tools'));
 });
