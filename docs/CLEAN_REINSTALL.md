@@ -52,7 +52,7 @@ Then verify the installed source:
 
 ```bash
 cd ~/.gemini/config/plugins/pilah
-git status --short
+node -e "const p=require('./package.json'); const m=require('./plugin.json'); if(p.version!==m.version) process.exit(1); console.log('PILAH '+p.version)"
 node --version
 npm test
 npm run mcp:check
