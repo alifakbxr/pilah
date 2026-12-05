@@ -54,11 +54,12 @@ agy plugin validate --strict ~/.gemini/config/plugins/pilah
 agy plugin list --json
 ```
 
-Then verify the installed source:
+Then verify the installed source and the Node runtime that Antigravity will inherit:
 
 ```bash
 cd ~/.gemini/config/plugins/pilah
 node -e "const p=require('./package.json'); const m=require('./plugin.json'); if(p.version!==m.version) process.exit(1); console.log('PILAH '+p.version)"
+command -v node
 node --version
 npm test
 npm run mcp:check
@@ -67,6 +68,8 @@ node scripts/pilah.mjs host-check
 ```
 
 The install should be version-aligned with package.json and plugin.json. The plugin's MCP server should expose the four lazy tools: pilah_context, pilah_impact, pilah_verify, and pilah_evidence.
+
+The standalone Antigravity desktop process may not inherit NVM initialization from an interactive terminal. On Linux, if Node comes from NVM, initialize NVM and select Node 26.13.1 (or another supported version at least 22.13.0) before launching the IDE from that same shell. Do not hardcode a personal NVM path in the plugin manifest. See System Compatibility for the runtime boundary.
 
 ## First-run acceptance
 
