@@ -75,8 +75,10 @@ try{
   const geminiRoot=path.join(home,'.gemini');
   for(const entry of fs.readdirSync(geminiRoot,{withFileTypes:true})){
     if(!entry.isDirectory()||!/^antigravity(?:-|$)/i.test(entry.name))continue;
-    const candidate=path.join(geminiRoot,entry.name,'plugin_data','pilah');
-    if(hasPilahMarker(candidate))add('Antigravity '+entry.name+' PILAH plugin data',candidate);
+    for(const pluginDataName of ['pilah','a2a','verifykit']){
+      const candidate=path.join(geminiRoot,entry.name,'plugin_data',pluginDataName);
+      if(hasPilahMarker(candidate))add('Antigravity '+entry.name+' '+pluginDataName+' plugin data',candidate);
+    }
   }
 }catch{}
 
