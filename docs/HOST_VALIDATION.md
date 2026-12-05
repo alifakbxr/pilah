@@ -56,8 +56,7 @@ the repository.
 
 **Native-first controls:** prefer Antigravity's own agent tools, permission policy,
 Teamwork and model selection; PILAH supplies scoped source intelligence and
-revision-bound verification only. Compare eager `pilah_context` vs lazy
-registration using real measured usage rather than assuming an optimization.
+revision-bound verification only. Confirm all four tools appear under lazy MCP discovery and can be invoked through `call_mcp_tool`; do not assume host availability from local stdio checks.
 
 **CLI vs IDE:** `agy plugin list --json` is a CLI inventory; it never proves
 loaded IDE components. Inspect the IDE's Customizations dropdown and MCP
