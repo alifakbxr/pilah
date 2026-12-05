@@ -14,12 +14,12 @@
 | ID | Required verification | Current state |
 | --- | --- | --- |
 | H01–H07 | Install exact PILAH candidate in a real Antigravity IDE/CLI, validate tool discovery/selection, denied workspaces, zero-call control, Always-On policy/Skill guidance, Continue Chat heartbeat, parent/subagent traces and restart behavior | **Not independently verified** |
-
-The 6 December operator preflight confirms the GitHub source reinstall, enabled CLI registry entry, strict plugin validation, 516 local tests and the four-tool MCP stdio contract. It does not complete H01–H07: live hook invocation, model-side lazy tool selection, dashboard heartbeat, and actual Skill guidance remain unverified. See [host validation](HOST_VALIDATION.md) and [build status](../BUILD_STATUS.md).
 | F01–F18 | Independently controlled real HTTP/DB/browser scenarios including negative permissions, ledger correctness, retries, concurrency and stale-build controls | **Not independently verified** |
 | A/B | At least five counterbalanced matched Native/PILAH trials per variant, same snapshot/model/effort/permissions, provider-reported token usage and independently accepted outcomes | **No comparable pair established** |
 | Security/privacy | Independently review stored artifacts, source provenance, workspace boundaries and exposed secrets | **Not independently approved** |
 | Package publication | Sign exact commit and evidence manifest with independent authority; verify approved registry artifacts after guarded workflows run | **NO-GO** |
+
+The 6 December operator preflight confirms the GitHub source reinstall, enabled CLI registry entry, strict plugin validation, 516 local tests and the four-tool MCP stdio contract. It does not complete H01–H07: live hook invocation, model-side lazy tool selection, dashboard heartbeat, and actual Skill guidance remain unverified. See [host validation](HOST_VALIDATION.md) and [build status](../BUILD_STATUS.md).
 
 See [host validation](HOST_VALIDATION.md), [headless auditing](HEADLESS_CAPTURE_AUDIT.md), [release authorization](RELEASE_AUTHORIZATION.md) and [release process](RELEASE.md).
 
