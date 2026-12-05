@@ -145,6 +145,8 @@ test('dashboard loads authorized indexed database history when no active-session
     const html=app.result.contents[0].text;
     assert.ok(html.includes('saved.js'),'Dashboard should query the persisted workspace index');
     assert.ok(html.includes('"source":"database_history"'));
+    assert.ok(html.includes('"schema_version":2'),'Dashboard must expose the migrated schema version');
+    assert.ok(html.includes('"sqlite_user_version":2'),'SQLite user_version must match the canonical schema');
     assert.ok(html.includes('"status":"not_observed"'),
       'Database history must not be misrepresented as a live hook session');
     assert.ok(!html.includes(temp),'Dashboard must not disclose absolute workspace or home paths');
