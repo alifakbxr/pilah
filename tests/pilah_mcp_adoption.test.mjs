@@ -69,7 +69,7 @@ test('trace report distinguishes observed calls from tool availability and never
 });
 test('skill and opt-in hook document real host MCP namespace without forcing use',()=>{
  const skill=fs.readFileSync(new URL('../skills/pilah/SKILL.md',import.meta.url),'utf8');
- assert.match(skill,/all four tools are lazy-loaded/);
+ assert.match(skill,/all four tools are lazy-loaded/i);
  assert.match(skill,/call_mcp_tool/);
  assert.match(skill,/discover exact server and tool names/);
  assert.match(skill,/Antigravity owns reasoning/);
