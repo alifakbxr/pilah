@@ -122,7 +122,7 @@ export class Store {
         const current=new Set(this.db.prepare(`PRAGMA table_info("${table}")`).all().map(row=>row.name));
         for(const column of columns){
           if(current.has(column.name))continue;
-          if(/\\bPRIMARY\\s+KEY\\b|\\bUNIQUE\\b/i.test(column.definition)){
+          if(/(?:^|\\s)PRIMARY\\s+KEY(?:\\s|$)|(?:^|\\s)UNIQUE(?:\\s|$)/i.test(column.definition)){
             throw new Error(`PILAH schema migration cannot safely add missing key column ${table}.${column.name}; database preserved`);
           }
           this.db.exec(`ALTER TABLE "${table}" ADD COLUMN ${column.definition}`);
