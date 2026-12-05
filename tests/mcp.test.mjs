@@ -5,6 +5,8 @@ import {createInterface} from 'node:readline';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import {Database} from '../src/sqlite-compat.mjs';
+import {Store} from '../src/storage.mjs';
 
 function spawnServer(extraEnv={}){const temp=fs.mkdtempSync(path.join(os.tmpdir(),'pilah-mcp-'));
   const p=spawn(process.execPath,['src/mcp.mjs'],{cwd:path.resolve('.'),env:{...process.env,HOME:temp,USERPROFILE:temp,PILAH_DATA_DIR:path.join(temp,'db'),...extraEnv},stdio:['pipe','pipe','pipe']});
@@ -377,4 +379,56 @@ test('dashboard resolves hook session metadata written to the shared user data f
   await close();
   fs.rmSync(pluginData,{recursive:true,force:true});
  }
+});
+
+
+test('existing schema-v1 database is upgraded transactionally without losing stored rows',()=>{
+  const temp=fs.mkdtempSync(path.join(os.tmpdir(),'pilah-schema-upgrade-'));
+  const dataDir=path.join(temp,'data');fs.mkdirSync(dataDir,{recursive:true});
+  const dbFile=path.join(dataDir,'pilah.sqlite');
+  const legacy=new Database(dbFile);
+  try{
+    legacy.exec(`
+      CREATE TABLE meta(key TEXT PRIMARY KEY,value TEXT NOT NULL);
+      INSERT INTO meta(key,value) VALUES('schema_version','1');
+      CREATE TABLE workspaces(id TEXT PRIMARY KEY,canonical_path TEXT UNIQUE NOT NULL,created_at TEXT NOT NULL);
+      INSERT INTO workspaces(id,canonical_path,created_at) VALUES('ws-preserved','/preserved/project','2026-01-01T00:00:00.000Z');
+      CREATE TABLE files(workspace_id TEXT NOT NULL,path TEXT NOT NULL,content_sha TEXT NOT NULL,language TEXT,bytes INTEGER NOT NULL,revision_id TEXT NOT NULL,PRIMARY KEY(workspace_id,path));
+      INSERT INTO files(workspace_id,path,content_sha,language,bytes,revision_id) VALUES('ws-preserved','src/old.js','abc','javascript',12,'rev-old');
+      CREATE TABLE telemetry(workspace_id TEXT NOT NULL,tool_name TEXT NOT NULL,action TEXT NOT NULL,raw_scope_tokens INTEGER NOT NULL DEFAULT 0,response_tokens INTEGER NOT NULL DEFAULT 0,tokens_saved INTEGER NOT NULL DEFAULT 0,created_at TEXT NOT NULL);
+      INSERT INTO telemetry(workspace_id,tool_name,action,created_at) VALUES('ws-preserved','pilah_context','inspect','2026-01-01T00:00:00.000Z');
+      CREATE TABLE incidents(id TEXT PRIMARY KEY,workspace_id TEXT NOT NULL,title TEXT NOT NULL,root_cause TEXT NOT NULL,state TEXT NOT NULL,revision_id TEXT NOT NULL,related_paths_json TEXT NOT NULL,criteria_json TEXT NOT NULL,evidence_ids_json TEXT NOT NULL,created_at TEXT NOT NULL);
+      INSERT INTO incidents(id,workspace_id,title,root_cause,state,revision_id,related_paths_json,criteria_json,evidence_ids_json,created_at)
+        VALUES('incident-old','ws-preserved','Old incident','Unknown','open','rev-old','[]','[]','[]','2026-01-01T00:00:00.000Z');
+      CREATE TABLE artifact_versions(id TEXT PRIMARY KEY,conversation_id TEXT NOT NULL,artifact_name TEXT NOT NULL,version_number INTEGER NOT NULL,content_sha TEXT NOT NULL,content TEXT NOT NULL,diff_from_previous TEXT,created_at TEXT NOT NULL);
+      INSERT INTO artifact_versions(id,conversation_id,artifact_name,version_number,content_sha,content,created_at)
+        VALUES('artifact-old','conversation-old','plan.md',1,'sha-old','preserved artifact','2026-01-01T00:00:00.000Z');
+      CREATE TABLE recovery_checkpoints(workspace_id TEXT NOT NULL,conversation_id TEXT NOT NULL,revision_id TEXT,task_summary TEXT NOT NULL,completed_json TEXT NOT NULL,next_steps_json TEXT NOT NULL,created_at TEXT NOT NULL,updated_at TEXT NOT NULL,PRIMARY KEY(workspace_id,conversation_id));
+      INSERT INTO recovery_checkpoints(workspace_id,conversation_id,task_summary,completed_json,next_steps_json,created_at,updated_at)
+        VALUES('ws-preserved','conversation-old','preserved checkpoint','[]','[]','2026-01-01T00:00:00.000Z','2026-01-01T00:00:00.000Z');
+      CREATE TABLE skill_recommendation_state(workspace_id TEXT NOT NULL,conversation_id TEXT NOT NULL,fingerprint TEXT NOT NULL,updated_at TEXT NOT NULL,PRIMARY KEY(workspace_id,conversation_id));
+      INSERT INTO skill_recommendation_state(workspace_id,conversation_id,fingerprint,updated_at)
+        VALUES('ws-preserved','conversation-old','fingerprint','2026-01-01T00:00:00.000Z');
+    `);
+  }finally{legacy.close()}
+  try{
+    const store=new Store(dataDir);
+    try{
+      assert.equal(store.get("SELECT value FROM meta WHERE key='schema_version'").value,'2');
+      assert.equal(store.get('PRAGMA user_version').user_version,2);
+      assert.equal(store.get("SELECT canonical_path FROM workspaces WHERE id='ws-preserved'").canonical_path,'/preserved/project');
+      assert.equal(store.get("SELECT content_sha FROM files WHERE path='src/old.js'").content_sha,'abc');
+      assert.equal(store.get("SELECT title FROM incidents WHERE id='incident-old'").title,'Old incident');
+      assert.equal(store.get("SELECT content FROM artifact_versions WHERE id='artifact-old'").content,'preserved artifact');
+      assert.equal(store.get("SELECT task_summary FROM recovery_checkpoints WHERE conversation_id='conversation-old'").task_summary,'preserved checkpoint');
+      assert.equal(store.get("SELECT injection_count FROM skill_recommendation_state WHERE conversation_id='conversation-old'").injection_count,1);
+      assert.ok(store.get("SELECT name FROM sqlite_master WHERE type='table' AND name='task_activity'"));
+      assert.ok(store.get("SELECT name FROM pragma_table_info('telemetry') WHERE name='scan_duration_ms'"));
+    }finally{store.close()}
+    const reopened=new Store(dataDir);
+    try{
+      assert.equal(reopened.get("SELECT value FROM meta WHERE key='schema_version'").value,'2');
+      assert.equal(reopened.get("SELECT COUNT(*) AS n FROM workspaces WHERE id='ws-preserved'").n,1);
+    }finally{reopened.close()}
+  }finally{fs.rmSync(temp,{recursive:true,force:true})}
 });
