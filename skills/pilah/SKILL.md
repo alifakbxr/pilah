@@ -1,6 +1,6 @@
 ---
 name: pilah
-description: Native-first code intelligence for cross-file dependencies, change impact, and evidence-scoped verification. Not for routine single-file edits.
+description: Use PILAH for uncertain cross-file code changes.
 ---
 
 # PILAH
