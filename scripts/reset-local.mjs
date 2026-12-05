@@ -66,6 +66,16 @@ add('PILAH user configuration',path.join(home,'.config','pilah'),{always:true});
 add('legacy settings',settingsPath());
 add('legacy workspace grants',allowlistPath());
 
+// Reset every predecessor config file, not only the first legacy fallback
+// returned by settingsPath()/allowlistPath(). Otherwise a later fallback can
+// silently restore Always-On preferences or old workspace grants.
+for(const [label,file] of [
+  ['legacy A2A settings',path.join(home,'.config','a2a','settings.json')],
+  ['legacy VerifyKit settings',path.join(home,'.config','verifykit','settings.json')],
+  ['legacy A2A workspace grants',path.join(home,'.config','a2a','allowed-workspaces.json')],
+  ['legacy VerifyKit workspace grants',path.join(home,'.config','verifykit','allowed-workspaces.json')],
+])add(label,file);
+
 if(process.env.PILAH_DATA_DIR?.trim())add('explicit PILAH_DATA_DIR',process.env.PILAH_DATA_DIR,{explicit:true});
 if(process.env.PLUGIN_DATA?.trim()&&path.basename(path.resolve(process.env.PLUGIN_DATA)).toLowerCase()==='pilah')
   add('host-provided PILAH PLUGIN_DATA',process.env.PLUGIN_DATA,{explicit:true});
