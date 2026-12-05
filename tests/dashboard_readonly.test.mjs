@@ -42,6 +42,7 @@ test('opening the dashboard does not create or mutate a workspace record',async(
     assert.match(html,/"generated_at":"[^"]+"/);
     assert.ok(html.includes('id="refresh-dashboard"'),'dashboard must expose an explicit snapshot refresh control');
     assert.ok(html.includes('window.location.reload()'),'refresh must request a new server snapshot');
+    assert.ok(html.includes('id="task-activity-table"'),'dashboard must expose persisted linked task activity');
   }finally{
     try{child.stdin.end()}catch{}
     try{child.kill()}catch{}
