@@ -32,7 +32,7 @@ main{min-width:0;padding:28px clamp(18px,4vw,52px) 48px;max-width:1600px;width:1
 .stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}.stat{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px;min-width:0}.stat label{color:var(--muted);font-size:11px}.stat strong{display:block;font-size:23px;letter-spacing:-.04em;margin-top:4px;font-weight:680}.stat small{display:block;color:var(--muted);font-size:10px;margin-top:2px}
 .panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px;min-width:0}.split{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(260px,.75fr);gap:12px}.kv{display:grid;grid-template-columns:140px 1fr;gap:8px;padding:8px 0;border-bottom:1px solid var(--line)}.kv:last-child{border:0}.kv span:first-child{color:var(--muted)}.muted{color:var(--muted)}.mono{font-family:ui-monospace,SFMono-Regular,monospace;font-size:11px;overflow-wrap:anywhere}
 .table-wrap{overflow:auto}table{width:100%;border-collapse:collapse;font-size:11px}th{text-align:left;color:var(--muted);font-weight:600;padding:8px;border-bottom:1px solid var(--line);white-space:nowrap}td{padding:9px 8px;border-bottom:1px solid var(--line);vertical-align:top}tr:last-child td{border:0}
-.tag{display:inline-flex;border:1px solid var(--line);border-radius:5px;padding:2px 6px;color:var(--muted);font-size:10px;white-space:nowrap}.tag.good{color:var(--green);border-color:color-mix(in srgb,var(--green) 35%,var(--line))}.tag.warn{color:var(--amber)}
+.tag{display:inline-flex;border:1px solid var(--line);border-radius:5px;padding:2px 6px;color:var(--muted);font-size:10px;white-space:nowrap}.tag.good{color:var(--green);border-color:color-mix(in srgb,var(--green) 35%,var(--line))}.tag.warn{color:var(--amber)}.refresh{cursor:pointer;background:var(--panel);color:var(--ink);font:inherit}.refresh:hover{border-color:var(--accent)}
 .toolbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.toolbar select,.toolbar input{border:1px solid var(--line);background:var(--panel);border-radius:7px;padding:7px 9px;color:var(--ink)}.toolbar input{min-width:180px}
 .graph-layout{display:grid;grid-template-columns:minmax(0,1fr) 260px;gap:12px}.graph-stage{background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden;min-height:470px}.graph-stage svg{width:100%;height:470px;display:block}.edge{stroke:var(--muted);stroke-opacity:.32;stroke-width:1.1}.edge.derived{stroke-dasharray:4 4;stroke:var(--amber);stroke-opacity:.75}.node{cursor:pointer}.node circle{stroke-width:1.5;fill:var(--panel)}.node text{font-size:10px;fill:var(--ink);pointer-events:none}.node.selected circle{stroke:var(--accent);stroke-width:3}.node circle.file{stroke:var(--accent)}.node circle.symbol{stroke:#8c65c7}.node circle.feature{stroke:var(--green)}.node circle.test,.node circle.checkpoint{stroke:var(--amber)}.node circle.task{stroke:var(--green)}.node circle.incident{stroke:var(--red)}.node circle.hypothesis{stroke:#8c65c7}
 .detail{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px}.detail h3{font-size:13px;margin:0 0 10px}.legend{display:flex;gap:12px;flex-wrap:wrap;color:var(--muted);font-size:10px;margin-top:10px}.legend i{display:inline-block;width:8px;height:8px;border:1px solid currentColor;border-radius:50%;margin-right:4px}
@@ -63,7 +63,7 @@ ul.clean{padding-left:18px;color:var(--muted);font-size:11px}ul.clean li{margin:
 <main>
 <header class="top">
   <div><div class="eyebrow">Engineering intelligence</div><h1 id="page-title">Overview</h1><div class="sub" id="workspace-label">Workspace data is scoped to the authorized active session.</div></div>
-  <div class="runtime"><span class="dot" id="runtime-dot"></span><span id="runtime-label">Checking session</span><span class="tag" id="mode-tag">Unknown mode</span></div>
+  <div class="runtime"><span class="dot" id="runtime-dot"></span><span id="runtime-label">Checking session</span><span class="tag" id="mode-tag">Unknown mode</span><button class="tag refresh" id="refresh-dashboard" type="button" aria-label="Refresh dashboard snapshot">Refresh</button></div>
 </header>
 
 <section class="view active" id="view-overview">
@@ -106,6 +106,8 @@ ul.clean{padding-left:18px;color:var(--muted);font-size:11px}ul.clean li{margin:
 <section class="view" id="view-tasks">
   <div class="section-head" style="margin-top:0"><div><h2>Tasks & recovery</h2><p>Explicitly persisted task records. No transcript scraping or inferred task links.</p></div></div>
   <div class="panel table-wrap" id="task-table"></div>
+  <div class="section-head"><div><h2>Linked task activity</h2><p>Supported tool events from explicitly linked task conversations.</p></div></div>
+  <div class="panel table-wrap" id="task-activity-table"></div>
   <div class="notice">Task checkpoints, task-to-file links, incidents and hypotheses are only shown when the underlying records exist. This snapshot does not fabricate graph edges between them.</div>
 </section>
 
@@ -169,6 +171,7 @@ function renderOverview(){
   ['Source revision',DATA.workspace?.revision||'Not indexed'],
   ['Index state',DATA.workspace?.indexed?'Indexed':'No index data'],
   ['Workspace source',DATA.workspace?.source==='database_history'?'Saved database history':'Active session'],
+  ['Snapshot refreshed',when(DATA.generated_at)],
   ['Session last seen',when(DATA.session?.last_seen)],
   ['Last hook event',DATA.session?.last_hook_event||'Not observed'],
   ['Invocation number',DATA.session?.invocation_num??'Not observed'],
@@ -275,7 +278,9 @@ function renderVerification(){
 }
 function renderTasks(){
  const tasks=Array.isArray(DATA.tasks)?DATA.tasks:[];
+ const events=Array.isArray(DATA.taskActivity)?DATA.taskActivity:[];
  $('task-table').innerHTML=tasks.length?table(['Task','Phase','Status','Version','Updated'],tasks.map(t=>[t.goal,t.phase,t.status,'v'+t.version,when(t.updated_at)])):'<div class="empty"><strong>No persisted tasks</strong>Task memory appears after an explicit task_start or checkpoint operation.</div>';
+ $('task-activity-table').innerHTML=events.length?table(['Timestamp','Task','Tool','Activity','Outcome'],events.map(x=>[when(x.created_at),String(x.task_id).slice(0,12),x.tool_name,x.kind,x.outcome])):'<div class="empty"><strong>No linked task activity</strong>Activity appears only after supported tool events in an explicitly linked task conversation.</div>';
 }
 function renderPrivacy(){
  $('privacy-meta').innerHTML=[
@@ -291,6 +296,7 @@ function renderPrivacy(){
  $('limits').innerHTML+='<li>The dashboard cannot independently verify whether the host has disabled or unloaded the plugin. No unsupported composer injection is used.</li>';
 }
 renderOverview();renderCapabilities();renderGraph();renderActivity();renderVerification();renderTasks();renderPrivacy();
+$('refresh-dashboard').addEventListener('click',()=>window.location.reload());
 $('graph-kind').addEventListener('change',renderGraph);$('graph-search').addEventListener('input',renderGraph);$('graph-source').addEventListener('change',()=>{ $('graph-kind').value='all'; $('node-detail').innerHTML='<h3>Node details</h3><p class="muted">Select a node to inspect its source metadata and connected relations.</p>'; renderGraph(); });
 </script>
 </body>

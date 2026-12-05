@@ -102,6 +102,7 @@ function dashboardSnapshot(){
   const mode=getPilahMode();
   const guidance=readDashboardGuidance();
   const snapshot={
+    generated_at:new Date().toISOString(),
     version:server.version,
     database:{
       schema_version:Number(engine.store.get("SELECT value FROM meta WHERE key='schema_version'")?.value)||0,
@@ -158,6 +159,9 @@ function dashboardSnapshot(){
       .filter(e=>ids.has(e.source)&&ids.has(e.target))
       .map(e=>({source:e.source,target:e.target,kind:e.kind,basis:e.basis,state:e.state}));
     const tasks=engine.store.all('SELECT id,goal,status,phase,version,updated_at FROM tasks WHERE workspace_id=? ORDER BY updated_at DESC LIMIT 30',wsId);
+    const taskActivity=engine.store.all(
+      'SELECT task_id,kind,tool_name,outcome,created_at FROM task_activity WHERE workspace_id=? ORDER BY created_at DESC LIMIT 30',wsId
+    );
     const workNodes=[],workEdges=[];
     const taskIds=tasks.map(task=>task.id);
     const checkpoints=taskIds.length?engine.store.all(
@@ -217,6 +221,7 @@ function dashboardSnapshot(){
     snapshot.workspace={name:path.basename(root),revision:revision?.id||null,indexed:counts.files>0,source:selectedWorkspace.source,registered:true};
     snapshot.graph={nodes,edges,counts,status:counts.nodes?'available':'empty'};
     snapshot.tasks=tasks;
+    snapshot.taskActivity=taskActivity;
     snapshot.workGraph={nodes:workNodes.slice(0,240),edges:workEdges.slice(0,480),counts:{nodes:workNodes.length,relations:workEdges.length},status:workNodes.length?'available':'empty'};
     snapshot.skills=skillRows;
     snapshot.activity=activity;
