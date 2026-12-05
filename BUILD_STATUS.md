@@ -55,7 +55,7 @@ The mode is stored in `~/.config/pilah/settings.json`. The supported read comman
 
 | Required evidence | Current state |
 |---|---|
-| H01–H06 installed-host validation in Antigravity App, IDE and CLI | **Not independently verified** |
+| H01–H07 installed-host validation in Antigravity App, IDE and CLI | **Not independently verified** |
 | Fresh, resumed, continued, handoff and subagent conversation behavior on the user's installed host | **Requires manual host testing** |
 | Skill discovery, recommendation, host-read confirmation and actual model use | **Requires host-level evidence** |
 | F01–F18 independently controlled application scenarios | **Not independently verified** |
