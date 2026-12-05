@@ -19,6 +19,14 @@ test('reset utility previews first, backs up PILAH state, and preserves plugin i
   fs.mkdirSync(workspace,{recursive:true});
   fs.writeFileSync(path.join(pilahConfig,'data','pilah.sqlite'),'pilah-db');
   fs.writeFileSync(path.join(pilahConfig,'settings.json'),'{}');
+  const legacyA2a=path.join(home,'.config','a2a');
+  const legacyVerifykit=path.join(home,'.config','verifykit');
+  fs.mkdirSync(legacyA2a,{recursive:true});
+  fs.mkdirSync(legacyVerifykit,{recursive:true});
+  fs.writeFileSync(path.join(legacyA2a,'settings.json'),'{"mode":"always-on"}');
+  fs.writeFileSync(path.join(legacyA2a,'allowed-workspaces.json'),'{"allowed":[]}');
+  fs.writeFileSync(path.join(legacyVerifykit,'settings.json'),'{"compact":false}');
+  fs.writeFileSync(path.join(legacyVerifykit,'allowed-workspaces.json'),'{"allowed":[]}');
   fs.writeFileSync(path.join(customData,'pilah.sqlite'),'custom-db');
   fs.writeFileSync(path.join(pluginData,'pilah.sqlite'),'plugin-db');
   fs.writeFileSync(path.join(pluginInstall,'plugin.json'),'{"name":"pilah"}');
@@ -44,6 +52,12 @@ test('reset utility previews first, backs up PILAH state, and preserves plugin i
     assert.ok(previewJson.targets.some(x=>x.path===canonicalPilahConfig),preview.stdout);
     assert.ok(previewJson.targets.some(x=>x.path===canonicalCustomData));
     assert.ok(previewJson.targets.some(x=>x.path===canonicalPluginData));
+    for(const legacyFile of [
+      path.join(legacyA2a,'settings.json'),
+      path.join(legacyA2a,'allowed-workspaces.json'),
+      path.join(legacyVerifykit,'settings.json'),
+      path.join(legacyVerifykit,'allowed-workspaces.json'),
+    ])assert.ok(previewJson.targets.some(x=>x.path===canonicalize(legacyFile)),preview.stdout);
     assert.ok(fs.existsSync(path.join(pilahConfig,'data','pilah.sqlite')));
     assert.ok(fs.existsSync(path.join(pluginData,'pilah.sqlite')));
 
@@ -54,6 +68,8 @@ test('reset utility previews first, backs up PILAH state, and preserves plugin i
     assert.ok(!fs.existsSync(pilahConfig));
     assert.ok(!fs.existsSync(customData));
     assert.ok(!fs.existsSync(pluginData));
+    assert.ok(!fs.existsSync(legacyA2a));
+    assert.ok(!fs.existsSync(legacyVerifykit));
     assert.equal(fs.readFileSync(path.join(pluginInstall,'plugin.json'),'utf8'),'{"name":"pilah"}');
     assert.equal(fs.readFileSync(path.join(workspace,'important.txt'),'utf8'),'keep');
     assert.ok(fs.existsSync(result.backup_directory));
