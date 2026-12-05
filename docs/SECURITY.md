@@ -12,7 +12,7 @@
 
 - No automatic `npm install` or arbitrary script execution in project folders.
 - No general `exec`, shell command, write-file, Git mutation, or browser-control MCP tool.
-- Hooks (`hooks.json`) use `SessionStart` and targeted `PostToolUse` to record bounded metadata, native test-run observations and explicitly changed Antigravity brain Markdown snapshots where permitted. They do not run arbitrary project commands, modify repository source, or use `PreInvocation`.
+- Hooks (`hooks.json`) use `SessionStart`, `PreInvocation`, `PostInvocation`, targeted `PreToolUse`, and targeted `PostToolUse` events. They record bounded session/tool metadata, native test-run observations and explicitly changed Antigravity brain Markdown snapshots where permitted. The combined `PreInvocation` hook refreshes the active-session heartbeat and only offers a high-confidence Skill hint in explicit Always-On mode; default On-Demand mode injects no guidance. Hooks do not run arbitrary project commands or modify repository source.
 - No scanning symlink targets, `.env`, keys, credentials, lockfiles, `node_modules`, `vendor`, `.git`, build outputs, or generated caches.
 - No cross-workspace retrieval and no automatic reuse of history from a project with the same basename.
 
@@ -30,7 +30,7 @@ Unit/integration tests include path traversal, hidden secrets, lockfiles, symlin
 
 ## Privacy
 
-Core MCP, hooks and local analysis make **no automatic outbound network requests**. The explicitly invoked `refresh` CLI command talks only to loopback `ANTIGRAVITY_LS_ADDRESS`; the separate optional `pilah stats` CLI command invokes an authenticated local `gh api` client to fetch GitHub repository traffic metrics over the network. Those repository clone/view counts **do not prove distinct installations**. No source code is uploaded. The allowlist and settings reside under `~/.config/pilah/`; the SQLite database (`the existing SQLite database`) resides in `PLUGIN_DATA` / `~/.gemini/antigravity/plugin_data/pilah` or `~/.config/pilah/data`. Transcript reading is local-only and read-only, skipping subagent transcripts on fallback.
+Core MCP, hooks and local analysis make **no automatic outbound network requests**. The explicitly invoked `refresh` CLI command talks only to loopback `ANTIGRAVITY_LS_ADDRESS`; the separate optional `pilah stats` CLI command invokes an authenticated local `gh api` client to fetch GitHub repository traffic metrics over the network. Those repository clone/view counts **do not prove distinct installations**. No source code is uploaded. The allowlist and settings reside under `~/.config/pilah/`; the canonical SQLite database resides in `~/.config/pilah/data`. `PLUGIN_DATA` is treated only as a legacy migration source because the documented host environment contract does not guarantee it is shared with lifecycle hook processes. Transcript reading is local-only and read-only, skipping subagent transcripts on fallback.
 
 ## Publication security
 
