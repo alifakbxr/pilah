@@ -103,6 +103,10 @@ function dashboardSnapshot(){
   const guidance=readDashboardGuidance();
   const snapshot={
     version:server.version,
+    database:{
+      schema_version:Number(engine.store.get("SELECT value FROM meta WHERE key='schema_version'")?.value)||0,
+      sqlite_user_version:Number(engine.store.get('PRAGMA user_version')?.user_version)||0
+    },
     mode,
     compact_mode:getCompactMode(),
     auto_trust:getAutoTrustMode(),
