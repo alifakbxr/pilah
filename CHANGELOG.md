@@ -4,6 +4,8 @@ All notable PILAH source changes are documented here. Versions in this file desc
 
 ## [1.3.0] - 2026-12-04
 
+- **Documentation refresh (6 December 2026):** aligned installation, mode configuration, hook lifecycle, Continue Chat heartbeat, dashboard evidence boundaries, legacy-state reset, and host acceptance guidance with the current merged 1.3.0 source. Documented the clean-install preflight separately from live IDE acceptance.
+
 - **Continue Chat and dashboard data continuity:** consolidated session heartbeat and Skill guidance into one explicit PreInvocation hook, enabled the hook group, resolve dashboard session/guidance records across plugin and user data locations, and show actionable diagnostics instead of silently empty dashboard sections. No automatic workspace indexing or inferred activity is introduced.
 
 - **Antigravity customization budget:** all four MCP tools now use lazy discovery, the plugin opts into the validated minimal schema projection, and Skill routing metadata is shorter. Runtime argument validation and the complete tool/action surface remain unchanged. Local preflight now checks the configured schema profile and lazy/eager split.

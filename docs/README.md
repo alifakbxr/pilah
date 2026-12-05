@@ -2,7 +2,7 @@
 
 Technical documentation index for **PILAH** (*Project Intelligence, Logic, Analysis & Handoffs*) on Google Antigravity.
 
-Official repository: [alifakbxr/pilah](https://github.com/alifakbxr/pilah). Stable source baseline: **1.3.0**. Package publication for 1.3.0 remains blocked by independent authorization. Registry publication requires independent authorization.
+Official repository: [alifakbxr/pilah](https://github.com/alifakbxr/pilah). Stable source baseline: **1.3.0**. Package publication for 1.3.0 remains blocked pending independent authorization.
 
 [Changelog](../CHANGELOG.md) · [Build status](../BUILD_STATUS.md) · [Quick start](../README.md).
 
@@ -28,8 +28,8 @@ Official repository: [alifakbxr/pilah](https://github.com/alifakbxr/pilah). Stab
 ## 2. Testing, Efficiency & Releases
 
 - [MCP Lifecycle Diagnostics](MCP_LIFECYCLE_DIAGNOSTICS.md): Dual-era modern discovery and legacy initialize lifecycle probes, isolated runtime preflight, and eager/lazy contract checks.
-- [Host Validation](HOST_VALIDATION.md): Local preflight procedures for verifying plugin registration on `agy` CLI.
-- [Clean Reinstall](CLEAN_REINSTALL.md): Dry-run-first reset, backup, GitHub reinstall and first-run acceptance.
+- [Host Validation](HOST_VALIDATION.md): CLI registration checks, Always-On/On-Demand behavior, hook lifecycle, and live IDE acceptance boundaries.
+- [Clean Reinstall](CLEAN_REINSTALL.md): Dry-run-first reset, legacy-state backup, GitHub reinstall, workspace re-authorization, mode setup and first-run acceptance.
 - [Headless Capture Audit](HEADLESS_CAPTURE_AUDIT.md): Offline metadata-only analysis of CLI token captures, quota errors and permission-denied runs.
 - [CI Efficiency & Runner Budget](CI_EFFICIENCY.md): GitHub Actions runner configuration for fast and resource-efficient testing.
 - [Release Process & Registry Verification](RELEASE.md): Pre-release checklist and package publication verification.

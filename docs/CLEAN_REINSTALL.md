@@ -49,8 +49,10 @@ Uninstall the old plugin and install directly from the GitHub repository. Do not
 
 ```bash
 agy plugin uninstall pilah
+# Uninstall may remove the directory that your terminal is currently inside.
+cd ~
 agy plugin install https://github.com/alifakbxr/pilah
-agy plugin validate --strict ~/.gemini/config/plugins/pilah
+agy plugin validate "$HOME/.gemini/config/plugins/pilah" --strict --json
 agy plugin list --json
 ```
 
@@ -83,13 +85,15 @@ node ~/.gemini/config/plugins/pilah/scripts/pilah.mjs allow "$PWD"
 node ~/.gemini/config/plugins/pilah/scripts/pilah.mjs inspect "$PWD"
 ```
 
-5. Open the PILAH dashboard and use Refresh. The graph should now show the indexed workspace. The activity and task panels remain evidence-based: they only show records that were actually persisted.
-6. Start a conversation, continue it, and check that the active session timestamp changes. A new or continued conversation should update the same canonical data store.
+5. Open the PILAH dashboard and use Refresh. The graph should now show the indexed workspace. The activity and task panels remain evidence-based: they only show records that were actually persisted. A blank activity panel is not proof of a broken install; first confirm that a hook heartbeat exists and that the selected workspace is authorized.
+6. Start a conversation, continue it, and check that the active session timestamp changes. `PreInvocation` and `PostInvocation` refresh the same session identity, including Continue Chat, when the host supplies the expected event payload.
 
 ## Important behavior
 
 - The default data directory is ~/.config/pilah/data. Hooks and MCP use this same process-independent location.
 - PILAH_DATA_DIR is an explicit override. For the clean default installation, remove it from your shell and desktop-launch environment before starting Antigravity. If you intentionally keep it, the exact same value must be inherited by hook and MCP processes.
 - PLUGIN_DATA is not used as the default data directory because Antigravity documents it for plugin MCP server processes, not as a shared hook/MCP environment contract. A previous plugin-private database is considered a migration source when safe to do so.
-- PILAH defaults to on-demand mode. Installing the plugin does not automatically scan every project or populate the source graph. Run an explicit inspect/context operation for each authorized workspace.
+- PILAH defaults to **On-Demand** mode. Installing the plugin does not automatically scan every project or populate the source graph. Run an explicit inspect/context operation for each authorized workspace. To test proactive guidance, enable it explicitly with `node scripts/pilah.mjs mode always-on`; verify with `node scripts/pilah.mjs mode status`. The standalone command `node scripts/pilah.mjs status` is unsupported.
+- Always-On injects a short native-first policy at `SessionStart` and enables high-confidence Skill hints at `PreInvocation`; it does not automatically call any MCP tool. All four MCP tools remain lazy. A workspace must be authorized for Skill guidance and workspace-scoped MCP access.
+- A full reset clears active workspace grants and user mode settings. Re-authorize each project and re-enable Always-On after reinstall if that is the intended test configuration. The reset backup is retained under `~/.local/share/pilah-reset-backups/` until the fresh install is accepted.
 - A passing local MCP check proves stdio and schema compatibility only. It does not prove that the Antigravity host loaded the plugin, selected a tool, or executed a lifecycle hook. Those require the first-run acceptance steps above.
