@@ -6,7 +6,7 @@ PILAH is a **local-first, native-first engineering support layer** for Google An
 
 - **Plugin:** `plugin.json`, `mcp_config.json`, `hooks.json`, `rules/AGENTS.md`, `skills/pilah/SKILL.md`.
 - **Four public MCP tools:** `pilah_context`, `pilah_impact`, `pilah_verify`, `pilah_evidence`. They use JSON-RPC 2.0 over stdio and require an authorized absolute workspace. All four tools are lazy-loaded to avoid per-turn schema injection; the host retrieves each cached schema on demand.
-- **Identity and migration:** public MCP calls use only `pilah_*`, and the sole CLI is `scripts/pilah.mjs`. Retired CLI and tool aliases are removed. Existing local settings, grants, release trust records and databases are read only as migration inputs; new writes use `~/.config/pilah`, `PILAH_DATA_DIR`/`PLUGIN_DATA`, and `pilah.sqlite`. Migration sources are preserved, not destructively deleted.
+- **Identity and migration:** public MCP calls use only `pilah_*`, and the sole CLI is `scripts/pilah.mjs`. Retired CLI and tool aliases are removed. Existing local settings, grants, release trust records and databases are read only as migration inputs; new writes use the shared `~/.config/pilah` store (or an explicit `PILAH_DATA_DIR` override) and `pilah.sqlite`. The host-provided `PLUGIN_DATA` is treated only as a migration source because Antigravity documents it for MCP server processes, not as a shared hook/MCP environment contract. Migration sources are preserved, not destructively deleted.
 - **Runtime:** Node.js >=22.13.0 with built-in SQLite, no third-party npm runtime dependency, no automatic network service and no arbitrary project-command MCP tool.
 
 ## Components
