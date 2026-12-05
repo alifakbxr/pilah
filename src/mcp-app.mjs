@@ -141,9 +141,11 @@ document.querySelectorAll('[data-go]').forEach(b=>b.addEventListener('click',()=
 function renderOverview(){
  const c=graph.counts||{};
  const health=[];
- if(DATA.session?.status!=='observed')health.push('No PreInvocation session has been observed yet. Confirm the plugin hook is enabled and restart Antigravity.');
+ if(DATA.session?.status!=='observed')health.push(DATA.workspace?.source==='database_history'
+  ? 'Showing saved database records for an authorized workspace. No recent hook heartbeat is available, so live session execution is not confirmed.'
+  : 'No PreInvocation or PostInvocation hook has been observed. Confirm the plugin hook is enabled and inspect Antigravity’s loaded hook list.');
  else if(!DATA.workspace?.name)health.push('A session was observed, but no authorized workspace could be resolved. Reopen the project as a trusted workspace.');
- else if(!DATA.workspace?.indexed)health.push('Workspace is connected, but no source index exists yet. Run pilah_context with action "inspect" or "index" to populate the source graph.');
+ else if(!DATA.workspace?.indexed)health.push('Workspace is connected, but no source index exists yet. Run pilah_context with action "inspect" to build the source graph.');
  if(!activity.length)health.push('No activity telemetry has been recorded yet. It appears only after supported tool operations.');
  if(DATA.skill_guidance?.status==='unknown')health.push('Skill guidance has not reported a PreInvocation result in the shared data store.');
  $('data-health').innerHTML=health.length?'<strong>Data collection status</strong><ul class="clean" style="margin:6px 0 0">'+health.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>':'<strong>Data collection is active.</strong> Workspace and activity sections reflect records observed by PILAH.';
@@ -154,14 +156,19 @@ function renderOverview(){
   stat('Verification runs',num(DATA.evidence?.runs),'Persisted run records')
  ].join('');
  $('workspace-label').textContent=DATA.workspace?.name?DATA.workspace.name+' · '+(DATA.workspace.revision||'Revision not indexed'):'No authorized active workspace';
- $('runtime-label').textContent=DATA.session?.status==='observed'?'Session observed':'Session not observed';
+ $('runtime-label').textContent=DATA.session?.status==='observed'
+  ? 'Hook observed'+(DATA.session?.last_hook_event?' · '+DATA.session.last_hook_event:'')
+  : DATA.workspace?.source==='database_history'?'Database history loaded':'No hook heartbeat';
  $('runtime-dot').classList.toggle('ok',DATA.session?.status==='observed');
  $('mode-tag').textContent=DATA.mode==='always-on'?'Always-on':DATA.mode==='on-demand'?'On-demand':'Unknown';
  $('workspace-meta').innerHTML=[
   ['Workspace',DATA.workspace?.name||'Unavailable'],
   ['Source revision',DATA.workspace?.revision||'Not indexed'],
   ['Index state',DATA.workspace?.indexed?'Indexed':'No index data'],
+  ['Workspace source',DATA.workspace?.source==='database_history'?'Saved database history':'Active session'],
   ['Session last seen',when(DATA.session?.last_seen)],
+  ['Last hook event',DATA.session?.last_hook_event||'Not observed'],
+  ['Invocation number',DATA.session?.invocation_num??'Not observed'],
   ['Compact responses',DATA.compact_mode?'Enabled':'Disabled'],
   ['Auto-trust',DATA.auto_trust||'Unknown']
  ].map(([k,v])=>'<div class="kv"><span>'+esc(k)+'</span><strong>'+esc(v)+'</strong></div>').join('');
@@ -203,7 +210,8 @@ function renderCapabilities(){
  $('cap-list').innerHTML=capabilities.map(([name,desc,source])=>{
   const observed=capabilityObserved(source);
   const evidence=source==='context_guardian'?'Configuration not verifiable':observed?'Observed in available records':'No usage evidence in this snapshot';
-  return '<article class="cap"><div class="cap-top"><strong>'+esc(name)+'</strong>'+tag('Available')+'</div><p>'+esc(desc)+'</p><small>Usage: '+esc(evidence)+'</small></article>';
+  const status=source==='context_guardian'?'Not verified':observed?'Observed':'Implemented';
+  return '<article class="cap"><div class="cap-top"><strong>'+esc(name)+'</strong>'+tag(status,observed?'good':'')+'</div><p>'+esc(desc)+'</p><small>Usage: '+esc(evidence)+'</small></article>';
  }).join('');
 }
 let activeGraph='source';
