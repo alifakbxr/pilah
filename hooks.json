@@ -1,6 +1,7 @@
 {
  "pilah-session-telemetry":{
-  "PreInvocation":[{"type":"command","command":"node ./scripts/skill-hook.mjs","timeout":5},{"type":"command","command":"node ./scripts/hook.mjs","timeout":5}],
+  "enabled":true,
+  "PreInvocation":[{"type":"command","command":"node ./scripts/pre-invocation-hook.mjs","timeout":8}],
   "SessionStart":[{"type":"command","command":"node ./scripts/hook.mjs","timeout":5}],
   "PostToolUse":[
    {"matcher":"run_command","hooks":[{"type":"command","command":"node ./scripts/hook.mjs","timeout":5}]},

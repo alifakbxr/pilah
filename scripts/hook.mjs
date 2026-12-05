@@ -395,8 +395,8 @@ export function handleHookEvent(payload, { baseDir = dataDir() } = {}) {
 
   if (event === 'PreInvocation') {
     // Antigravity can continue an existing conversation without emitting a new
-    // SessionStart. Refresh only session metadata here; skill-hook.mjs owns
-    // PreInvocation guidance so it is not calculated and injected twice.
+    // SessionStart. The combined PreInvocation entrypoint runs Skill guidance
+    // immediately after this session heartbeat is recorded.
     recordActiveSession(payload, baseDir);
     return {};
   } else if (event === 'SessionStart') {

@@ -68,6 +68,7 @@ ul.clean{padding-left:18px;color:var(--muted);font-size:11px}ul.clean li{margin:
 
 <section class="view active" id="view-overview">
   <div class="stats" id="overview-stats"></div>
+  <div class="notice" id="data-health" role="status"></div>
   <div class="section-head"><div><h2>Workspace snapshot</h2><p>Current indexed source state, not runtime behavior.</p></div></div>
   <div class="split">
     <div class="panel" id="workspace-meta"></div>
@@ -139,6 +140,13 @@ document.querySelectorAll('[data-go]').forEach(b=>b.addEventListener('click',()=
 
 function renderOverview(){
  const c=graph.counts||{};
+ const health=[];
+ if(DATA.session?.status!=='observed')health.push('No PreInvocation session has been observed yet. Confirm the plugin hook is enabled and restart Antigravity.');
+ else if(!DATA.workspace?.name)health.push('A session was observed, but no authorized workspace could be resolved. Reopen the project as a trusted workspace.');
+ else if(!DATA.workspace?.indexed)health.push('Workspace is connected, but no source index exists yet. Run pilah_context with action "inspect" or "index" to populate the source graph.');
+ if(!activity.length)health.push('No activity telemetry has been recorded yet. It appears only after supported tool operations.');
+ if(DATA.skill_guidance?.status==='unknown')health.push('Skill guidance has not reported a PreInvocation result in the shared data store.');
+ $('data-health').innerHTML=health.length?'<strong>Data collection status</strong><ul class="clean" style="margin:6px 0 0">'+health.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>':'<strong>Data collection is active.</strong> Workspace and activity sections reflect records observed by PILAH.';
  $('overview-stats').innerHTML=[
   stat('Indexed files',num(c.files),'Current workspace index'),
   stat('Graph nodes',num(c.nodes),'Files, symbols, features, tests'),

@@ -73,8 +73,8 @@ test('#51: hook manifest registers native edit and PreInvocation events',()=>{
  const triggers=groups.flatMap(g=>Object.keys(g));
  assert.equal(triggers.includes('PreInvocation'),true);
  const pre=groups.flatMap(g=>g.PreInvocation||[]);
- assert.ok(pre.some(x=>x.command==='node ./scripts/skill-hook.mjs'));
- assert.ok(pre.some(x=>x.command==='node ./scripts/hook.mjs'),'Continue Chat must refresh active-session metadata on each invocation');
+ assert.ok(pre.some(x=>x.command==='node ./scripts/pre-invocation-hook.mjs'));
+ assert.equal(pre.length,1,'session heartbeat and Skill guidance share one PreInvocation process');
  const matchers=groups.flatMap(g=>g.PostToolUse||[]).map(x=>x.matcher);
  for(const tool of ['write_file','edit_file','write_to_file','replace_file_content','multi_replace_file_content'])
   assert.ok(matchers.some(m=>new RegExp(m).test(tool)),tool);

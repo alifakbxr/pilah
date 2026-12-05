@@ -317,3 +317,37 @@ test('legacy MCP results retain the pre-2026 wire shape without resultType',asyn
   assert.equal(listed.result._meta,undefined);
  }finally{await close()}
 });
+
+test('dashboard resolves hook session metadata written to the shared user data fallback',async()=>{
+ const pluginData=path.join(os.tmpdir(),'pilah-plugin-data-'+process.pid);
+ const {temp,ask,close}=spawnServer({PILAH_DATA_DIR:undefined,PLUGIN_DATA:pluginData});
+ try{
+  const homeData=path.join(temp,'.config','pilah','data');
+  const workspace=path.join(temp,'shared-workspace');
+  fs.mkdirSync(workspace,{recursive:true});
+  const config=path.join(temp,'.config','pilah');
+  fs.mkdirSync(config,{recursive:true});
+  fs.writeFileSync(path.join(config,'allowed-workspaces.json'),JSON.stringify({version:1,allowed:[fs.realpathSync(workspace)],revoked:[]}));
+  fs.mkdirSync(homeData,{recursive:true});
+  const now=new Date().toISOString();
+  fs.writeFileSync(path.join(homeData,'active-session.json'),JSON.stringify({
+   updatedAt:now,
+   latest:{conversationId:'shared-hook-session',workspacePaths:[workspace],cwd:workspace,updatedAt:now},
+   byWorkspace:{[workspace]:{conversationId:'shared-hook-session',updatedAt:now}}
+  }));
+  fs.writeFileSync(path.join(homeData,'skill-guidance-status.json'),JSON.stringify({
+   schema:'pilah-skill-guidance-status-v1',status:'disabled',conversation_hash:'redacted',skills:[],updated_at:now
+  }));
+  const init=await ask({jsonrpc:'2.0',id:1,method:'initialize',params:{protocolVersion:'2025-03-26',capabilities:{},clientInfo:{name:'dashboard-fallback',version:'1'}}});
+  assert.equal(init.result.serverInfo.name,'pilah');
+  const html=await ask({jsonrpc:'2.0',id:2,method:'resources/read',params:{uri:'ui://pilah/app.html'}});
+  const body=html.result.contents[0].text;
+  assert.match(body,/"status":"observed"/);
+  assert.match(body,/"status":"disabled"/);
+  assert.ok(body.includes('shared-workspace'));
+  assert.ok(!body.includes(temp));
+ }finally{
+  await close();
+  fs.rmSync(pluginData,{recursive:true,force:true});
+ }
+});
