@@ -2,7 +2,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
-import {getHomeDir,legacyDataDirs} from '../src/security.mjs';
+import {getHomeDir,legacyDataDirs,settingsPath,allowlistPath} from '../src/security.mjs';
 
 const args=process.argv.slice(2);
 const confirm=args.includes('--confirm-reset');
@@ -49,22 +49,17 @@ function hasPilahMarker(target){
   try{
     const st=fs.lstatSync(target);
     if(st.isSymbolicLink())return false;
-    if(st.isFile())return ['settings.json','allowed-workspaces.json'].includes(path.basename(target))
-      || /^(?:pilah|a2a|verifykit)\.sqlite$/.test(path.basename(target));
+    if(st.isFile())return ['settings.json','allowed-workspaces.json'].includes(path.basename(target));
     if(!st.isDirectory())return false;
-    const names=new Set(fs.readdirSync(target));
-    return ['pilah.sqlite','a2a.sqlite','verifykit.sqlite','active-session.json',
-      'skill-guidance-status.json','last-test-run.json','pending-tests'].some(name=>names.has(name));
+    const names=fs.readdirSync(target);
+    return names.some(name=>/\.sqlite(?:-wal|-shm)?$/i.test(name))
+      || ['active-session.json','skill-guidance-status.json','last-test-run.json','pending-tests'].some(name=>names.includes(name));
   }catch{return false}
 }
 
 add('PILAH user configuration',path.join(home,'.config','pilah'),{always:true});
-add('legacy A2A data',path.join(home,'.config','a2a','data'));
-add('legacy A2A settings',path.join(home,'.config','a2a','settings.json'));
-add('legacy A2A workspace grants',path.join(home,'.config','a2a','allowed-workspaces.json'));
-add('legacy VerifyKit data',path.join(home,'.config','verifykit','data'));
-add('legacy VerifyKit settings',path.join(home,'.config','verifykit','settings.json'));
-add('legacy VerifyKit workspace grants',path.join(home,'.config','verifykit','allowed-workspaces.json'));
+add('legacy settings',settingsPath());
+add('legacy workspace grants',allowlistPath());
 
 if(process.env.PILAH_DATA_DIR?.trim())add('explicit PILAH_DATA_DIR',process.env.PILAH_DATA_DIR,{explicit:true});
 if(process.env.PLUGIN_DATA?.trim()&&path.basename(path.resolve(process.env.PLUGIN_DATA)).toLowerCase()==='pilah')
@@ -75,10 +70,8 @@ try{
   const geminiRoot=path.join(home,'.gemini');
   for(const entry of fs.readdirSync(geminiRoot,{withFileTypes:true})){
     if(!entry.isDirectory()||!/^antigravity(?:-|$)/i.test(entry.name))continue;
-    for(const pluginDataName of ['pilah','a2a','verifykit']){
-      const candidate=path.join(geminiRoot,entry.name,'plugin_data',pluginDataName);
-      if(hasPilahMarker(candidate))add('Antigravity '+entry.name+' '+pluginDataName+' plugin data',candidate);
-    }
+    const candidate=path.join(geminiRoot,entry.name,'plugin_data','pilah');
+    if(hasPilahMarker(candidate))add('Antigravity '+entry.name+' PILAH plugin data',candidate);
   }
 }catch{}
 
