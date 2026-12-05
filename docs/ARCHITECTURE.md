@@ -4,10 +4,21 @@ PILAH is a **local-first, native-first engineering support layer** for Google An
 
 ## Runtime surface
 
-- **Plugin:** `plugin.json`, `mcp_config.json`, `hooks.json`, `rules/AGENTS.md`, `skills/pilah/SKILL.md`.
+- **Plugin:** `plugin.json`, `mcp_config.json`, `hooks.json`, `rules/AGENTS.md`, `skills/pilah/SKILL.md`. The current hook group is `pilah-session-telemetry` and is enabled in the plugin manifest.
 - **Four public MCP tools:** `pilah_context`, `pilah_impact`, `pilah_verify`, `pilah_evidence`. They use JSON-RPC 2.0 over stdio and require an authorized absolute workspace. All four tools are lazy-loaded to avoid per-turn schema injection; the host retrieves each cached schema on demand.
 - **Identity and migration:** public MCP calls use only `pilah_*`, and the sole CLI is `scripts/pilah.mjs`. Retired CLI and tool aliases are removed. Existing local settings, grants, release trust records and databases are read only as migration inputs; new writes use the shared `~/.config/pilah` store (or an explicit `PILAH_DATA_DIR` override) and `pilah.sqlite`. The host-provided `PLUGIN_DATA` is treated only as a migration source because Antigravity documents it for MCP server processes, not as a shared hook/MCP environment contract. Migration sources are preserved, not destructively deleted.
 - **Runtime:** Node.js >=22.13.0 with built-in SQLite, no third-party npm runtime dependency, no automatic network service and no arbitrary project-command MCP tool.
+
+## Hook lifecycle and operating modes
+
+Fresh installations default to **On-Demand**. `node scripts/pilah.mjs mode always-on` explicitly enables proactive guidance; `node scripts/pilah.mjs mode on-demand` disables it. Read the setting with `node scripts/pilah.mjs mode status` (or `mode` with no argument). The setting is user-level in `~/.config/pilah/settings.json` unless `PILAH_DATA_DIR` overrides the configuration root.
+
+- `SessionStart` records the active session and, in Always-On only, injects the compact native-first policy.
+- `PreInvocation` runs `scripts/pre-invocation-hook.mjs`: it refreshes the session heartbeat and may add a short Skill hint only for a high-confidence match in an authorized workspace.
+- `PostInvocation` refreshes the same session heartbeat after a model invocation. Continue Chat may reuse the same conversation ID; the timestamp is refreshed rather than creating a new session.
+- `PostToolUse` records supported bounded activity and evidence metadata. It does not capture arbitrary prompts or raw tool output.
+
+On-Demand still permits local hook telemetry and manual MCP calls, but injects no proactive policy or Skill guidance. Always-On changes guidance behavior, not workspace permissions. Neither mode makes the agent call PILAH tools automatically: all four MCP tools remain lazy and native-first abstention is intentional.
 
 ## Components
 
@@ -18,7 +29,7 @@ PILAH is a **local-first, native-first engineering support layer** for Google An
 | [Engine](../src/engine.mjs) and [MCP server](../src/mcp.mjs) | Four bounded public operations, JSON-RPC errors, read-first calls | Cannot edit code or control Antigravity |
 | [Storage](../src/storage.mjs) | Local SQLite index, revision metadata, opt-in checkpoints, incident evidence and consent-gated workspace purge | Explicitly saved notes may include private user-supplied content |
 | [Task continuity](../src/task-continuity.mjs), [context](../src/task-context.mjs), and [activity](../src/task-activity.mjs) | Durable task state, versioned checkpoints, bounded file-hash snapshots, and metadata-only activity loop checks (`task_*` operations) | Does not inject file contents, orchestrate workers, or prove workspace-wide freshness |
-| [Skill discovery](../src/skill-catalog.mjs), [ranking](../src/skill-ranking.mjs), and [hooks](../scripts/skill-hook.mjs) | Read-only Skill metadata inventory, deterministic EN/ID ranking, and opt-in `PreInvocation`/`PostToolUse` hints | Does not read Skill bodies, activate Skills, or verify host context inclusion |
+| [Skill discovery](../src/skill-catalog.mjs), [ranking](../src/skill-ranking.mjs), and [hooks](../scripts/pre-invocation-hook.mjs) | Read-only Skill metadata inventory, deterministic EN/ID ranking, and high-confidence `PreInvocation` hints in Always-On mode | Does not read Skill bodies, activate Skills, or verify host context inclusion |
 | [Verification](../src/verification.mjs) | Given/When/Then scope, machine-report assessment | Local tests do not independently certify visual, security, hardware or production outcomes |
 | [Token diagnostics](../src/tokens.mjs) | Local provenance, size estimates and eligible session usage | Does not prove model token savings or billing |
 | [RCA](../src/rca.mjs) | Bounded hypothesis and falsification notes | Local evidence is not independent causal proof |
