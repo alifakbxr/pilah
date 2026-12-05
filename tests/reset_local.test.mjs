@@ -8,24 +8,25 @@ import {spawnSync} from 'node:child_process';
 test('reset utility previews first, backs up PILAH state, and preserves plugin install and projects',()=>{
   const home=fs.mkdtempSync(path.join(os.tmpdir(),'pilah-reset-test-'));
   const pilahConfig=path.join(home,'.config','pilah');
-  const legacyA2A=path.join(home,'.config','a2a','data');
+  const customData=path.join(home,'CustomState','data');
   const pluginData=path.join(home,'.gemini','antigravity','plugin_data','pilah');
   const pluginInstall=path.join(home,'.gemini','config','plugins','pilah');
   const workspace=path.join(home,'Projects','keep-me');
   fs.mkdirSync(path.join(pilahConfig,'data'),{recursive:true});
-  fs.mkdirSync(legacyA2A,{recursive:true});
+  fs.mkdirSync(customData,{recursive:true});
   fs.mkdirSync(pluginData,{recursive:true});
   fs.mkdirSync(pluginInstall,{recursive:true});
   fs.mkdirSync(workspace,{recursive:true});
   fs.writeFileSync(path.join(pilahConfig,'data','pilah.sqlite'),'pilah-db');
   fs.writeFileSync(path.join(pilahConfig,'settings.json'),'{}');
-  fs.writeFileSync(path.join(legacyA2A,'a2a.sqlite'),'legacy-db');
+  fs.writeFileSync(path.join(customData,'pilah.sqlite'),'custom-db');
   fs.writeFileSync(path.join(pluginData,'pilah.sqlite'),'plugin-db');
   fs.writeFileSync(path.join(pluginInstall,'plugin.json'),'{"name":"pilah"}');
   fs.writeFileSync(path.join(workspace,'important.txt'),'keep');
 
   const env={...process.env,HOME:home,USERPROFILE:home};
-  for(const key of ['PILAH_DATA_DIR','PLUGIN_DATA','A2A_DATA_DIR','VERIFYKIT_DATA_DIR'])delete env[key];
+  delete env.PLUGIN_DATA;
+  env.PILAH_DATA_DIR=customData;
   const run=args=>spawnSync(process.execPath,['scripts/reset-local.mjs',...args],{
     cwd:process.cwd(),env,encoding:'utf8',timeout:10000
   });
@@ -36,7 +37,7 @@ test('reset utility previews first, backs up PILAH state, and preserves plugin i
     const previewJson=JSON.parse(preview.stdout);
     assert.equal(previewJson.status,'dry_run');
     assert.ok(previewJson.targets.some(x=>x.path===pilahConfig));
-    assert.ok(previewJson.targets.some(x=>x.path===legacyA2A));
+    assert.ok(previewJson.targets.some(x=>x.path===customData));
     assert.ok(previewJson.targets.some(x=>x.path===pluginData));
     assert.ok(fs.existsSync(path.join(pilahConfig,'data','pilah.sqlite')));
     assert.ok(fs.existsSync(path.join(pluginData,'pilah.sqlite')));
@@ -46,7 +47,7 @@ test('reset utility previews first, backs up PILAH state, and preserves plugin i
     const result=JSON.parse(confirmed.stdout);
     assert.equal(result.status,'completed');
     assert.ok(!fs.existsSync(pilahConfig));
-    assert.ok(!fs.existsSync(legacyA2A));
+    assert.ok(!fs.existsSync(customData));
     assert.ok(!fs.existsSync(pluginData));
     assert.equal(fs.readFileSync(path.join(pluginInstall,'plugin.json'),'utf8'),'{"name":"pilah"}');
     assert.equal(fs.readFileSync(path.join(workspace,'important.txt'),'utf8'),'keep');
