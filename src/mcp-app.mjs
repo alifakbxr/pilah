@@ -164,6 +164,8 @@ function renderOverview(){
  $('mode-tag').textContent=DATA.mode==='always-on'?'Always-on':DATA.mode==='on-demand'?'On-demand':'Unknown';
  $('workspace-meta').innerHTML=[
   ['Workspace',DATA.workspace?.name||'Unavailable'],
+  ['Database schema','v'+(DATA.database?.schema_version??'unknown')],
+  ['SQLite user_version',DATA.database?.sqlite_user_version??'unknown'],
   ['Source revision',DATA.workspace?.revision||'Not indexed'],
   ['Index state',DATA.workspace?.indexed?'Indexed':'No index data'],
   ['Workspace source',DATA.workspace?.source==='database_history'?'Saved database history':'Active session'],
