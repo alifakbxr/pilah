@@ -53,7 +53,8 @@ add('legacy VerifyKit settings',path.join(home,'.config','verifykit','settings.j
 add('legacy VerifyKit workspace grants',path.join(home,'.config','verifykit','allowed-workspaces.json'));
 
 if(process.env.PILAH_DATA_DIR?.trim())add('explicit PILAH_DATA_DIR',process.env.PILAH_DATA_DIR,{explicit:true});
-if(process.env.PLUGIN_DATA?.trim())add('host-provided PLUGIN_DATA',process.env.PLUGIN_DATA,{explicit:true});
+if(process.env.PLUGIN_DATA?.trim()&&path.basename(path.resolve(process.env.PLUGIN_DATA)).toLowerCase()==='pilah')
+  add('host-provided PILAH PLUGIN_DATA',process.env.PLUGIN_DATA,{explicit:true});
 
 for(const dir of legacyDataDirs())add('legacy data directory',dir,{explicit:true});
 for(const surface of ['antigravity','antigravity-cli','antigravity-ide','antigravity-backup']){
@@ -104,6 +105,7 @@ if(!selected.length){
 }
 
 fs.mkdirSync(backupRoot,{recursive:true,mode:0o700});
+try{fs.chmodSync(backupRoot,0o700)}catch{}
 const moved=[];
 try{
   for(let i=0;i<selected.length;i++){
