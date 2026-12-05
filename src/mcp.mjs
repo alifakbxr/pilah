@@ -102,6 +102,7 @@ function dashboardSnapshot(){
   const mode=getPilahMode();
   const guidance=readDashboardGuidance();
   const snapshot={
+    generated_at:new Date().toISOString(),
     version:server.version,
     database:{
       schema_version:Number(engine.store.get("SELECT value FROM meta WHERE key='schema_version'")?.value)||0,
