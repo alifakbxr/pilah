@@ -32,7 +32,7 @@ node scripts/reset-local.mjs --confirm-reset
 The utility moves detected PILAH-owned state to a timestamped backup under:
 
 ```
-~/.local/share/pilah/reset-backups/
+~/.local/share/pilah-reset-backups/
 ```
 
 It does not permanently delete the backup. Keep it until the new installation has been verified.
