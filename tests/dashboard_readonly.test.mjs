@@ -37,7 +37,11 @@ test('opening the dashboard does not create or mutate a workspace record',async(
     assert.equal(init.result.protocolVersion,'2025-03-26');
     const read=await ask({jsonrpc:'2.0',id:2,method:'resources/read',params:{uri:'ui://pilah/app.html'}});
     assert.equal(read.result.contents[0].mimeType,'text/html;profile=mcp-app');
-    assert.ok(read.result.contents[0].text.includes('"registered":false'));
+    const html=read.result.contents[0].text;
+    assert.ok(html.includes('"registered":false'));
+    assert.match(html,/"generated_at":"[^"]+"/);
+    assert.ok(html.includes('id="refresh-dashboard"'),'dashboard must expose an explicit snapshot refresh control');
+    assert.ok(html.includes('window.location.reload()'),'refresh must request a new server snapshot');
   }finally{
     try{child.stdin.end()}catch{}
     try{child.kill()}catch{}
