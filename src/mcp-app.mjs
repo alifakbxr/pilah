@@ -106,6 +106,8 @@ ul.clean{padding-left:18px;color:var(--muted);font-size:11px}ul.clean li{margin:
 <section class="view" id="view-tasks">
   <div class="section-head" style="margin-top:0"><div><h2>Tasks & recovery</h2><p>Explicitly persisted task records. No transcript scraping or inferred task links.</p></div></div>
   <div class="panel table-wrap" id="task-table"></div>
+  <div class="section-head"><div><h2>Linked task activity</h2><p>Supported tool events from explicitly linked task conversations.</p></div></div>
+  <div class="panel table-wrap" id="task-activity-table"></div>
   <div class="notice">Task checkpoints, task-to-file links, incidents and hypotheses are only shown when the underlying records exist. This snapshot does not fabricate graph edges between them.</div>
 </section>
 
@@ -276,7 +278,9 @@ function renderVerification(){
 }
 function renderTasks(){
  const tasks=Array.isArray(DATA.tasks)?DATA.tasks:[];
+ const events=Array.isArray(DATA.taskActivity)?DATA.taskActivity:[];
  $('task-table').innerHTML=tasks.length?table(['Task','Phase','Status','Version','Updated'],tasks.map(t=>[t.goal,t.phase,t.status,'v'+t.version,when(t.updated_at)])):'<div class="empty"><strong>No persisted tasks</strong>Task memory appears after an explicit task_start or checkpoint operation.</div>';
+ $('task-activity-table').innerHTML=events.length?table(['Timestamp','Task','Tool','Activity','Outcome'],events.map(x=>[when(x.created_at),String(x.task_id).slice(0,12),x.tool_name,x.kind,x.outcome])):'<div class="empty"><strong>No linked task activity</strong>Activity appears only after supported tool events in an explicitly linked task conversation.</div>';
 }
 function renderPrivacy(){
  $('privacy-meta').innerHTML=[
