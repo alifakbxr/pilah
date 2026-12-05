@@ -32,7 +32,7 @@ test('Always-On policy explains lazy tool discovery and native-first no-call exi
 
 test('On-demand skill does not demand PILAH use and documents lazy tool discovery',()=>{
  const s=read('skills/pilah/SKILL.md');
- assert.match(s,/Skip PILAH/);
+ assert.match(s,/0 calls/);
  assert.match(s,/all four tools are lazy-loaded/i);
  assert.match(s,/call_mcp_tool/);
  assert.ok(s.length<=3000,'Skill must remain progressive and compact');
