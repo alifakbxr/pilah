@@ -6,6 +6,9 @@
         "${PLUGIN_ROOT}/src/mcp.mjs"
       ],
       "timeoutSeconds": 90,
+      "env": {
+        "PILAH_MCP_SCHEMA_PROFILE": "minimal"
+      },
       "tools": {
         "pilah_context": {
           "eager": true
