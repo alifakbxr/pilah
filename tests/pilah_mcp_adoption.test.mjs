@@ -69,11 +69,12 @@ test('trace report distinguishes observed calls from tool availability and never
 });
 test('skill and opt-in hook document real host MCP namespace without forcing use',()=>{
  const skill=fs.readFileSync(new URL('../skills/pilah/SKILL.md',import.meta.url),'utf8');
- assert.match(skill,/mcp_pilah_pilah_pilah_context/);
+ assert.match(skill,/all four tools are lazy-loaded/);
  assert.match(skill,/call_mcp_tool/);
- assert.match(skill,/discover the actual server from \/mcp/);
+ assert.match(skill,/discover exact server and tool names/);
  assert.match(skill,/0 calls/);
- assert.match(ALWAYS_ON_POLICY,/mcp_<server>_pilah_context/);
+ assert.match(ALWAYS_ON_POLICY,/call_mcp_tool/);
+ assert.match(ALWAYS_ON_POLICY,/All tools are lazy/);
  assert.match(ALWAYS_ON_POLICY,/No chains without new evidence/);
 });
 
