@@ -79,8 +79,8 @@ The standalone Antigravity desktop process may not inherit NVM initialization fr
 4. In the project terminal, authorize and index the workspace explicitly:
 
 ```bash
-node scripts/pilah.mjs allow "$PWD"
-node scripts/pilah.mjs inspect "$PWD"
+node ~/.gemini/config/plugins/pilah/scripts/pilah.mjs allow "$PWD"
+node ~/.gemini/config/plugins/pilah/scripts/pilah.mjs inspect "$PWD"
 ```
 
 5. Open the PILAH dashboard and use Refresh. The graph should now show the indexed workspace. The activity and task panels remain evidence-based: they only show records that were actually persisted.
