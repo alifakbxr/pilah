@@ -68,10 +68,11 @@ export class Store {
       let st;try{st=fs.lstatSync(file)}catch(e){if(e.code==='ENOENT')return;throw e}
       if(st.isSymbolicLink()||!st.isFile())throw new Error('Unsafe PILAH database file type');
     };
-    // A caller-supplied store path is an isolated store (for tests, tools and
-    // embedded use). Only the default user store may import global legacy data.
-    // Same-directory legacy files remain eligible for migration in either mode.
-    const globalLegacyFiles=arguments.length===0
+    // Only the canonical user store may import global legacy data. Hooks
+    // pass their resolved dataDir explicitly, so compare the resolved path
+    // rather than relying on arguments.length; custom embedded/test stores stay
+    // isolated from user databases.
+    const globalLegacyFiles=isSamePath(this.base,dataDir())
       ? [...new Set([
           ...legacyDataDirs().flatMap(dir=>[
             path.join(dir,'pilah.sqlite'),
