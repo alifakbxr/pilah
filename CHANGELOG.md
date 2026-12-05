@@ -4,6 +4,8 @@ All notable PILAH source changes are documented here. Versions in this file desc
 
 ## [1.3.0] - 2026-12-04
 
+- **Antigravity customization budget:** all four MCP tools now use lazy discovery, the plugin opts into the validated minimal schema projection, and Skill routing metadata is shorter. Runtime argument validation and the complete tool/action surface remain unchanged. Local preflight now checks the configured schema profile and lazy/eager split.
+
 - **PILAH-only identity:** removed all retired pre-PILAH executables and tool aliases, MCP URI aliases, telemetry labels, and benchmark/evidence schema aliases. The package exposes only `pilah`; MCP accepts only `pilah_*` tools. Existing settings, workspace grants, release trust files, and databases remain readable as migration inputs, while new writes use PILAH config paths and `pilah.sqlite`. Legacy source data is preserved rather than deleted.
 
 ### Added
