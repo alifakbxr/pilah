@@ -68,15 +68,25 @@ export class Store {
       let st;try{st=fs.lstatSync(file)}catch(e){if(e.code==='ENOENT')return;throw e}
       if(st.isSymbolicLink()||!st.isFile())throw new Error('Unsafe PILAH database file type');
     };
-    // A caller-supplied store path is an isolated store (for tests, tools and
-    // embedded use). Only the default user store may import global legacy data.
-    // Same-directory legacy files remain eligible for migration in either mode.
-    const globalLegacyFiles=arguments.length===0
-      ? legacyDataDirs().flatMap(dir=>[
-          path.join(dir,'pilah.sqlite'),
-          path.join(dir,'a2a.sqlite'),
-          path.join(dir,'verifykit.sqlite')
-        ])
+    // Only the canonical user store may import global legacy data. Hooks
+    // pass their resolved dataDir explicitly, so compare the resolved path
+    // rather than relying on arguments.length; custom embedded/test stores stay
+    // isolated from user databases.
+    const globalLegacyFiles=isSamePath(this.base,dataDir())
+      ? [...new Set([
+          ...legacyDataDirs().flatMap(dir=>[
+            path.join(dir,'pilah.sqlite'),
+            path.join(dir,'a2a.sqlite'),
+            path.join(dir,'verifykit.sqlite')
+          ]),
+          // Before the shared-store fix, the MCP process could select the
+          // host-provided PLUGIN_DATA directory while hooks used ~/.config.
+          // Treat that old plugin-private database as a read-only migration
+          // source when the canonical target does not yet exist.
+          ...(!process.env.PILAH_DATA_DIR?.trim()&&process.env.PLUGIN_DATA?.trim()
+            ? [path.join(path.resolve(process.env.PLUGIN_DATA),'pilah.sqlite')]
+            : [])
+        ])]
       : [];
     const legacyFiles=[
       path.join(this.base,'a2a.sqlite'),
