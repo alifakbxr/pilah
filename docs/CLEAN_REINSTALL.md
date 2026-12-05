@@ -5,7 +5,13 @@ This procedure resets PILAH-owned state without deleting project source or Antig
 ## Before starting
 
 1. Close the Antigravity App/IDE and any agy sessions. This avoids moving a SQLite database while a hook or MCP process still has it open.
-2. Run the reset utility from the currently installed PILAH directory. It defaults to a dry run and does not modify anything.
+2. From the currently installed PILAH directory, disable the optional global Context Guardian hook. This is a no-op when it was never enabled and removes only the PILAH-owned hook entry:
+
+```bash
+node scripts/context-guardian.mjs disable
+```
+
+3. Run the reset utility. It defaults to a dry run and does not modify anything.
 
 ```bash
 cd ~/.gemini/config/plugins/pilah
