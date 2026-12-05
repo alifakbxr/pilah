@@ -55,7 +55,7 @@ function inspectTools({config,listedTools,schemaProfile='standard',protocol,serv
   const configuredUnknown=Object.keys(configured).filter(name=>!EXPECTED.includes(name));
   const eagerMissing=eager.filter(name=>!names.includes(name));
   if(eagerMissing.length)errors.push('configured_eager_tool_not_advertised');
-  if(!eager.includes('pilah_context'))errors.push('pilah_context_not_configured_eager');
+  if(eager.length)errors.push('unexpected_eager_tools');
   if(configuredUnknown.length)errors.push('unrecognized_configured_tools');
   const schemas=advertised.map(tool=>({name:tool.name,bytes:Buffer.byteLength(JSON.stringify(tool.inputSchema||{}),'utf8')}));
   return {
