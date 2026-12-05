@@ -102,12 +102,12 @@ export function legacyDataDirs(){
   ];
 }
 export const dataDir=()=>{
+  // Lifecycle hooks and MCP servers do not have a documented shared
+  // PLUGIN_DATA environment contract. MCP servers receive PLUGIN_DATA, while
+  // hook processes may not. Using it as the default silently split one plugin
+  // across two SQLite databases. Keep one process-independent canonical store;
+  // an explicit PILAH_DATA_DIR override remains available for controlled setups.
   if(process.env.PILAH_DATA_DIR?.trim())return path.resolve(process.env.PILAH_DATA_DIR);
-  if(process.env.PLUGIN_DATA?.trim()){
-    const candidate=path.resolve(process.env.PLUGIN_DATA);
-    const retired=['a2a','verifykit'].includes(path.basename(candidate).toLowerCase())||legacyDataDirs().includes(candidate);
-    if(!retired)return candidate;
-  }
   return path.join(getHomeDir(),'.config','pilah','data');
 };
 export const allowlistPath = () => {
