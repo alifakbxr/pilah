@@ -14,7 +14,7 @@ if(unknown.length){
 
 const home=path.resolve(getHomeDir());
 const pluginInstall=path.join(home,'.gemini','config','plugins','pilah');
-const backupParent=path.join(home,'.local','share','pilah','reset-backups');
+const backupParent=path.join(home,'.local','share','pilah-reset-backups');
 const stamp=new Date().toISOString().replace(/[:.]/g,'-');
 let backupRoot=path.join(backupParent,stamp);
 for(let suffix=1;fs.existsSync(backupRoot);suffix++)backupRoot=path.join(backupParent,stamp+'-'+suffix);
@@ -24,6 +24,8 @@ function add(label,value,{explicit=false,always=false}={}){
   if(typeof value!=='string'||!value.trim())return;
   const target=path.resolve(value);
   if(target===home||target===path.parse(target).root||target===path.resolve(os.tmpdir()))return;
+  const inside=(relative)=>relative===''||(!relative.startsWith('..'+path.sep)&&!path.isAbsolute(relative));
+  if(inside(path.relative(target,backupParent))||inside(path.relative(backupParent,target)))return;
   const rel=path.relative(home,target);
   if(!explicit&&(rel==='..'||rel.startsWith('..'+path.sep)||path.isAbsolute(rel)))return;
   const installRel=path.relative(pluginInstall,target);
@@ -120,7 +122,10 @@ if(!selected.length){
   process.exit(0);
 }
 
+if(hasSymlinkParent(backupRoot))throw new Error('Refusing to use a backup directory behind a symlinked parent');
 fs.mkdirSync(backupRoot,{recursive:true,mode:0o700});
+const backupStat=fs.lstatSync(backupRoot);
+if(backupStat.isSymbolicLink()||!backupStat.isDirectory())throw new Error('Unsafe PILAH backup directory');
 try{fs.chmodSync(backupRoot,0o700)}catch{}
 const moved=[];
 try{
