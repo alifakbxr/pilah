@@ -141,6 +141,7 @@ document.querySelectorAll('[data-go]').forEach(b=>b.addEventListener('click',()=
 function renderOverview(){
  const c=graph.counts||{};
  const health=[];
+ if(DATA.mode==='on-demand')health.push('PILAH is in on-demand mode: it will not inject its general workflow policy or proactive Skill guidance. MCP tools remain available, but the agent must choose to call them. Use "node scripts/pilah.mjs mode always-on" to enable proactive guidance.');
  if(DATA.session?.status!=='observed')health.push(DATA.workspace?.source==='database_history'
   ? 'Showing saved database records for an authorized workspace. No recent hook heartbeat is available, so live session execution is not confirmed.'
   : 'No PreInvocation or PostInvocation hook has been observed. Confirm the plugin hook is enabled and inspect Antigravity’s loaded hook list.');
