@@ -13,7 +13,7 @@ if(unknown.length){
 }
 
 const homeInput=path.resolve(getHomeDir());
-const home=fs.realpathSync.native(homeInput);
+const home=process.platform==='darwin'?fs.realpathSync.native(homeInput):homeInput;
 const pluginInstall=path.join(home,'.gemini','config','plugins','pilah');
 const backupParent=path.join(home,'.local','share','pilah-reset-backups');
 const stamp=new Date().toISOString().replace(/[:.]/g,'-');
@@ -26,7 +26,7 @@ function add(label,value,{explicit=false,always=false}={}){
   let target=path.resolve(value);
   try{
     const st=fs.lstatSync(target);
-    if(!st.isSymbolicLink())target=fs.realpathSync.native(target);
+    if(process.platform==='darwin'&&!st.isSymbolicLink())target=fs.realpathSync.native(target);
   }catch{}
   if(target===home||target===path.parse(target).root||target===path.resolve(os.tmpdir()))return;
   const inside=(relative)=>relative===''||(!relative.startsWith('..'+path.sep)&&!path.isAbsolute(relative));
