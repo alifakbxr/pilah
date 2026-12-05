@@ -28,8 +28,8 @@ Official repository: [alifakbxr/pilah](https://github.com/alifakbxr/pilah). Stab
 ## 2. Testing, Efficiency & Releases
 
 - [MCP Lifecycle Diagnostics](MCP_LIFECYCLE_DIAGNOSTICS.md): Dual-era modern discovery and legacy initialize lifecycle probes, isolated runtime preflight, and eager/lazy contract checks.
-- [Host Validation](HOST_VALIDATION.md): Local preflight procedures for verifying plugin registration on `agy` CLI.
-- [Clean Reinstall](CLEAN_REINSTALL.md): Dry-run-first reset, backup, GitHub reinstall and first-run acceptance.
+- [Host Validation](HOST_VALIDATION.md): CLI registration checks, Always-On/On-Demand behavior, hook lifecycle, and live IDE acceptance boundaries.
+- [Clean Reinstall](CLEAN_REINSTALL.md): Dry-run-first reset, legacy-state backup, GitHub reinstall, workspace re-authorization, mode setup and first-run acceptance.
 - [Headless Capture Audit](HEADLESS_CAPTURE_AUDIT.md): Offline metadata-only analysis of CLI token captures, quota errors and permission-denied runs.
 - [CI Efficiency & Runner Budget](CI_EFFICIENCY.md): GitHub Actions runner configuration for fast and resource-efficient testing.
 - [Release Process & Registry Verification](RELEASE.md): Pre-release checklist and package publication verification.
