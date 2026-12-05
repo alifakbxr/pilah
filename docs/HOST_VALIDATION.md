@@ -168,7 +168,7 @@ non-invoking sessions using independently observed /mcp host inventory and
 actual tasks before attributing low usage to a discovery or tool-selection
 defect. The report **cannot** infer plugin version/availability by session,
 official token usage, execution time, causal token savings, or acceptance
-H01–H06.
+H01–H07.
 
 
 ### Diagnosing unmatched MCP results (26 November 2026)
