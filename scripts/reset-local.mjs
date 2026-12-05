@@ -31,6 +31,18 @@ function add(label,value,{explicit=false,always=false}={}){
   if(candidates.some(x=>x.path===target))return;
   candidates.push({label,path:target,always});
 }
+function hasSymlinkParent(target){
+  const root=path.parse(target).root;
+  let cursor=root;
+  for(const segment of path.dirname(target).slice(root.length).split(path.sep).filter(Boolean)){
+    cursor=path.join(cursor,segment);
+    try{
+      const st=fs.lstatSync(cursor);
+      if(st.isSymbolicLink()||!st.isDirectory())return true;
+    }catch(error){if(error.code==='ENOENT')return false;return true}
+  }
+  return false;
+}
 function hasPilahMarker(target){
   try{
     const st=fs.lstatSync(target);
@@ -71,8 +83,8 @@ const skipped=[];
 for(const item of candidates){
   let st;
   try{st=fs.lstatSync(item.path)}catch(error){if(error.code==='ENOENT')continue;skipped.push({label:item.label,reason:'unreadable'});continue}
-  if(st.isSymbolicLink()||(!st.isDirectory()&&!st.isFile())){
-    skipped.push({label:item.label,reason:'unsafe_file_type'});
+  if(st.isSymbolicLink()||(!st.isDirectory()&&!st.isFile())||hasSymlinkParent(item.path)){
+    skipped.push({label:item.label,reason:'unsafe_file_type_or_parent'});
     continue;
   }
   if(!item.always&&!hasPilahMarker(item.path))continue;
