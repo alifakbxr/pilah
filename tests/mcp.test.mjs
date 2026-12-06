@@ -457,7 +457,7 @@ test('dashboard shows hook activity before an authorized workspace is indexed',a
   }));
   const html=await ask({jsonrpc:'2.0',id:1,method:'resources/read',params:{uri:'ui://pilah/app.html'}});
   const body=html.result.contents[0].text;
-  assert.ok(body.includes('Live hook observations'));
+  assert.ok(body.includes('Recent hook observations'));
   assert.ok(body.includes('PreInvocation'));
   assert.ok(body.includes('fresh-workspace'));
   assert.ok(!body.includes(temp),'Dashboard must not disclose absolute workspace or home paths');
