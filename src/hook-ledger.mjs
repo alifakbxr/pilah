@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import {randomUUID} from 'node:crypto';
+import {randomUUID,createHash} from 'node:crypto';
 import {sanitizeConversationId} from './tokens.mjs';
 
 const ALLOWED_EVENTS=new Set(['SessionStart','PreInvocation','PostInvocation','PreToolUse','PostToolUse']);
@@ -28,7 +28,7 @@ export function recordHookObservation(payload,{baseDir,event}={}){
     id:randomUUID(),
     timestamp:new Date().toISOString(),
     event:hookEvent,
-    conversation_id:conversationId||null,
+    conversation_hash:conversationId?createHash('sha256').update(conversationId).digest('hex'):null,
     tool_name:toolName,
     outcome:payload?.error?'error':hookEvent==='PreInvocation'?'started':hookEvent==='PostInvocation'?'completed':'observed'
   };
@@ -56,7 +56,8 @@ export function readHookObservations(baseDir,{conversationId=null,limit=40}={}){
     const stat=fs.lstatSync(dir);
     if(!stat.isDirectory()||stat.isSymbolicLink())return [];
   }catch{return []}
-  const expected=conversationId?sanitizeConversationId(conversationId):null;
+  const normalized=conversationId?sanitizeConversationId(conversationId):null;
+  const expected=normalized?createHash('sha256').update(normalized).digest('hex'):null;
   const safeLimit=Math.max(1,Math.min(100,Number(limit)||40));
   const rows=[];
   let names=[];
@@ -67,7 +68,7 @@ export function readHookObservations(baseDir,{conversationId=null,limit=40}={}){
       if(!st.isFile()||st.isSymbolicLink()||st.size>2048)continue;
       const row=JSON.parse(fs.readFileSync(full,'utf8'));
       if(!row||!ALLOWED_EVENTS.has(row.event)||typeof row.timestamp!=='string')continue;
-      if(expected&&row.conversation_id!==expected)continue;
+      if(expected&&row.conversation_hash!==expected)continue;
       rows.push(row);
       if(rows.length>=safeLimit)break;
     }catch{}
