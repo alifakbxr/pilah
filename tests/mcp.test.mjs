@@ -434,3 +434,33 @@ test('existing schema-v1 database is upgraded transactionally without losing sto
     }finally{reopened.close()}
   }finally{fs.rmSync(temp,{recursive:true,force:true})}
 });
+
+test('dashboard shows hook activity before an authorized workspace is indexed',async()=>{
+ const {temp,ask,close}=spawnServer();
+ try{
+  const workspace=path.join(temp,'fresh-workspace');
+  fs.mkdirSync(workspace,{recursive:true});
+  const config=path.join(temp,'.config','pilah');
+  fs.mkdirSync(config,{recursive:true});
+  fs.writeFileSync(path.join(config,'allowed-workspaces.json'),JSON.stringify({version:1,allowed:[fs.realpathSync(workspace)],revoked:[]}));
+  const data=path.join(temp,'db');
+  fs.mkdirSync(path.join(data,'hook-events'),{recursive:true});
+  const now=new Date().toISOString();
+  fs.writeFileSync(path.join(data,'active-session.json'),JSON.stringify({
+   updatedAt:now,
+   latest:{conversationId:'fresh-hook-session',workspacePaths:[workspace],cwd:workspace,lastHookEvent:'PreInvocation',updatedAt:now},
+   byWorkspace:{[workspace]:{conversationId:'fresh-hook-session',updatedAt:now}}
+  }));
+  fs.writeFileSync(path.join(data,'hook-events',Date.now()+'-12345678-1234-4234-8234-123456789abc.json'),JSON.stringify({
+   id:'12345678-1234-4234-8234-123456789abc',timestamp:now,event:'PreInvocation',
+   conversation_id:'fresh-hook-session',tool_name:null,outcome:'started'
+  }));
+  const html=await ask({jsonrpc:'2.0',id:1,method:'resources/read',params:{uri:'ui://pilah/app.html'}});
+  const body=html.result.contents[0].text;
+  assert.ok(body.includes('Live hook observations'));
+  assert.ok(body.includes('PreInvocation'));
+  assert.ok(body.includes('fresh-workspace'));
+  assert.ok(!body.includes(temp),'Dashboard must not disclose absolute workspace or home paths');
+  assert.ok(body.includes('No index data')||body.includes('No source index'));
+ }finally{await close()}
+});
