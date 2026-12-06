@@ -69,6 +69,8 @@ ul.clean{padding-left:18px;color:var(--muted);font-size:11px}ul.clean li{margin:
 <section class="view active" id="view-overview">
   <div class="stats" id="overview-stats"></div>
   <div class="notice" id="data-health" role="status"></div>
+  <div class="section-head"><div><h2>Recent hook observations</h2><p>Snapshot of bounded lifecycle events from the active conversation. Refresh to fetch newer events; this is not a chat-composer overlay.</p></div></div>
+  <div class="panel table-wrap" id="hook-activity"></div>
   <div class="section-head"><div><h2>Workspace snapshot</h2><p>Current indexed source state, not runtime behavior.</p></div></div>
   <div class="split">
     <div class="panel" id="workspace-meta"></div>
@@ -128,6 +130,7 @@ const when=value=>value?new Date(value).toLocaleString(): 'Not recorded';
 const tag=(label,kind='')=>'<span class="tag '+kind+'">'+esc(label)+'</span>';
 const stat=(label,value,note='')=>'<div class="stat"><label>'+esc(label)+'</label><strong>'+esc(value)+'</strong><small>'+esc(note)+'</small></div>';
 const activity=Array.isArray(DATA.activity)?DATA.activity:[];
+const hookActivity=Array.isArray(DATA.hook_activity)?DATA.hook_activity:[];
 const graph=DATA.graph||{nodes:[],edges:[],counts:{}};
 let nodes=Array.isArray(graph.nodes)?graph.nodes:[];
 let edges=Array.isArray(graph.edges)?graph.edges:[];
@@ -152,6 +155,8 @@ function renderOverview(){
  if(!activity.length)health.push('No activity telemetry has been recorded yet. It appears only after supported tool operations.');
  if(DATA.skill_guidance?.status==='unknown')health.push('Skill guidance has not reported a PreInvocation result in the shared data store.');
  $('data-health').innerHTML=health.length?'<strong>Data collection status</strong><ul class="clean" style="margin:6px 0 0">'+health.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>':'<strong>Data collection is active.</strong> Workspace and activity sections reflect records observed by PILAH.';
+ const hookRows=hookActivity.map(x=>[when(x.timestamp),x.event,x.tool_name||'—',x.outcome]);
+ $('hook-activity').innerHTML=hookRows.length?table(['Time','Hook event','Tool','Outcome'],hookRows):'<div class="empty"><strong>No hook events recorded yet</strong>Open or continue a conversation after installing this version. Hook observations are stored locally and do not include prompt or file contents.</div>';
  $('overview-stats').innerHTML=[
   stat('Indexed files',num(c.files),'Current workspace index'),
   stat('Graph nodes',num(c.nodes),'Files, symbols, features, tests'),

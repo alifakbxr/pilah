@@ -18,7 +18,7 @@ Fresh installations default to **On-Demand**. `node scripts/pilah.mjs mode alway
 - `PostInvocation` refreshes the same session heartbeat after a model invocation. Continue Chat may reuse the same conversation ID; the timestamp is refreshed rather than creating a new session.
 - `PostToolUse` records supported bounded activity and evidence metadata. It does not capture arbitrary prompts or raw tool output.
 
-On-Demand still permits local hook telemetry and manual MCP calls, but injects no proactive policy or Skill guidance. Always-On changes guidance behavior, not workspace permissions. Neither mode makes the agent call PILAH tools automatically: all four MCP tools remain lazy and native-first abstention is intentional.
+On-Demand still permits local hook telemetry and manual MCP calls, but injects no proactive policy or Skill guidance. Lifecycle events are written to a bounded local hook ledger (`hook-events/`, metadata only) and surfaced separately from MCP tool telemetry in the dashboard, including before the workspace has been indexed. The dashboard is a refreshed snapshot, not a live chat overlay. Antigravity hooks do not provide a supported persistent composer/capsule UI API.  Always-On changes guidance behavior, not workspace permissions. Neither mode makes the agent call PILAH tools automatically: all four MCP tools remain lazy and native-first abstention is intentional.
 
 ## Components
 

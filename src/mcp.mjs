@@ -10,6 +10,7 @@ import {getSessionTokenUsage} from './tokens.mjs';
 import {classifyMcpFailure} from './mcp-diagnostics.mjs';
 import {getMcpAppHtml} from './mcp-app.mjs';
 import {readSkillGuidanceStatus} from './hook-status.mjs';
+import {readHookObservations} from './hook-ledger.mjs';
 
 const server={name:'pilah',version:pkg.version}, engine=new Engine();
 const LEGACY_PROTOCOL='2024-11-05';
@@ -116,6 +117,7 @@ function dashboardSnapshot(){
     session:{status:active?'observed':'not_observed',last_seen:active?.updatedAt||null,
       last_hook_event:active?.lastHookEvent||null,invocation_num:Number.isSafeInteger(active?.invocationNum)?active.invocationNum:null,
       initial_num_steps:Number.isSafeInteger(active?.initialNumSteps)?active.initialNumSteps:null},
+    hook_activity:readHookObservations(engine.store.base,{conversationId:active?.conversationId||null,limit:30}),
     skill_guidance:guidance?{status:guidance.status,skills:guidance.skills,updated_at:guidance.updated_at}:{status:'unknown'},
     workspace:null,
     graph:{nodes:[],edges:[],counts:{files:0,nodes:0,relations:0,tests:0},status:'unavailable'},
@@ -142,6 +144,8 @@ function dashboardSnapshot(){
       snapshot.workspace={name:path.basename(root),revision:null,indexed:false,
         source:selectedWorkspace.source,registered:false};
       snapshot.graph.status='empty';
+      // Hook observations are independent of workspace indexing. Keep them visible
+      // even before the first explicit pilah_context inspection registers the project.
       return snapshot;
     }
     const wsId=registered.id;
