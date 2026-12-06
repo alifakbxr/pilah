@@ -11,6 +11,7 @@ import {Engine} from '../src/engine.mjs';
 import {CANDIDATE_ARTIFACTS} from '../src/verification.mjs';
 import {safeFile,sha256,debugLog} from '../src/security.mjs';
 import {observeTaskToolEvent} from '../src/task-activity.mjs';
+import {recordHookObservation} from '../src/hook-ledger.mjs';
 
 function writeJsonSecure(filePath, obj) {
   const dir = path.dirname(filePath);
@@ -392,13 +393,14 @@ function recordCommandRun(payload, baseDir) {
   });
 }
 
-export const ALWAYS_ON_POLICY = 'PILAH Always-On (opt-in): Native first; zero calls for clear tasks. On cross-file uncertainty use one scoped pilah_context call through call_mcp_tool with the exact server/tool names discovered in /mcp and workspace=<trusted project>. All tools are lazy; read each cached schema before calling. No chains without new evidence. Local PASS is not E2E.';
+export const ALWAYS_ON_POLICY = 'PILAH Always-On (opt-in): Native first; zero calls for clear single-file tasks. For project-wide architecture/repository analysis, tasks spanning multiple subsystems, or genuine cross-file uncertainty, discover the exact PILAH tools with /mcp and make one scoped pilah_context call through call_mcp_tool using the authorized workspace and the narrowest useful action. Read the cached schema before calling. Do not claim a PILAH analysis unless the tool call actually appears in the trace. All tools are lazy; no chains without new evidence. Local PASS is not E2E.';
 
 export {recommendSkillGuidance};
 
 export function handleHookEvent(payload, { baseDir = dataDir() } = {}) {
   if (!payload || typeof payload !== 'object') return {};
   const event = payload.hookEventName || payload.hook_event_name || '';
+  try{recordHookObservation(payload,{baseDir,event})}catch(error){debugLog('hook_ledger',error)}
 
   if (event === 'PreInvocation' || event === 'PostInvocation') {
     // Both invocation boundaries run for each model call, including Continue Chat.
