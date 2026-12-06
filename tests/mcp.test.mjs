@@ -5,6 +5,7 @@ import {createInterface} from 'node:readline';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import {createHash} from 'node:crypto';
 import {Database} from '../src/sqlite-compat.mjs';
 import {Store} from '../src/storage.mjs';
 
@@ -453,7 +454,7 @@ test('dashboard shows hook activity before an authorized workspace is indexed',a
   }));
   fs.writeFileSync(path.join(data,'hook-events',Date.now()+'-12345678-1234-4234-8234-123456789abc.json'),JSON.stringify({
    id:'12345678-1234-4234-8234-123456789abc',timestamp:now,event:'PreInvocation',
-   conversation_id:'fresh-hook-session',tool_name:null,outcome:'started'
+   conversation_hash:createHash('sha256').update('fresh-hook-session').digest('hex'),tool_name:null,outcome:'started'
   }));
   const html=await ask({jsonrpc:'2.0',id:1,method:'resources/read',params:{uri:'ui://pilah/app.html'}});
   const body=html.result.contents[0].text;
