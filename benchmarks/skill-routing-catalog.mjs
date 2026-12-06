@@ -64,4 +64,4 @@ process.stdout.write(JSON.stringify({
   },
   notes: 'Uses the local Antigravity Skill catalog. Measures deterministic recommendation inclusion only; it does not prove Skill activation, agent adoption, task quality, or token savings.',
   results
-}, null, 2) + '\\n');
+}, null, 2) + '\n');

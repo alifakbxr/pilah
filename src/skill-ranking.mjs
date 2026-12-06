@@ -288,7 +288,9 @@ export function rankSkills({
     const pilah = isPilahSkill(skill);
     if (pilah && !intent.pilah_eligible) continue;
 
-    const skillQuery = query.filter(term => !GENERIC_MATCH_TERMS.has(term));
+    const skillQuery = query.filter(term =>
+      !GENERIC_MATCH_TERMS.has(term) || (pilah && term === 'uncertainty')
+    );
     if (skillQuery.length < 2) continue;
 
     const nameTerms = new Set(terms(skill.name.replace(/[-:]/g, ' ')));

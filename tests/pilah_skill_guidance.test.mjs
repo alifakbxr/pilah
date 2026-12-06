@@ -30,7 +30,7 @@ test('PreInvocation suggests PILAH for a high-confidence cross-file task, not an
     fs.mkdirSync(skillDir, { recursive: true });
     fs.writeFileSync(
       path.join(skillDir, 'SKILL.md'),
-      '---\\nname: pilah\\ndescription: Use PILAH for cross-file dependency mapping and tracing, codebase context retrieval, impact analysis, blast-radius assessment, and uncertain multi-file refactoring.\\n---\\n'
+      '---\nname: pilah\ndescription: Use PILAH for cross-file dependency mapping and tracing, codebase context retrieval, impact analysis, blast-radius assessment, and uncertain multi-file refactoring.\n---\n'
     );
 
     const payload = task => ({
