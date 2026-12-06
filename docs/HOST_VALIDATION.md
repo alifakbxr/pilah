@@ -39,7 +39,7 @@ node scripts/pilah.mjs allow "$PWD"
 node scripts/pilah.mjs inspect "$PWD"
 ```
 
-Restart Antigravity after changing plugin files or reinstalling so the host reloads the manifest and hooks. Then test in a **new conversation** in that authorized workspace.
+Restart Antigravity after changing plugin files or reinstalling so the host reloads the manifest and hooks. Then test in a **new conversation** in that authorized workspace. The dashboard's Recent hook observations panel should show SessionStart, PreInvocation and PostInvocation metadata even before a `pilah_context` call indexes the workspace. Refresh the dashboard to obtain a new snapshot; do not interpret it as a live chat-composer indicator. 
 
 ## Live acceptance scenarios (operator-run)
 
