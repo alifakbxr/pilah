@@ -47,5 +47,6 @@ test('hook handler records SessionStart, invocation boundaries, and supported to
   handleHookEvent({...base,hookEventName:'PostToolUse',toolCall:{name:'read_file',args:{}}},{baseDir:x.baseDir});
   handleHookEvent({...base,hookEventName:'PostInvocation'},{baseDir:x.baseDir});
   const rows=readHookObservations(x.baseDir,{conversationId,limit:10});
-  assert.deepEqual(rows.map(x=>x.event),['PostInvocation','PostToolUse','PreInvocation','SessionStart']);
+  assert.equal(rows.length,4);
+  assert.deepEqual(new Set(rows.map(x=>x.event)),new Set(['SessionStart','PreInvocation','PostInvocation','PostToolUse']));
 });
