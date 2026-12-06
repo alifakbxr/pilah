@@ -2,7 +2,10 @@
 
 All notable PILAH source changes are documented here. Versions in this file describe source manifests; a version bump or Git merge alone does **not** establish a published package, installed-host validation, or independent release approval.
 
-## [Unreleased]\n\n- Added a bounded, local-only hook event ledger for SessionStart, PreInvocation, PostInvocation, PreToolUse and PostToolUse. The MCP App dashboard shows recent lifecycle observations independently of indexed workspace telemetry. Event records exclude prompt text, file contents, command arguments and workspace paths. The dashboard remains a refreshed snapshot; persistent chat-composer overlays are not supported by the documented hook API.\n\n## [1.3.0] - 2026-12-04
+## [Unreleased]
+
+- Added a bounded, local-only hook event ledger for SessionStart, PreInvocation, PostInvocation, PreToolUse and PostToolUse. The MCP App dashboard shows recent lifecycle observations independently of indexed workspace telemetry. Event records exclude prompt text, file contents, command arguments and workspace paths. The dashboard remains a refreshed snapshot; persistent chat-composer overlays are not supported by the documented hook API.
+
 
 - **Documentation refresh (6 December 2026):** aligned installation, mode configuration, hook lifecycle, Continue Chat heartbeat, dashboard evidence boundaries, legacy-state reset, and host acceptance guidance with the current merged 1.3.0 source. Documented the clean-install preflight separately from live IDE acceptance.
 
