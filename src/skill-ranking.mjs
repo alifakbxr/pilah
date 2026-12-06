@@ -90,7 +90,8 @@ const WORD_MAP = new Map([
 ]);
 
 const GROUPS = [
-  ['auth','authentication','authorization','authorize','login','signin','permission','access','akses','hakakses','izin','masuk','otentikasi','otorisasi'],
+  ['auth','authentication','login','signin','masuk','otentikasi'],
+  ['authorization','authorize','permission','access','akses','hakakses','izin','otorisasi'],
   ['user','users','pengguna','akun','account','accounts','customer','pelanggan'],
   ['database','databases','db','basisdata','sql','postgres','postgresql','mysql','migration','migrations','schema','skema','migrasi'],
   ['frontend','ui','interface','tampilan','antarmuka','view','component','components','komponen','halaman','panel','page'],
