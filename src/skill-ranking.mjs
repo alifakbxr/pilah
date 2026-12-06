@@ -271,6 +271,14 @@ export function rankSkills({
     };
   }
 
+  if (!allowRoutine && query.length < 3) {
+    return {
+      status: 'skipped',
+      reason: 'Task description is too short for reliable Skill matching.',
+      recommendations: []
+    };
+  }
+
   const ranked = [];
 
   for (const skill of skills) {
