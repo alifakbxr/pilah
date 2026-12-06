@@ -69,7 +69,7 @@ ul.clean{padding-left:18px;color:var(--muted);font-size:11px}ul.clean li{margin:
 <section class="view active" id="view-overview">
   <div class="stats" id="overview-stats"></div>
   <div class="notice" id="data-health" role="status"></div>
-  <div class="section-head"><div><h2>Live hook observations</h2><p>Observed lifecycle events from the active conversation. This is telemetry, not a chat-composer overlay.</p></div></div>
+  <div class="section-head"><div><h2>Recent hook observations</h2><p>Snapshot of bounded lifecycle events from the active conversation. Refresh to fetch newer events; this is not a chat-composer overlay.</p></div></div>
   <div class="panel table-wrap" id="hook-activity"></div>
   <div class="section-head"><div><h2>Workspace snapshot</h2><p>Current indexed source state, not runtime behavior.</p></div></div>
   <div class="split">
