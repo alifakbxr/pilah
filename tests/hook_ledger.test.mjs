@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import {createHash} from 'node:crypto';
 import {recordHookObservation,readHookObservations} from '../src/hook-ledger.mjs';
 import {handleHookEvent} from '../scripts/hook.mjs';
 
@@ -25,7 +26,8 @@ test('hook ledger records bounded lifecycle metadata without prompts or tool arg
   assert.equal(row.tool_name,'read_file');
   const rows=readHookObservations(x.baseDir,{conversationId});
   assert.equal(rows.length,1);
-  assert.equal(rows[0].conversation_id,conversationId);
+  assert.equal(rows[0].conversation_hash,createHash('sha256').update(conversationId).digest('hex'));
+  assert.equal(rows[0].conversation_id,undefined);
   const raw=fs.readFileSync(path.join(x.baseDir,'hook-events',fs.readdirSync(path.join(x.baseDir,'hook-events'))[0]),'utf8');
   assert.doesNotMatch(raw,/private prompt|secret\.txt|contents/);
 });
