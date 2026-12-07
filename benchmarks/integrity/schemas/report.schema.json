@@ -185,6 +185,103 @@
             "number",
             "null"
           ]
+        },
+        "performance": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "required": [
+            "protocol",
+            "baseline",
+            "full_evaluator",
+            "warmup_pairs",
+            "measured_pairs",
+            "baseline_median_ms",
+            "full_evaluator_median_ms",
+            "median_overhead_ms",
+            "median_overhead_percent",
+            "p95_overhead_percent",
+            "pairs"
+          ],
+          "properties": {
+            "protocol": {
+              "const": "paired-alternating"
+            },
+            "baseline": {
+              "type": "string"
+            },
+            "full_evaluator": {
+              "type": "string"
+            },
+            "warmup_pairs": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "measured_pairs": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "baseline_median_ms": {
+              "type": "number",
+              "minimum": 0
+            },
+            "full_evaluator_median_ms": {
+              "type": "number",
+              "minimum": 0
+            },
+            "median_overhead_ms": {
+              "type": "number"
+            },
+            "median_overhead_percent": {
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "p95_overhead_percent": {
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "pairs": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": [
+                  "pair",
+                  "baseline_ms",
+                  "full_evaluator_ms",
+                  "overhead_ms",
+                  "overhead_percent"
+                ],
+                "properties": {
+                  "pair": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "baseline_ms": {
+                    "type": "number",
+                    "minimum": 0
+                  },
+                  "full_evaluator_ms": {
+                    "type": "number",
+                    "minimum": 0
+                  },
+                  "overhead_ms": {
+                    "type": "number"
+                  },
+                  "overhead_percent": {
+                    "type": [
+                      "number",
+                      "null"
+                    ]
+                  }
+                }
+              }
+            }
+          }
         }
       },
       "additionalProperties": true
