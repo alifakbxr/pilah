@@ -289,6 +289,7 @@ test('task continuity through real MCP stdio: schema, explicit handoff, durable 
   }));
   const owner='mcp-owner-session-2026';
   const worker='mcp-worker-session-2026';
+  const reviewer='mcp-reviewer-session-2026';
   const started=await io.call('pilah_evidence',{workspace:io.work,operation:'task_start',
    task_summary:'Implement webhook idempotency',conversation_id:owner,
    status:'research',criteria:['Reject invalid signatures','Ignore duplicate event IDs']});
@@ -298,16 +299,25 @@ test('task continuity through real MCP stdio: schema, explicit handoff, durable 
    id:started.body.task_id,conversation_id:worker,parent_conversation_id:owner});
   assert.equal(linked.isError,false);
   assert.equal(linked.body.linkage,'explicit');
+  const reviewerLink=await io.call('pilah_evidence',{workspace:io.work,operation:'task_handoff',
+   id:started.body.task_id,conversation_id:reviewer,parent_conversation_id:owner,role:'reviewer'});
+  assert.equal(reviewerLink.isError,false);
+  assert.equal(reviewerLink.body.role,'reviewer');
   const checkpoint=await io.call('pilah_evidence',{workspace:io.work,operation:'task_checkpoint',
    id:started.body.task_id,v1:1,status:'implementation',
    completed:['Signature verification added'],pending_tests:['Duplicate delivery test'],
-   decisions:['Persist event ID before side effects'],next_steps:['Add database uniqueness constraint']});
+   decisions:['Persist event ID before side effects'],next_steps:['Add database uniqueness constraint'],
+   progress_log:{done_so_far:'Signature verification added.',still_broken:'Duplicate delivery test is pending.',
+    next_step:'Add the event ID uniqueness constraint.',remember_next_time:'Persist event identity before side effects.'}});
   assert.equal(checkpoint.isError,false);
   assert.equal(checkpoint.body.version,2);
+  assert.equal(checkpoint.body.progress_log_source,'canonical');
+  assert.equal(checkpoint.body.progress_log_summary.split('\\n').length,4);
   const status=await io.call('pilah_evidence',{workspace:io.work,operation:'task_status',id:started.body.task_id});
   assert.equal(status.isError,false);
   assert.equal(status.body.task.latest_checkpoint.completed[0],'Signature verification added');
-  assert.equal(status.body.task.agents.length,2);
+  assert.equal(status.body.task.agents.length,3);
+  assert.equal(status.body.task.latest_checkpoint.progress_log_source,'canonical');
   const invalid=await io.call('pilah_evidence',{workspace:io.work,operation:'task_handoff',
    id:started.body.task_id,conversation_id:'mcp-third-session-2026',parent_conversation_id:'unknown-session-2026'});
   assert.equal(invalid.isError,true);
