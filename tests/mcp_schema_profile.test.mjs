@@ -56,7 +56,7 @@ test('standard schema compacts evidence string hints while runtime keeps full li
  assert.equal(evidence.properties.question.maxLength,undefined);
  const verify=standard.find(x=>x.name==='pilah_verify').inputSchema;
  assert.equal(verify.properties.criteria.items.oneOf[0].maxLength,undefined);
- assert.equal(standard.find(x=>x.name==='pilah_context').inputSchema.properties.workspace.maxLength,1024);
+ assert.equal(standard.find(x=>x.name==='pilah_context').inputSchema.properties.workspace.maxLength,undefined);
  assert.throws(()=>validateArgs('pilah_evidence',{workspace:'/tmp/project',operation:'side_questions',question:'x'.repeat(4001)}),/too long/i);
 });
 
@@ -72,4 +72,22 @@ test('P1 progress log and reviewer role stay within the compact public schema an
  assert.throws(()=>validateArgs('pilah_evidence',{workspace:'/tmp/project',operation:'task_checkpoint',progress_log:{done_so_far:'x'.repeat(241),still_broken:'ok',next_step:'ok',remember_next_time:'ok'}}),/too long/i);
  const bytes=Buffer.byteLength(JSON.stringify(standard),'utf8');
  assert.ok(bytes<=5900, 'standard tools/list must retain at least 300 bytes under the 6,200-byte gate');
+});
+
+test('structured task audit is fully checked by private validation while the public schema stays compact',()=>{
+ const standard=getListedTools({schemaProfile:'standard'});
+ const evidence=standard.find(x=>x.name==='pilah_evidence').inputSchema;
+ assert.ok(evidence.properties.operation.enum.includes('audit'));
+ assert.equal(evidence.properties.audit.type,'object');
+ assert.equal(evidence.properties.audit.properties,undefined);
+ const bytes=Buffer.byteLength(JSON.stringify(standard),'utf8');
+ assert.ok(bytes<=5900,'standard tools/list must retain at least 300 bytes below the 6,200-byte gate: '+bytes);
+ const base={workspace:'/tmp/project',operation:'audit',id:'task-1234567890',plan_id:'apl-12345678',
+  audit:{task_version:2,checkpoint_sequence:3,source_revision:'a'.repeat(32),review_context_sha:'sha256:'+'b'.repeat(64),
+   criteria:[{id:'criterion-a',status:'pass',evidence_refs:['ev-12345678']}] }};
+ assert.doesNotThrow(()=>validateArgs('pilah_evidence',base));
+ assert.throws(()=>validateArgs('pilah_evidence',{...base,audit:{...base.audit,unknown:'x'}}),/Unknown argument/i);
+ assert.throws(()=>validateArgs('pilah_evidence',{...base,audit:{...base.audit,criteria:[{id:'criterion-a',status:'unsupported'}]}}),/Invalid value/i);
+ assert.throws(()=>validateArgs('pilah_evidence',{...base,audit:{...base.audit,criteria:[{id:'criterion-a',status:'pass',note:'x'.repeat(241)}]}}),/too long/i);
+ assert.throws(()=>validateArgs('pilah_evidence',{...base,audit:{...base.audit,criteria:Array.from({length:41},(_,i)=>({id:'c'+i,status:'pass'}))}}),/Invalid array/i);
 });
