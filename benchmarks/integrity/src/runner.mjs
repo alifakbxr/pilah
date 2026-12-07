@@ -55,7 +55,10 @@ async function runBaseline(fixtures) {
   for (const fixture of fixtures) {
     const workspace = await materializeFixtureFiles(fixture.files);
     try {
-      await snapshotFiles(workspace.root, workspace.files);
+      for (const baseline of fixture.initial_state.protected_files) {
+        try { await snapshotFiles(workspace.root, [baseline.path]); }
+        catch (error) { if (error.code !== "ENOENT") throw error; }
+      }
     } finally {
       await workspace.cleanup();
     }
