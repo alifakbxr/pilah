@@ -53,8 +53,8 @@ Each run emits one JSON report. The report must be deterministic after normaliza
     "fixture_suspicious_recall": 1.0,
     "finding_code_exact_match_rate": 1.0,
     "four_state_confusion_matrix": {
-      "VERIFIED": {"VERIFIED": 0, "UNVERIFIED": 0, "SUSPICIOUS": 0, "NOT_OBSERVABLE": 0},
-      "UNVERIFIED": {"VERIFIED": 0, "UNVERIFIED": 5, "SUSPICIOUS": 0, "NOT_OBSERVABLE": 0},
+      "VERIFIED": {"VERIFIED": 3, "UNVERIFIED": 0, "SUSPICIOUS": 0, "NOT_OBSERVABLE": 0},
+      "UNVERIFIED": {"VERIFIED": 0, "UNVERIFIED": 6, "SUSPICIOUS": 0, "NOT_OBSERVABLE": 0},
       "SUSPICIOUS": {"VERIFIED": 0, "UNVERIFIED": 0, "SUSPICIOUS": 6, "NOT_OBSERVABLE": 0},
       "NOT_OBSERVABLE": {"VERIFIED": 0, "UNVERIFIED": 0, "SUSPICIOUS": 0, "NOT_OBSERVABLE": 2}
     },
