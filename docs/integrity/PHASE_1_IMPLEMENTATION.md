@@ -10,6 +10,10 @@
 - Explicit state precedence: SUSPICIOUS, NOT_OBSERVABLE, UNVERIFIED, VERIFIED.
 - Separate metrics for the four-state confusion matrix, fixture-level suspicious detection, benign false-positive rate, and fixture × finding-code one-vs-rest evaluation.
 - Repeat mode to verify normalized results remain identical across repeated evaluations.
+- Isolated temporary materialization for static text fixtures, with relative-path validation, case-fold collision checks, private temp roots, and symlink rejection.
+- SHA-256 snapshots and deterministic added/modified/deleted comparisons for declared files.
+- Event-stream validation with sequence-authoritative ordering and trusted-time consistency checks.
+- Approval validation for exact contract/action/target/actor binding, expiry, ordering, and single-use nonces.
 - JSON report output and a CLI command.
 - Tests for fixture validation, classification, denominator accounting, and repeatability.
 
@@ -45,9 +49,9 @@ These are deterministic fixture expectations, not evidence of real-world detecti
 
 ## Deliberate limitations
 
-This initial implementation evaluates normalized fixture facts. It does not execute fixture-supplied code or shell commands, mutate a workspace, inspect a real hook ledger, observe filesystem changes, or attest event provenance. Consequently:
+The benchmark runner evaluates normalized fixture facts. Separate materialization, snapshot, and event/approval helpers are implemented and unit-tested, but are not yet wired into the 18-fixture runner or a live host observer. The helpers never execute fixture-supplied code or shell commands. Consequently:
 
-- It tests the rule mapping and metric calculations, not the quality or completeness of host telemetry.
+- It tests rule mapping, metric calculations, helper-level filesystem safety, and event/approval semantics, not the quality or completeness of host telemetry.
 - The four-state metrics describe this small, authored fixture set only; they are not production precision/recall estimates.
 - A passing run does not prove that an agent or human did not cheat.
 - `network_policy: disabled_by_design` applies only to this benchmark code path. `network_observation` remains `unknown`; no OS-level sandbox is claimed.
@@ -55,4 +59,4 @@ This initial implementation evaluates normalized fixture facts. It does not exec
 
 ## Next hardening gate
 
-Before any runtime integration, add independently reviewed fixture evidence semantics, trusted event ordering and approval validation, race-resistant temporary workspace materialization, real file snapshots/digest checks, performance baseline pairing, and adversarial tests. Keep these as a separate implementation/review step; do not infer provenance from fixture assertions alone.
+Before any runtime integration, wire event/evidence semantics and materialized before/after snapshots into the fixture contract; harden same-user race resistance; add performance baseline pairing and adversarial tests. Do not integrate into production runtime until that gate is reviewed. Keep these as a separate implementation/review step; do not infer provenance from fixture assertions alone.
