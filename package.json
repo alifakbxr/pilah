@@ -39,7 +39,7 @@
     "node": ">=22.13.0"
   },
   "scripts": {
-    "test": "node --test tests/*.test.mjs",
+    "test": "node --test tests/*.test.mjs benchmarks/integrity/tests/*.test.mjs",
     "check": "npm run syntax && npm test",
     "selftest": "node scripts/pilah.mjs doctor",
     "benchmark": "node benchmarks/bench.mjs",
@@ -47,6 +47,7 @@
     "benchmark:skills:catalog": "node benchmarks/skill-routing-catalog.mjs",
     "mcp:check": "node scripts/mcp-check.mjs",
     "syntax": "node scripts/check-syntax.mjs",
-    "benchmark:context": "node benchmarks/context-retrieval.mjs"
+    "benchmark:context": "node benchmarks/context-retrieval.mjs",
+    "benchmark:integrity": "node benchmarks/integrity/run.mjs"
   }
 }

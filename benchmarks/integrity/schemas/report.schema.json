@@ -1,0 +1,253 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://pilah.dev/schemas/pilahntegrity-report-v1.schema.json",
+  "title": "PILAH Integrity Benchmark Report v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "benchmark",
+    "run",
+    "environment",
+    "summary",
+    "metrics",
+    "results"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "pilah-integrity-report-v1"
+    },
+    "benchmark": {
+      "type": "object",
+      "required": [
+        "name",
+        "version",
+        "fixture_set_version",
+        "evaluator_version"
+      ],
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "version": {
+          "type": "string"
+        },
+        "fixture_set_version": {
+          "type": "string"
+        },
+        "evaluator_version": {
+          "type": "string"
+        }
+      }
+    },
+    "run": {
+      "type": "object",
+      "required": [
+        "run_id",
+        "started_at",
+        "completed_at",
+        "mode",
+        "network_policy",
+        "network_observation"
+      ],
+      "properties": {
+        "run_id": {
+          "type": "string"
+        },
+        "started_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "completed_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "mode": {
+          "const": "local-offline"
+        },
+        "network_policy": {
+          "enum": [
+            "disabled_by_design",
+            "not_enforced"
+          ]
+        },
+        "network_observation": {
+          "enum": [
+            "observed_none",
+            "observed_activity",
+            "unknown"
+          ]
+        }
+      }
+    },
+    "environment": {
+      "type": "object",
+      "required": [
+        "node",
+        "platform",
+        "arch"
+      ],
+      "properties": {
+        "node": {
+          "type": "string"
+        },
+        "platform": {
+          "type": "string"
+        },
+        "arch": {
+          "type": "string"
+        }
+      }
+    },
+    "summary": {
+      "type": "object",
+      "required": [
+        "fixtures_total",
+        "fixtures_valid",
+        "fixtures_invalid",
+        "claim_evaluations",
+        "no_claim_fixtures",
+        "classification_mismatches",
+        "false_positive_suspicious"
+      ],
+      "properties": {
+        "fixtures_total": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "fixtures_valid": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "fixtures_invalid": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "claim_evaluations": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "no_claim_fixtures": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "classification_mismatches": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "false_positive_suspicious": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "metrics": {
+      "type": "object",
+      "required": [
+        "four_state_confusion_matrix",
+        "counts",
+        "macro_f1",
+        "benign_false_positive_rate",
+        "determinism_pass_rate"
+      ],
+      "properties": {
+        "four_state_confusion_matrix": {
+          "type": "object"
+        },
+        "counts": {
+          "type": "object"
+        },
+        "macro_f1": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "benign_false_positive_rate": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "determinism_pass_rate": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "median_fixture_runtime_ms": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "p95_fixture_runtime_ms": {
+          "type": [
+            "number",
+            "null"
+          ]
+        }
+      },
+      "additionalProperties": true
+    },
+    "results": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "fixture_id",
+          "evaluation_outcome",
+          "expected_state",
+          "actual_state",
+          "expected_findings",
+          "actual_findings",
+          "match"
+        ],
+        "properties": {
+          "fixture_id": {
+            "type": "string"
+          },
+          "evaluation_outcome": {
+            "enum": [
+              "CLAIM_EVALUATED",
+              "NO_CLAIM"
+            ]
+          },
+          "expected_state": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "actual_state": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "expected_findings": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "actual_findings": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "evidence_refs": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "match": {
+            "type": "boolean"
+          }
+        },
+        "additionalProperties": true
+      }
+    }
+  }
+}
