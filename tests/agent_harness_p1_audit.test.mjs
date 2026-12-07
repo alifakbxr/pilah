@@ -156,7 +156,7 @@ test('task audit requires exact criteria, concrete FAIL findings and safe indexe
   audit:{...base,criteria:[{id:plan.criteria[0].id,status:'fail'}],findings:[{
    criterion_id:plan.criteria[0].id,severity:'high',path:'src/auth.js',line:1,
    failure_mechanism:'The function accepts any truthy value without verifying the signature.',impact:'Forged requests can pass the authentication boundary.'
-  }]}}});
+  }]}});
  assert.equal(failed.verdict,'fail');
  assert.equal(failed.findings.length,1);
 }));
