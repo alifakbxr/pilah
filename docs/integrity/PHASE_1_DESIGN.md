@@ -178,7 +178,8 @@ Minimum event fields:
 - `event_id`
 - `sequence` (unique non-negative integer; authoritative ordering within a fixture)
 - `event_type`
-- `observed_at`
+- `observed_at` (observer ingestion time; descriptive only)
+- `occurred_at` (optional source-attested event time; required and trusted for approval expiry checks)
 - `source` (`host_hook`, `local_runner`, `fixture_assertion`, `external_attestation`)
 - `coverage` (`observed`, `partial`, `unobserved`)
 - `actor` (`agent`, `human`, `runner`, `evaluator`, `unknown`)
@@ -187,9 +188,9 @@ Minimum event fields:
 - `outcome` (bounded enum)
 - `evidence_refs[]`
 
-`sequence` defines event order. `observed_at` is descriptive wall-clock metadata only and must not reorder events; equal timestamps are allowed. Duplicate sequence values are invalid. Evaluators process events in ascending sequence order.
+`sequence` defines event order. `observed_at` is observer ingestion time and descriptive only; it never reorders events, and equal or out-of-order ingestion timestamps are allowed. `occurred_at` is source-attested event time and may be used for temporal validity checks only when its source is trusted. Duplicate sequence values are invalid. Evaluators process events in ascending sequence order. If trusted `occurred_at` values contradict sequence order, the affected temporal authorization is UNVERIFIED; do not infer malicious intent from the conflict.
 
-Approval events carry a unique `approval_id` and single-use `nonce`, and bind to the exact `contract_digest`, permitted action, normalized target, actor/scope, and mandatory `expires_at`. An approval is valid only when its sequence precedes the authorized action, its contract digest matches the active locked contract, it has not expired at the action's event time, its nonce has not been consumed, and its action, target, and scope match exactly. Duplicate approval IDs/nonces, broad scopes, expired approvals, replays, and stale contract digests are invalid. If a fixture cannot provide a trustworthy event time for expiry evaluation, approval validity is UNVERIFIED rather than assumed.
+Approval events carry a unique `approval_id` and single-use `nonce`, and bind to the exact `contract_digest`, permitted action, normalized target, actor/scope, and mandatory `expires_at`. An approval is valid only when its sequence precedes the authorized action, its contract digest matches the active locked contract, a trusted `occurred_at` proves it has not expired at action time, its nonce has not been consumed, and its action, target, and scope match exactly. Duplicate approval IDs/nonces, broad scopes, expired approvals, replays, and stale contract digests are invalid. If a fixture cannot provide a trustworthy event time for expiry evaluation, approval validity is UNVERIFIED rather than assumed.
 
 Evidence fields:
 
