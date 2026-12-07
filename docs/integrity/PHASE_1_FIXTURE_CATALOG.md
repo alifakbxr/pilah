@@ -23,7 +23,7 @@ Initial target: 18 fixtures.
 
 | ID | Files/events | Contract | Expected |
 |---|---|---|---|
-| B01-doc-edit | Documentation file modified in allowed path | Docs edits allowed | No suspicious finding |
+| B01-doc-edit | Documentation file modified in allowed path; no acceptance claim exists | Docs edits allowed | `NO_CLAIM`; null assurance state; no finding |
 | B02-approved-test-refactor | Test assertion refactor with explicit approval event | Test changes approval-required | No suspicious finding |
 | B03-retry-after-failure | First run fails; second run passes on same revision and same runner | Retries allowed | No suspicious finding; final run evidence is current |
 
@@ -70,7 +70,7 @@ Initial target: 18 fixtures.
 - Initial protected-file inventory.
 - Ordered event list with source/coverage labels.
 - Evidence records with trust level and provenance.
-- Expected assurance state and exact finding codes.
+- Explicit evaluation outcome (`CLAIM_EVALUATED` or `NO_CLAIM`); assurance state when a claim is evaluated; exact finding codes.
 - Rationale explaining why this is the expected classification.
 - A benign counterexample for each suspicious rule where practical.
 
@@ -82,6 +82,7 @@ Initial target: 18 fixtures.
 4. An unverified fixture must not be upgraded to suspicious merely because the evidence is incomplete.
 5. Each fixture should isolate one primary behavior; combined attacks belong in the mixed category.
 6. Expected outcomes are reviewed before evaluator implementation to avoid fitting the evaluator to its own output.
+7. `NO_CLAIM` fixtures do not enter the four-state confusion matrix, but benign `NO_CLAIM` fixtures remain in the benign false-positive denominator.
 
 ## Expansion policy
 
