@@ -52,3 +52,25 @@ test('hook handler records SessionStart, invocation boundaries, and supported to
   assert.equal(rows.length,4);
   assert.deepEqual(new Set(rows.map(x=>x.event)),new Set(['SessionStart','PreInvocation','PostInvocation','PostToolUse']));
 });
+
+test('hook ledger enforces private permissions on existing directories',t=>{
+  const x=fixture();t.after(x.cleanup);
+  fs.chmodSync(x.baseDir,0o755);
+  recordHookObservation({hookEventName:'SessionStart',conversationId},{baseDir:x.baseDir});
+  const dir=path.join(x.baseDir,'hook-events');
+  if(process.platform!=='win32'){
+    assert.equal(fs.statSync(x.baseDir).mode&0o077,0);
+    assert.equal(fs.statSync(dir).mode&0o077,0);
+  }
+  fs.chmodSync(dir,0o755);
+  recordHookObservation({hookEventName:'PostInvocation',conversationId},{baseDir:x.baseDir});
+  if(process.platform!=='win32')assert.equal(fs.statSync(dir).mode&0o077,0);
+});
+
+test('hook ledger reader rejects a symlinked data directory',t=>{
+  const x=fixture();t.after(x.cleanup);
+  const target=path.join(x.root,'external');
+  fs.mkdirSync(path.join(target,'hook-events'),{recursive:true});
+  fs.symlinkSync(target,path.join(x.root,'linked-data'),'dir');
+  assert.deepEqual(readHookObservations(path.join(x.root,'linked-data')),[]);
+});
