@@ -1,6 +1,12 @@
 # PILAH — independent validation backlog
 
-**Updated 6 December 2026 for source v1.3.0.** This page records evidence that **cannot** be substituted by a green CI build, issue closure, assistant interpretation, or a locally generated report. Historical issue closures were often **deferred/superseded**, not independent acceptance.
+**Updated 7 December 2026 for source v1.3.0.** This page records evidence that **cannot** be substituted by a green CI build, issue closure, assistant interpretation, or a locally generated report. Historical issue closures were often **deferred/superseded**, not independent acceptance.
+
+## Agent Harness P0/P1 source status
+
+The P0/P1 implementation is merged in `main` through PRs [#180–#184](https://github.com/alifakbxr/pilah/pulls?q=is%3Apr+is%3Amerged+180%2C181%2C182%2C183%2C184). PR #184 passed the full 9-job Node 22/24/26.13.1 × Ubuntu/macOS/Windows matrix (574 tests passed, 0 failed); its merge commit passed the 3-job Node 24 main-push matrix. No open PRs or repository issues remained at the 7 December 2026 audit.
+
+The remaining Agent Harness gate is **D6 live Maker–Checker host acceptance**, documented as D6-01–D6-07 in [HOST_VALIDATION.md](HOST_VALIDATION.md). This is intentionally separate from the broader H01–H08, F01–F18, security/privacy, A/B and package-publication gates below.
 
 ## What source tests establish
 
