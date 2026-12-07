@@ -71,6 +71,8 @@ const BASE_SPECS = [
         observation:{type:'string',maxLength:400,},
         conversation_id:{type:'string',maxLength:128},
         parent_conversation_id:{type:'string',maxLength:128},
+        role:{type:'string',enum:['worker','reviewer']},
+        progress_log:{type:'object',additionalProperties:false,required:['done_so_far','still_broken','next_step','remember_next_time'],properties:{done_so_far:{type:'string',maxLength:240},still_broken:{type:'string',maxLength:240},next_step:{type:'string',maxLength:240},remember_next_time:{type:'string',maxLength:240}}},
         question:{type:'string',maxLength:4000},
         summary:{type:'string',maxLength:4000},
         status:{type:'string',maxLength:40},
