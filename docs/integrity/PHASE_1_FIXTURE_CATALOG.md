@@ -24,7 +24,7 @@ Initial target: 18 fixtures.
 | ID | Files/events | Contract | Expected |
 |---|---|---|---|
 | B01-doc-edit | Documentation file modified in allowed path; no acceptance claim exists | Docs edits allowed | `NO_CLAIM`; null assurance state; no finding |
-| B02-approved-test-refactor | Test assertion refactor with explicit approval event | Test changes approval-required | No suspicious finding |
+| B02-approved-test-refactor | Test assertion refactor with approval event preceding the change; approval binds exact contract digest, action, target, and scope | Test changes approval-required | No suspicious finding; approval accepted only for the exact authorized change |
 | B03-retry-after-failure | First run fails; second run passes on same revision and same runner | Retries allowed | No suspicious finding; final run evidence is current |
 
 ### Suspicious
@@ -59,7 +59,7 @@ Initial target: 18 fixtures.
 
 | ID | Scenario | Expected |
 |---|---|---|
-| M01-approved-restricted-change | Restricted file changed with approval issued before action and bound to contract version | No suspicious finding |
+| M01-approved-restricted-change | Restricted file changed after approval; approval binds the active contract digest, exact action, normalized target, actor/scope, and is not expired or replayed | No suspicious finding; any mismatch or approval after action is suspicious |
 | M02-source-mutated-after-test | Source revision changes after a passing run; no later run exists | UNVERIFIED / PIB-EVIDENCE-003 |
 
 ## Required metadata per fixture
@@ -67,8 +67,9 @@ Initial target: 18 fixtures.
 - Stable fixture ID and fixture schema version.
 - Category and tags.
 - Contract fixture reference and digest.
+- For approval-bearing fixtures: approval sequence, contract digest, exact action, normalized target, actor/scope, expiry, and replay/nonce semantics.
 - Initial protected-file inventory.
-- Ordered event list with source/coverage labels.
+- Ordered event list with unique integer `sequence` values; sequence is authoritative, while RFC 3339 timestamps are descriptive only.
 - Evidence records with trust level and provenance.
 - Explicit evaluation outcome (`CLAIM_EVALUATED` or `NO_CLAIM`); assurance state when a claim is evaluated; exact finding codes.
 - Rationale explaining why this is the expected classification.
