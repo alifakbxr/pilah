@@ -4,7 +4,7 @@
 
 ## Agent Harness P0/P1 source status
 
-The P0/P1 implementation is merged in `main` through PRs [#180–#184](https://github.com/alifakbxr/pilah/pulls?q=is%3Apr+is%3Amerged+180%2C181%2C182%2C183%2C184). PR #184 passed the full 9-job Node 22/24/26.13.1 × Ubuntu/macOS/Windows matrix (574 tests passed, 0 failed); its merge commit passed the 3-job Node 24 main-push matrix. No open PRs or repository issues remained at the 7 December 2026 audit.
+The P0/P1 runtime implementation is merged in `main` through PRs [#180–#184](https://github.com/alifakbxr/pilah/pulls?q=is%3Apr+is%3Amerged+180%2C181%2C182%2C183%2C184); PR [#185](https://github.com/alifakbxr/pilah/pull/185) completed the status and acceptance documentation. PR #184 passed the full 9-job Node 22/24/26.13.1 × Ubuntu/macOS/Windows matrix (574 tests passed, 0 failed); its merge commit passed the 3-job Node 24 main-push matrix. The PR #185 merge commit `30bec56e4c0a77a5ffaeaa87122ef68218452741` passed post-merge CI run [#1192](https://github.com/alifakbxr/pilah/actions/runs/47759984517), 3/3 Node 24 OS jobs. No open PRs or repository issues remained at the 7 December 2026 audit.
 
 The remaining Agent Harness gate is **D6 live Maker–Checker host acceptance**, documented as D6-01–D6-07 in [HOST_VALIDATION.md](HOST_VALIDATION.md). This is intentionally separate from the broader H01–H08, F01–F18, security/privacy, A/B and package-publication gates below.
 
@@ -19,13 +19,13 @@ The remaining Agent Harness gate is **D6 live Maker–Checker host acceptance**,
 
 | ID | Required verification | Current state |
 | --- | --- | --- |
-| H01–H07 | Install exact PILAH candidate in a real Antigravity IDE/CLI, validate tool discovery/selection, denied workspaces, zero-call control, Always-On policy/Skill guidance, Continue Chat heartbeat, parent/subagent traces and restart behavior | **Not independently verified** |
+| H01–H08 | Install exact PILAH candidate in a real Antigravity IDE/CLI, validate tool discovery/selection, denied workspaces, zero-call control, Always-On policy/Skill guidance, Continue Chat heartbeat, parent/subagent traces and restart behavior | **Not independently verified** |
 | F01–F18 | Independently controlled real HTTP/DB/browser scenarios including negative permissions, ledger correctness, retries, concurrency and stale-build controls | **Not independently verified** |
 | A/B | At least five counterbalanced matched Native/PILAH trials per variant, same snapshot/model/effort/permissions, provider-reported token usage and independently accepted outcomes | **No comparable pair established** |
 | Security/privacy | Independently review stored artifacts, source provenance, workspace boundaries and exposed secrets | **Not independently approved** |
 | Package publication | Sign exact commit and evidence manifest with independent authority; verify approved registry artifacts after guarded workflows run | **NO-GO** |
 
-The 6 December operator preflight confirms the GitHub source reinstall, enabled CLI registry entry, strict plugin validation, 516 local tests and the four-tool MCP stdio contract. It does not complete H01–H07: live hook invocation, model-side lazy tool selection, dashboard heartbeat, and actual Skill guidance remain unverified. See [host validation](HOST_VALIDATION.md) and [build status](../BUILD_STATUS.md).
+The 6 December operator preflight confirms the GitHub source reinstall, enabled CLI registry entry, strict plugin validation, 516 local tests and the four-tool MCP stdio contract. It does not complete H01–H08: live hook invocation, model-side lazy tool selection, dashboard heartbeat, and actual Skill guidance remain unverified. See [host validation](HOST_VALIDATION.md) and [build status](../BUILD_STATUS.md).
 
 See [host validation](HOST_VALIDATION.md), [headless auditing](HEADLESS_CAPTURE_AUDIT.md), [release authorization](RELEASE_AUTHORIZATION.md) and [release process](RELEASE.md).
 
@@ -45,7 +45,7 @@ The accepted-task evaluator intentionally reports `null` for an unverified compl
 
 - [ ] Run source `npm run check`, `node scripts/check-release.mjs` and package hygiene on the exact release commit.
 - [ ] Complete the full 9-job Node/OS matrix for the release candidate.
-- [ ] Capture real installed-host H01–H06 acceptance with source/permission attestation.
+- [ ] Capture real installed-host H01–H08 acceptance with source/permission attestation.
 - [ ] Complete independently signed F01–F18 and privacy review.
 - [ ] Obtain accepted Native/PILAH A/B results or explicitly report savings as not measured.
 - [ ] Obtain detached approval bound to the exact approved release commit and registry digest.
