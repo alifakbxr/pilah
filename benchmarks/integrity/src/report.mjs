@@ -15,6 +15,6 @@ export function buildReport({ fixtures, results, metrics, environment, runId, st
       false_positive_suspicious: metrics.fixture_suspicious.fp
     },
     metrics,
-    results: results.map(({ valid, match, ...result }) => result).sort((a, b) => a.fixture_id.localeCompare(b.fixture_id))
+    results: results.map(({ valid, ...result }) => result).sort((a, b) => a.fixture_id.localeCompare(b.fixture_id))
   };
 }
