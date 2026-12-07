@@ -104,7 +104,7 @@ function omitMaxLength(schema) {
     .filter(([key]) => key !== 'maxLength')
     .map(([key,value]) => [key,omitMaxLength(value)]));
 }
-export const TOOLS = VALIDATION_TOOLS.map(tool => tool.name === 'pilah_evidence'
+export const TOOLS = VALIDATION_TOOLS.map(tool => ['pilah_evidence','pilah_verify'].includes(tool.name)
   ? {...tool,inputSchema:omitMaxLength(tool.inputSchema)}
   : tool);
 export const TOOL_NAMES = new Set(TOOLS.map(x=>x.name));
