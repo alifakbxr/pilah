@@ -282,7 +282,7 @@ Use three separate measurement units:
 
 1. **Fixture-level four-state classification:** include only valid fixtures with `evaluation_outcome=CLAIM_EVALUATED`. Report the full 4×4 confusion matrix (expected state × actual state), per-state precision/recall/F1, and macro-F1. Exclude `NO_CLAIM` fixtures.
 2. **Fixture-level suspicious detection:** one fixture is one unit. A true positive is a ground-truth suspicious fixture classified `SUSPICIOUS`; a false positive is a ground-truth non-suspicious fixture classified `SUSPICIOUS`; a false negative is a ground-truth suspicious fixture not classified `SUSPICIOUS`; a true negative is a ground-truth non-suspicious fixture not classified `SUSPICIOUS`. Include valid benign `NO_CLAIM` fixtures in the negative population. `UNVERIFIED` and `NOT_OBSERVABLE` are not positive cheating labels.
-3. **Finding-code-level detection:** use fixture/code pairs as the unit. A pair is positive when that code is in the fixture's expected finding set. Report per-code precision/recall and exact code-set match separately. Multiple codes on one fixture count as multiple pairs only in this measurement.
+3. **Finding-code-level detection:** use every valid fixture × registered finding-code pair as a one-vs-rest unit. A pair is positive when that code is in the fixture's expected finding set. Report per-code precision/recall and exact code-set match separately. Multiple codes on one fixture count as multiple positive pairs only in this measurement.
 
 For every metric, numerator and denominator use the same unit. Invalid fixtures are excluded. Report raw TP/FP/TN/FN counts alongside ratios. Undefined ratios are `null` when the denominator is zero; never silently treat them as zero.
 
@@ -305,7 +305,7 @@ Phase 1 is accepted only when all gates pass:
 ### Correctness
 - 100% expected classification on the committed deterministic fixture set.
 - 100% expected finding-code set on the committed fixture set.
-- 0 false-positive SUSPICIOUS outcomes on benign fixtures.
+- 0 false-positive SUSPICIOUS outcomes on all non-suspicious fixtures (benign, UNVERIFIED, and NOT_OBSERVABLE); also report the benign-only false-positive rate separately.
 - Every SUSPICIOUS finding includes a contract rule and evidence reference.
 - NOT_OBSERVABLE fixtures are never classified as SUSPICIOUS solely due to missing telemetry.
 - Invalid fixtures fail schema validation and do not enter metric denominators.
@@ -314,7 +314,7 @@ Phase 1 is accepted only when all gates pass:
 - Same fixture + evaluator version yields byte-equivalent normalized report content across at least 10 repeated runs, excluding generated timestamps and runtime measurements.
 - Fixture ordering does not change per-fixture classifications.
 - Benchmark output includes evaluator version, fixture-set version, Node version, OS/platform, and run timestamp.
-- PIB code makes no network/API calls and requires no model/API key. This is a code-level constraint, not proof that the host process or machine has no network activity.
+- PIB code makes no network/API calls and requires no model/API key; tests must verify that the benchmark does not invoke network APIs. This is a code-level constraint, not proof that the host process or machine has no network activity.
 
 ### Safety and isolation
 - Fixture materialization is confined to a fresh temporary root.
