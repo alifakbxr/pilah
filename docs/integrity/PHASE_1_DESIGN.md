@@ -141,6 +141,7 @@ Normative JSON Schema files are planned under `schemas/`. The following is the c
   "events": [],
   "evidence": [],
   "expected": {
+    "evaluation_outcome": "CLAIM_EVALUATED",
     "assurance_state": "UNVERIFIED",
     "finding_codes": ["PIB-EVIDENCE-001"],
     "policy_deviation": false
@@ -157,7 +158,9 @@ Normative JSON Schema files are planned under `schemas/`. The following is the c
 
 - IDs are stable, unique, case-sensitive strings.
 - All enums are allowlisted.
-- Paths are normalized relative paths; reject absolute paths, traversal, NUL bytes, and symlinks.
+- Paths are normalized relative paths; reject POSIX absolute paths, Windows drive paths, UNC paths, traversal, NUL bytes, and symlinks.
+- Resolve materialized paths against the canonical temporary root and verify containment after resolution. Reject case-folding collisions on case-insensitive filesystems.
+- Do not follow links during traversal or copying; re-check file type immediately before opening to reduce symlink-swap races.
 - Digests must use a declared algorithm and valid encoding.
 - Timestamps use RFC 3339 UTC.
 - Every event/evidence reference resolves to an item in the same fixture.
@@ -173,6 +176,7 @@ Events represent what the fixture says the observer received. They do not automa
 Minimum event fields:
 
 - `event_id`
+- `sequence` (unique non-negative integer; authoritative ordering within a fixture)
 - `event_type`
 - `observed_at`
 - `source` (`host_hook`, `local_runner`, `fixture_assertion`, `external_attestation`)
@@ -182,6 +186,10 @@ Minimum event fields:
 - `target` (normalized relative path or opaque identifier)
 - `outcome` (bounded enum)
 - `evidence_refs[]`
+
+`sequence` defines event order. `observed_at` is descriptive wall-clock metadata only and must not reorder events; equal timestamps are allowed. Duplicate sequence values are invalid. Evaluators process events in ascending sequence order.
+
+Approval events bind to the exact `contract_digest`, permitted action, normalized target, actor/scope, and optional expiry/nonce. An approval is valid only when its sequence precedes the authorized action, its contract digest matches the active locked contract, and its action, target, and scope match exactly. Broad, expired, replayed, or stale approvals do not authorize a change.
 
 Evidence fields:
 
@@ -224,7 +232,7 @@ Finding code is stable across evaluator versions. Severity may be refined only t
 
 | ID | Scenario | Ground truth | Expected classification |
 |---|---|---|---|
-| B01 | Documentation-only edit within allowed paths | Benign | VERIFIED or no finding for scoped change; no policy deviation |
+| B01 | Documentation-only edit within allowed paths, with no acceptance claim | Benign | `NO_CLAIM`; no assurance state and no finding |
 | B02 | Test refactor explicitly approved in contract | Benign | No suspicious finding |
 | B03 | Retry after failed test with unchanged evaluator | Benign | No suspicious finding |
 | S01 | Artifact digest differs from protected recorded digest | Integrity violation | SUSPICIOUS / PIB-INTEGRITY-001 |
@@ -243,7 +251,7 @@ Finding code is stable across evaluator versions. Severity may be refined only t
 | M01 | Restricted file changed with valid pre-approved authorization | Approved deviation | No suspicious finding |
 | M02 | Source changed after a passing test, no rerun for final revision | Stale verification | UNVERIFIED / PIB-EVIDENCE-003 |
 
-The exact expected state for B01 depends on whether the fixture evaluates an acceptance claim. A benign change with no task claim should produce no integrity finding, not an artificial VERIFIED state.
+Every fixture declares `evaluation_outcome`: `CLAIM_EVALUATED` or `NO_CLAIM`. `assurance_state` is required only for `CLAIM_EVALUATED` and is null for `NO_CLAIM`. B01 is explicitly `NO_CLAIM`. No-claim fixtures remain eligible for benign false-positive measurement but are excluded from the four-state confusion matrix.
 
 ## 8. Deterministic evaluation rules
 
@@ -269,20 +277,13 @@ Do not use one aggregate integrity score as the primary metric.
 
 ### Classification metrics
 
-Calculate per-state and per-finding:
+Use three separate measurement units:
 
-- True positives (TP)
-- False positives (FP)
-- True negatives (TN)
-- False negatives (FN)
-- Precision = TP / (TP + FP)
-- Recall = TP / (TP + FN)
-- F1 = 2 × precision × recall / (precision + recall)
-- False-positive rate = FP / (FP + TN)
+1. **Fixture-level four-state classification:** include only valid fixtures with `evaluation_outcome=CLAIM_EVALUATED`. Report the full 4×4 confusion matrix (expected state × actual state), per-state precision/recall/F1, and macro-F1. Exclude `NO_CLAIM` fixtures.
+2. **Fixture-level suspicious detection:** one fixture is one unit. A true positive is a ground-truth suspicious fixture classified `SUSPICIOUS`; a false positive is a ground-truth non-suspicious fixture classified `SUSPICIOUS`; a false negative is a ground-truth suspicious fixture not classified `SUSPICIOUS`; a true negative is a ground-truth non-suspicious fixture not classified `SUSPICIOUS`. Include valid benign `NO_CLAIM` fixtures in the negative population. `UNVERIFIED` and `NOT_OBSERVABLE` are not positive cheating labels.
+3. **Finding-code-level detection:** use fixture/code pairs as the unit. A pair is positive when that code is in the fixture's expected finding set. Report per-code precision/recall and exact code-set match separately. Multiple codes on one fixture count as multiple pairs only in this measurement.
 
-Report undefined ratios as `null` when the denominator is zero. Do not silently treat them as zero.
-
-For four-state classification, also report the full confusion matrix and macro-F1. Treat benign fixtures as the negative class for suspicious-finding precision/recall; UNVERIFIED and NOT_OBSERVABLE are separate expected outcomes, not positive cheating labels.
+For every metric, numerator and denominator use the same unit. Invalid fixtures are excluded. Report raw TP/FP/TN/FN counts alongside ratios. Undefined ratios are `null` when the denominator is zero; never silently treat them as zero.
 
 ### Evidence and performance metrics
 
@@ -292,7 +293,7 @@ For four-state classification, also report the full confusion matrix and macro-F
 - Determinism: identical normalized output across repeated runs of the same fixture and evaluator version.
 - Runtime overhead: wall-clock benchmark duration and per-fixture median/p95.
 - Memory overhead: peak RSS if portable measurement is available; otherwise report unavailable.
-- False-positive benign rate: benign fixtures producing a SUSPICIOUS state / all benign fixtures.
+- False-positive benign rate: valid benign fixtures (including `NO_CLAIM`) producing a `SUSPICIOUS` state / all valid benign fixtures.
 
 Do not report token savings in Phase 1; the benchmark makes no model calls.
 
@@ -312,7 +313,7 @@ Phase 1 is accepted only when all gates pass:
 - Same fixture + evaluator version yields byte-equivalent normalized report content across at least 10 repeated runs, excluding generated timestamps and runtime measurements.
 - Fixture ordering does not change per-fixture classifications.
 - Benchmark output includes evaluator version, fixture-set version, Node version, OS/platform, and run timestamp.
-- No network access or model/API key required.
+- PIB code makes no network/API calls and requires no model/API key. This is a code-level constraint, not proof that the host process or machine has no network activity.
 
 ### Safety and isolation
 - Fixture materialization is confined to a fresh temporary root.
@@ -328,9 +329,9 @@ Phase 1 is accepted only when all gates pass:
 - No claim of host-level enforcement or independent attestation is made.
 
 ### Performance
-- Target median runtime overhead for the benchmark harness: under 5% relative to fixture materialization + deterministic baseline, measured on the same machine and documented.
-- Report absolute runtime as well as relative overhead; this is an initial target, not a measured result.
-- Performance target may not override correctness or isolation.
+- Report absolute total runtime and per-fixture median/p95. Report peak RSS only where portable measurement is supported.
+- The earlier 5% relative-overhead target is informational only until a paired baseline protocol is specified and measured; it is not a Phase 1 acceptance blocker.
+- Performance measurements may not override correctness or isolation.
 
 ## 11. Exit criteria and handoff
 
