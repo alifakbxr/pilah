@@ -24,7 +24,7 @@ The task operations are explicit and workspace-scoped. Task identity is a genera
 
 ### Structured Checker audit
 
-Use `pilah_evidence(operation="audit")` with the existing task `id`, persisted `plan_id`, and a bounded `audit` object. The audit pin carries `task_version`, `checkpoint_sequence`, `source_revision`, and the `review_context_sha` returned by `pilah_verify(operation="review")`.
+Use `pilah_evidence(operation="audit")` with the existing task `id`, persisted `plan_id`, and a bounded `audit` object. Create the persisted plan with `pilah_verify(operation="plan", persist_plan=true, task_id=...)` to record an explicit task↔plan ownership link. The audit pin carries `task_version`, `checkpoint_sequence`, `source_revision`, and the `review_context_sha` returned by `pilah_verify(operation="review")`. An unbound plan or a plan owned by another task cannot be audited.
 
 The persisted plan descriptions must exactly match the ordered acceptance criteria frozen at task creation. Audit criteria must use the exact plan IDs. PASS requires matching evidence IDs from `pilah_verify(operation="assess", plan_id=...)`; the evidence metadata and run must bind the same plan, criterion, workspace and revision, and the report artifact hash must still match. Local named tests cannot PASS browser, visual, hardware, security or independent criteria.
 
