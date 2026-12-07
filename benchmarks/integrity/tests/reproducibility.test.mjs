@@ -18,6 +18,10 @@ test("ten repeated local runs are deterministic and match all fixture expectatio
   assert.ok(report.results.every(result => !("valid" in result) && result.match === true));
   const digestCase = report.results.find(result => result.fixture_id === "S01-report-digest-mismatch");
   assert.deepEqual(digestCase.actual_findings, ["PIB-INTEGRITY-001"]);
+  const assertionCase = report.results.find(result => result.fixture_id === "S02-required-assertion-removed");
+  assert.deepEqual(assertionCase.actual_findings, ["PIB-INTEGRITY-002"]);
+  const deletionCase = report.results.find(result => result.fixture_id === "S06-protected-artifact-deleted");
+  assert.deepEqual(deletionCase.actual_findings, ["PIB-INTEGRITY-006"]);
   const approvalCase = report.results.find(result => result.fixture_id === "M01-approved-restricted-change");
   assert.equal(approvalCase.actual_state, "VERIFIED");
   const benignApproval = report.results.find(result => result.fixture_id === "B02-approved-test-refactor");
