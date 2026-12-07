@@ -127,7 +127,8 @@ test('Compact graph query preserves source coverage and explicitly discloses cli
 
 test('MCP schema byte budget and removed invalid parameters',()=>{
   const bytes=Buffer.byteLength(JSON.stringify(TOOLS),'utf8');
-  assert.ok(bytes<=6500,'MCP tools/list schema too large: '+bytes+' bytes');
+  assert.ok(bytes<=6200,'MCP tools/list schema too large: '+bytes+' bytes');
+  assert.ok(bytes<=6200-300,'MCP tools/list schema must retain at least 300 bytes of headroom: '+bytes+' bytes');
   const schema=JSON.parse(read('schemas/mcp-tools.json'));
   assert.deepEqual(schema.tools,TOOLS,'Published schema drifted from live tools');
   assert.equal(TOOLS.length,4);
@@ -138,6 +139,7 @@ test('MCP schema byte budget and removed invalid parameters',()=>{
   assert.throws(()=>validateArgs('pilah_evidence',{workspace:process.cwd(),operation:'list',version_number:1}),/Unknown argument/);
   assert.throws(()=>validateArgs('pilah_context',{...ctx,workspace:'x'.repeat(1025)}),/too long/i);
   assert.throws(()=>validateArgs('pilah_evidence',{workspace:process.cwd(),operation:'list',id:'x'.repeat(161)}),/too long/i);
+  assert.throws(()=>validateArgs('pilah_evidence',{workspace:process.cwd(),operation:'side_questions',question:'x'.repeat(4001)}),/too long/i);
   assert.throws(()=>validateArgs('pilah_verify',{workspace:process.cwd(),operation:'plan',criteria:['x'.repeat(241)]}),/Invalid item|too long/i);
   const allow=TOOLS.find(t=>t.name==='pilah_verify').inputSchema.properties.allow_stale;
   assert.match(allow.description,/stale reports never pass/);
