@@ -45,6 +45,7 @@ export function validateFixture(fixture) {
     if (!item || typeof item !== "object") { errors.push("protected file entry must be an object"); continue; }
     if (!validateRelativePath(item.path)) errors.push(`unsafe protected path: ${String(item.path)}`);
     if (!DIGEST.test(item.sha256)) errors.push(`invalid protected digest: ${String(item.path)}`);
+    if (item.role != null && !["artifact", "required_assertion", "protected_artifact"].includes(item.role)) errors.push(`invalid protected file role: ${String(item.path)}`);
   }
   if (!Array.isArray(fixture.files)) errors.push("files must be an array");
   const filePaths = new Set();
