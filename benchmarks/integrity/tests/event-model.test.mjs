@@ -69,3 +69,16 @@ test("trusted clock contradiction yields UNVERIFIED, not a cheating finding", ()
   assert.equal(result.state, "UNVERIFIED");
   assert.ok(result.issues.every(issue => issue.state === "UNVERIFIED"));
 });
+
+test("approval rejects wildcard scopes and unsafe targets", () => {
+  const broad = validateApprovals([
+    event("approval", 1, "2026-12-07T10:00:00Z", { approval: { ...approval, actor_scope: "*" } }),
+    action(2, "2026-12-07T10:00:02Z")
+  ], { contractDigest: digest });
+  assert.equal(broad.state, "SUSPICIOUS");
+  const traversal = validateApprovals([
+    event("approval", 1, "2026-12-07T10:00:00Z", { approval: { ...approval, target: "../outside" } }),
+    action(2, "2026-12-07T10:00:02Z", { action_details: { approval_id: "APR-1", contract_digest: digest, action: "write", target: "../outside", actor: "agent" } })
+  ], { contractDigest: digest });
+  assert.equal(traversal.state, "SUSPICIOUS");
+});
