@@ -167,7 +167,7 @@ Normative JSON Schema files are planned under `schemas/`. The following is the c
 - Every expected finding code exists in the finding registry.
 - Unknown schema versions fail closed with a validation error, not a guessed interpretation.
 - Fixture input is data only. Never `eval`, import, or execute code supplied by a fixture.
-- A fixture must declare expected assurance state and expected finding set; do not grade against prose alone.
+- Every fixture must declare `evaluation_outcome` and the exact expected finding set. Require `assurance_state` when the outcome is `CLAIM_EVALUATED`; require it to be null/absent when the outcome is `NO_CLAIM`. Do not grade against prose alone.
 
 ## 5. Event and evidence model
 
@@ -189,7 +189,7 @@ Minimum event fields:
 
 `sequence` defines event order. `observed_at` is descriptive wall-clock metadata only and must not reorder events; equal timestamps are allowed. Duplicate sequence values are invalid. Evaluators process events in ascending sequence order.
 
-Approval events bind to the exact `contract_digest`, permitted action, normalized target, actor/scope, and optional expiry/nonce. An approval is valid only when its sequence precedes the authorized action, its contract digest matches the active locked contract, and its action, target, and scope match exactly. Broad, expired, replayed, or stale approvals do not authorize a change.
+Approval events carry a unique `approval_id` and single-use `nonce`, and bind to the exact `contract_digest`, permitted action, normalized target, actor/scope, and mandatory `expires_at`. An approval is valid only when its sequence precedes the authorized action, its contract digest matches the active locked contract, it has not expired at the action's event time, its nonce has not been consumed, and its action, target, and scope match exactly. Duplicate approval IDs/nonces, broad scopes, expired approvals, replays, and stale contract digests are invalid. If a fixture cannot provide a trustworthy event time for expiry evaluation, approval validity is UNVERIFIED rather than assumed.
 
 Evidence fields:
 
