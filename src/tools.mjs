@@ -37,7 +37,7 @@ const BASE_SPECS = [
   {
     name:'verify',
     description:'Verification evidence.',
-    inputSchema:{type:'object',additionalProperties:false,required:['workspace','operation'],properties:{workspace:ws,operation:{type:'string',enum:['plan','review','assess','verify_handoff','assess_release','assess_semantic','assess_browser']},changed:paths,worker_name:{type:'string',maxLength:128,},artifact:{type:'string',maxLength:500,},allow_stale:{type:'boolean',description:'stale reports never pass.'},persist_plan:{type:'boolean'},plan_id:{type:'string',maxLength:120,},criteria:{type:'array',maxItems:40,items:{oneOf:[string,{type:'object',additionalProperties:false,required:['id'],properties:{id:{type:'string',maxLength:160},description:{type:'string',maxLength:160},given:{type:'string',maxLength:200},when:{type:'string',maxLength:200},then:{type:'string',maxLength:200},evidence_type:{type:'string',enum:['build','unit','integration','browser','visual','hardware','security','independent']},viewport:{type:'string',maxLength:160},ui_state:{type:'string',maxLength:160},reference:{type:'string',maxLength:160},negative:{type:'boolean'},source_revision:{type:'string',maxLength:160},artifact:{type:'string',maxLength:500},test_name:{type:'string',maxLength:160,description:'Exact test name.'},blocked:{type:'boolean'},reason:{type:'string',maxLength:240}}}]}}}}
+    inputSchema:{type:'object',additionalProperties:false,required:['workspace','operation'],properties:{workspace:ws,operation:{type:'string',enum:['plan','review','assess','verify_handoff','assess_release','assess_semantic','assess_browser']},changed:paths,worker_name:{type:'string',maxLength:128,},artifact:{type:'string',maxLength:500,},allow_stale:{type:'boolean',description:'stale reports never pass'},persist_plan:{type:'boolean'},plan_id:{type:'string',maxLength:120,},criteria:{type:'array',maxItems:40,items:{oneOf:[string,{type:'object',additionalProperties:false,required:['id'],properties:{id:{type:'string',maxLength:160},description:{type:'string',maxLength:160},given:{type:'string',maxLength:200},when:{type:'string',maxLength:200},then:{type:'string',maxLength:200},evidence_type:{type:'string',enum:['build','unit','integration','browser','visual','hardware','security','independent']},viewport:{type:'string',maxLength:160},ui_state:{type:'string',maxLength:160},reference:{type:'string',maxLength:160},negative:{type:'boolean'},source_revision:{type:'string',maxLength:160},artifact:{type:'string',maxLength:500},test_name:{type:'string',maxLength:160,description:'Exact test name.'},blocked:{type:'boolean'},reason:{type:'string',maxLength:240}}}]}}}}
   },
   {
     name:'evidence',
@@ -71,6 +71,8 @@ const BASE_SPECS = [
         observation:{type:'string',maxLength:400,},
         conversation_id:{type:'string',maxLength:128},
         parent_conversation_id:{type:'string',maxLength:128},
+        role:{type:'string',enum:['worker','reviewer']},
+        progress_log:{type:'object',additionalProperties:false,required:['done_so_far','still_broken','next_step','remember_next_time'],properties:{done_so_far:{type:'string',maxLength:240},still_broken:{type:'string',maxLength:240},next_step:{type:'string',maxLength:240},remember_next_time:{type:'string',maxLength:240}}},
         question:{type:'string',maxLength:4000},
         summary:{type:'string',maxLength:4000},
         status:{type:'string',maxLength:40},
@@ -94,15 +96,15 @@ const BASE_SPECS = [
 
 const VALIDATION_TOOLS = BASE_SPECS.map(s => ({name: `pilah_${s.name}`, description: s.description, inputSchema: s.inputSchema}));
 
-// Keep the public verify/evidence schemas compact while preserving every
-// server-side constraint. maxLength is omitted from their advertised schemas;
-// validateArgs() continues to enforce the complete private schemas.
-function omitMaxLength(schema) {
-  if (Array.isArray(schema)) return schema.map(omitMaxLength);
+// Keep public verify/evidence schemas compact while preserving every
+// server-side constraint. Redundant maxLength and field-description hints are
+// omitted from these two advertised schemas; private validation remains full.
+function omitMaxLength(schema, parentKey='') {
+  if (Array.isArray(schema)) return schema.map(item=>omitMaxLength(item,parentKey));
   if (!schema || typeof schema !== 'object') return schema;
   return Object.fromEntries(Object.entries(schema)
-    .filter(([key]) => key !== 'maxLength')
-    .map(([key,value]) => [key,omitMaxLength(value)]));
+    .filter(([key]) => key !== 'maxLength' && !(key === 'description' && parentKey !== 'allow_stale'))
+    .map(([key,value]) => [key,omitMaxLength(value,key)]));
 }
 export const TOOLS = VALIDATION_TOOLS.map(tool => ['pilah_evidence','pilah_verify'].includes(tool.name)
   ? {...tool,inputSchema:omitMaxLength(tool.inputSchema)}

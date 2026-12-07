@@ -537,7 +537,7 @@ export class Engine {
     }catch{}
     return process.env.ANTIGRAVITY_CONVERSATION_ID||'default';
   }
-  evidence({workspace,operation='list',id,limit=20,title,root_cause='',paths=[],criteria=[],evidence_ids=[],hypothesis,experiment,incident_id,conversation_id,parent_conversation_id,question,summary,status,artifact_name,artifact_path,v1,v2,task_summary,completed,next_steps,decisions,pending_tests,tool_family='other',error_hint='',error_class,retry_count=0,persist_rca=false,confirm_deletion=false,hypothesis_id,parent_hypothesis_id=null,predicted_observation,disconfirming_test,expected_criterion_id,plan_id=null,experiment_outcome,observation}={}){
+  evidence({workspace,operation='list',id,limit=20,title,root_cause='',paths=[],criteria=[],evidence_ids=[],hypothesis,experiment,incident_id,conversation_id,parent_conversation_id,role,progress_log,question,summary,status,artifact_name,artifact_path,v1,v2,task_summary,completed,next_steps,decisions,pending_tests,tool_family='other',error_hint='',error_class,retry_count=0,persist_rca=false,confirm_deletion=false,hypothesis_id,parent_hypothesis_id=null,predicted_observation,disconfirming_test,expected_criterion_id,plan_id=null,experiment_outcome,observation}={}){
     const compact=getCompactMode();
     const isReadOnly=operation==='tool_recovery'||operation==='model_recovery'||operation==='task_start'||operation==='task_checkpoint'||operation==='task_status'||operation==='task_handoff'||operation==='task_context_restore'||operation==='task_loop_check'||operation==='list'||operation==='runs'||operation==='incidents'||operation==='hypotheses'||operation==='side_questions'||operation==='side-questions'||operation==='artifact_versions'||operation==='artifact-versions'||operation==='artifact_diff'||operation==='artifact-diff';
     // Freshness is a security-relevant claim: never reuse cached revision metadata
@@ -550,9 +550,9 @@ export class Engine {
     if(operation==='task_context_restore')return restoreTaskContext(this.store,wsId,s.root,{taskId:id,currentRevision:s.revision});
     if(operation==='task_loop_check')return analyzeTaskActivity(this.store,wsId,{taskId:id});
     if(operation==='task_start')return startTask(this.store,wsId,{goal:task_summary,conversationId:conversation_id||null,phase:['planning','research','implementation','verification','handoff'].includes(status)?status:'planning',acceptanceCriteria:criteria.slice(0,12)});
-    if(operation==='task_checkpoint')return checkpointTask(this.store,wsId,{taskId:id,expectedVersion:v1,sourceRevision:s.revision,phase:['planning','research','implementation','verification','handoff'].includes(status)?status:undefined,completed,pending:pending_tests,decisions,nextAction:next_steps?.[0],status:['in_progress','blocked','completed','cancelled'].includes(status)?status:undefined});
+    if(operation==='task_checkpoint')return checkpointTask(this.store,wsId,{taskId:id,expectedVersion:v1,sourceRevision:s.revision,phase:['planning','research','implementation','verification','handoff'].includes(status)?status:undefined,completed,pending:pending_tests,decisions,nextAction:next_steps?.[0],status:['in_progress','blocked','completed','cancelled'].includes(status)?status:undefined,progressLog:progress_log});
     if(operation==='task_status')return getTask(this.store,wsId,{taskId:id,conversationId:conversation_id||null});
-    if(operation==='task_handoff')return linkTaskAgent(this.store,wsId,{taskId:id,conversationId:conversation_id,parentConversationId:parent_conversation_id||null,role:'worker'});
+    if(operation==='task_handoff')return linkTaskAgent(this.store,wsId,{taskId:id,conversationId:conversation_id,parentConversationId:parent_conversation_id||null,role:role==='reviewer'?'reviewer':'worker'});
     if(operation==='tool_recovery')return classifyNativeToolFailure({error_class,error_hint,tool_family,retry_count});
     if(operation==='save_checkpoint'){
       if(!conversation_id)throw new Error('Explicit conversation_id is required to avoid cross-session checkpoint attribution');

@@ -1,6 +1,6 @@
 # Agent Harness Upgrade — P0/P1 Technical Design
 
-**Status:** Proposed design; implementation not started  
+**Status:** P0 merged; P1 implementation in progress (SQLite v3 foundation and canonical progress log)  
 **Baseline:** `@aliip/pilah@1.3.0`, `main` at `855f6a20dbb62b0294045e0b0506814a800912bd`  
 **Companion:** [Architecture Gap Analysis](AGENT_HARNESS_GAP_ANALYSIS.md)
 
@@ -335,7 +335,7 @@ Proposed additions (names are design candidates, not implemented schema):
 - Validate workspace equality in application code because existing plan/run records are workspace-scoped.
 - Do not copy evidence payloads; use existing evidence IDs and run criteria JSON.
 
-The schema currently labels itself version 2. The implementation must inspect the actual migration/reconciliation path before selecting the next schema version. Do not assume adding a column to the DDL alone upgrades existing user databases.
+The pre-P1 schema was version 2. P1 upgrades it additively to version 3. The implementation must inspect the actual migration/reconciliation path before selecting the next schema version. Do not assume adding a column to the DDL alone upgrades existing user databases.
 
 ### 6.3 Derived state, not duplicated status
 
@@ -565,7 +565,7 @@ Do not add a fifth public tool to evade the budget.
 
 ## 13. Design gate disposition
 
-The source-backed decisions for D1, D2, D3, D5, D7, and D8 are recorded in [Agent Harness Design Gate Decisions](AGENT_HARNESS_DESIGN_DECISIONS.md). D4 is a measured blocker: the current standard four-tool `tools/list` payload is 6,487 bytes against the 6,500-byte ceiling, so P1 schema additions must wait until the standard profile is reduced to 6,200 bytes or less. D6 remains pending live Antigravity host validation.
+The source-backed decisions for D1, D2, D3, D5, D7, and D8 are recorded in [Agent Harness Design Gate Decisions](AGENT_HARNESS_DESIGN_DECISIONS.md). D4 was satisfied by compacting the standard schema; the current P1 payload is 5,900 bytes, retaining exactly 300 bytes of headroom under the 6,200-byte target. Keep this as a hard budget for every subsequent addition. D6 remains pending live Antigravity host validation.
 
 ## 14. Definition of done for the design
 

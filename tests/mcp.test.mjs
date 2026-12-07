@@ -146,8 +146,8 @@ test('dashboard loads authorized indexed database history when no active-session
     const html=app.result.contents[0].text;
     assert.ok(html.includes('saved.js'),'Dashboard should query the persisted workspace index');
     assert.ok(html.includes('"source":"database_history"'));
-    assert.ok(html.includes('"schema_version":2'),'Dashboard must expose the migrated schema version');
-    assert.ok(html.includes('"sqlite_user_version":2'),'SQLite user_version must match the canonical schema');
+    assert.ok(html.includes('"schema_version":3'),'Dashboard must expose the migrated schema version');
+    assert.ok(html.includes('"sqlite_user_version":3'),'SQLite user_version must match the canonical schema');
     assert.ok(html.includes('"status":"not_observed"'),
       'Database history must not be misrepresented as a live hook session');
     assert.ok(!html.includes(temp),'Dashboard must not disclose absolute workspace or home paths');
@@ -417,8 +417,8 @@ test('existing schema-v1 database is upgraded transactionally without losing sto
   try{
     const store=new Store(dataDir);
     try{
-      assert.equal(store.get("SELECT value FROM meta WHERE key='schema_version'").value,'2');
-      assert.equal(store.get('PRAGMA user_version').user_version,2);
+      assert.equal(store.get("SELECT value FROM meta WHERE key='schema_version'").value,'3');
+      assert.equal(store.get('PRAGMA user_version').user_version,3);
       assert.equal(store.get("SELECT canonical_path FROM workspaces WHERE id='ws-preserved'").canonical_path,'/preserved/project');
       assert.equal(store.get("SELECT content_sha FROM files WHERE path='src/old.js'").content_sha,'abc');
       assert.equal(store.get("SELECT title FROM incidents WHERE id='incident-old'").title,'Old incident');
@@ -430,7 +430,7 @@ test('existing schema-v1 database is upgraded transactionally without losing sto
     }finally{store.close()}
     const reopened=new Store(dataDir);
     try{
-      assert.equal(reopened.get("SELECT value FROM meta WHERE key='schema_version'").value,'2');
+      assert.equal(reopened.get("SELECT value FROM meta WHERE key='schema_version'").value,'3');
       assert.equal(reopened.get("SELECT COUNT(*) AS n FROM workspaces WHERE id='ws-preserved'").n,1);
     }finally{reopened.close()}
   }finally{fs.rmSync(temp,{recursive:true,force:true})}

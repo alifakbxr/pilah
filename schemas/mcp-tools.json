@@ -242,8 +242,7 @@
                       "type": "string"
                     },
                     "test_name": {
-                      "type": "string",
-                      "description": "Exact test name."
+                      "type": "string"
                     },
                     "blocked": {
                       "type": "boolean"
@@ -287,9 +286,6 @@
                     },
                     "source_revision": {
                       "type": "string"
-                    },
-                    "description": {
-                      "type": "string"
                     }
                   }
                 }
@@ -304,7 +300,7 @@
           },
           "allow_stale": {
             "type": "boolean",
-            "description": "stale reports never pass."
+            "description": "stale reports never pass"
           }
         }
       }
@@ -414,8 +410,7 @@
             "type": "string"
           },
           "expected_criterion_id": {
-            "type": "string",
-            "description": "Named test; not causal proof."
+            "type": "string"
           },
           "plan_id": {
             "type": "string"
@@ -426,8 +421,7 @@
               "supports",
               "refutes",
               "inconclusive"
-            ],
-            "description": "Agent report, not proof."
+            ]
           },
           "observation": {
             "type": "string"
@@ -521,6 +515,37 @@
             "type": "integer",
             "minimum": 0,
             "maximum": 20
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "worker",
+              "reviewer"
+            ]
+          },
+          "progress_log": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "done_so_far",
+              "still_broken",
+              "next_step",
+              "remember_next_time"
+            ],
+            "properties": {
+              "done_so_far": {
+                "type": "string"
+              },
+              "still_broken": {
+                "type": "string"
+              },
+              "next_step": {
+                "type": "string"
+              },
+              "remember_next_time": {
+                "type": "string"
+              }
+            }
           }
         }
       }

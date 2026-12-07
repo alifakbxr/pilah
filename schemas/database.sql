@@ -142,6 +142,7 @@ CREATE TABLE IF NOT EXISTS task_checkpoints (
   decisions_json TEXT NOT NULL DEFAULT '[]',
   acceptance_json TEXT NOT NULL DEFAULT '[]',
   next_action TEXT,
+  progress_log_json TEXT,
   created_at TEXT NOT NULL,
   PRIMARY KEY(task_id,sequence),
   FOREIGN KEY(task_id) REFERENCES tasks(id) ON DELETE CASCADE
@@ -179,3 +180,51 @@ CREATE TABLE IF NOT EXISTS task_activity (
   FOREIGN KEY(workspace_id) REFERENCES workspaces(id) ON DELETE CASCADE
 );
 CREATE INDEX IF NOT EXISTS task_activity_recent ON task_activity(task_id,created_at DESC);
+
+
+-- Structured, append-only Checker reports. These are review assertions, not
+-- task acceptance or Integrity Benchmark assurance.
+CREATE TABLE IF NOT EXISTS task_reviews (
+  id TEXT PRIMARY KEY,
+  workspace_id TEXT NOT NULL,
+  task_id TEXT NOT NULL,
+  task_version INTEGER NOT NULL CHECK(task_version >= 1),
+  checkpoint_sequence INTEGER NOT NULL CHECK(checkpoint_sequence >= 1),
+  plan_id TEXT NOT NULL,
+  source_revision TEXT NOT NULL,
+  review_context_sha TEXT NOT NULL,
+  reviewer_conversation_id TEXT,
+  verdict TEXT NOT NULL CHECK(verdict IN ('pass','fail','inconclusive','stale')),
+  criteria_json TEXT NOT NULL,
+  findings_json TEXT NOT NULL,
+  manual_checks_json TEXT NOT NULL,
+  surgical_scope_json TEXT NOT NULL,
+  created_at TEXT NOT NULL,
+  FOREIGN KEY(workspace_id) REFERENCES workspaces(id) ON DELETE CASCADE,
+  FOREIGN KEY(task_id) REFERENCES tasks(id) ON DELETE CASCADE,
+  FOREIGN KEY(plan_id) REFERENCES acceptance_plans(id) ON DELETE CASCADE
+);
+CREATE INDEX IF NOT EXISTS task_reviews_history ON task_reviews(task_id,created_at DESC);
+CREATE TRIGGER IF NOT EXISTS task_reviews_no_update
+BEFORE UPDATE ON task_reviews BEGIN
+  SELECT RAISE(ABORT,'task_reviews are append-only');
+END;
+
+-- Normalized pointers to canonical verification runs; evidence payloads stay
+-- in runs/evidence and are never duplicated in task records.
+CREATE TABLE IF NOT EXISTS task_verification_links (
+  workspace_id TEXT NOT NULL,
+  task_id TEXT NOT NULL,
+  checkpoint_sequence INTEGER NOT NULL CHECK(checkpoint_sequence >= 1),
+  plan_id TEXT NOT NULL,
+  run_id TEXT NOT NULL,
+  source_revision TEXT NOT NULL,
+  created_at TEXT NOT NULL,
+  PRIMARY KEY(task_id,checkpoint_sequence,run_id),
+  FOREIGN KEY(workspace_id) REFERENCES workspaces(id) ON DELETE CASCADE,
+  FOREIGN KEY(task_id) REFERENCES tasks(id) ON DELETE CASCADE,
+  FOREIGN KEY(plan_id) REFERENCES acceptance_plans(id) ON DELETE CASCADE,
+  FOREIGN KEY(run_id) REFERENCES runs(id) ON DELETE CASCADE
+);
+CREATE INDEX IF NOT EXISTS task_verification_links_checkpoint
+  ON task_verification_links(task_id,checkpoint_sequence);

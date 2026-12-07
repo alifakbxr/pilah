@@ -6,18 +6,18 @@
 
 ## Executive decision
 
-Six gates are closed by source-backed decisions (D1, D2, D3, D5, D7, D8). D4 is measured and becomes a hard implementation constraint. D6 remains an external host-acceptance gate because GitHub CI cannot prove Antigravity conversation identity or live handoff behavior.
+Six gates are closed by source-backed decisions (D1, D2, D3, D5, D7, D8). D4 is satisfied by the compact public schema and remains a hard budget for every addition. D6 remains an external host-acceptance gate because GitHub CI cannot prove Antigravity conversation identity or live handoff behavior.
 
 | Gate | Decision | Status |
 |---|---|---|
 | D1 — Progress-log contract | Four required single-line strings when supplied; legacy callers remain unchanged and are not auto-mapped | Closed |
 | D2 — Persisted plan | Mandatory for an audit that can return PASS | Closed |
 | D3 — Review/evidence persistence | Keep append-only `task_reviews` plus normalized `task_verification_links`; reuse evidence records | Closed |
-| D4 — MCP schema budget | Keep the 6,500-byte hard ceiling; target <=6,200 bytes with >=300 bytes headroom | Candidate validated in PR #182; pending merge |
+| D4 — MCP schema budget | Keep the 6,500-byte hard ceiling; target <=6,200 bytes with >=300 bytes headroom | Satisfied: P1 public schema 5,900 bytes, 300 bytes headroom |
 | D5 — Revision binding | Bind to latest indexed revision; freshness preflight required; audit must not claim it rescanned the entire workspace | Closed with explicit limitation |
 | D6 — Reviewer handoff UX | Validate with two real Antigravity conversations and actual host handoff | Pending live host test |
 | D7 — Evidence policy | Reviewer prose alone can never satisfy a criterion or produce PASS | Closed |
-| D8 — SQLite migration | Schema v3, additive nullable column + new tables, transactional reconciliation, no lossy backfill | Closed |
+| D8 — SQLite migration | Schema v3, additive nullable column + new tables, transactional reconciliation, no lossy backfill | Implemented in P1 branch; awaiting CI |
 
 ## D1 — Canonical progress log
 
@@ -83,14 +83,14 @@ Measured from the current branch's `schemas/mcp-tools.json`:
 | Existing contract ceiling | 6,500 |
 | Remaining standard-profile headroom | 13 |
 | Minimal-profile equivalent after the existing host sanitizer | 5,151 |
-| Compacted standard candidate in PR #182 | 5,713 |
-| Headroom below the 6,200-byte P1 gate | 487 |
+| Compacted standard schema after P1 fields | 5,900 |
+| Headroom below the 6,200-byte P1 gate after P1 fields | 341 |
 
 The pretty-printed fixture file is 14,904 bytes; that is not the measured `tools/list` payload and must not be used as the budget number.
 
-**Decision:** Do not add P1 input fields to the public MCP schema until the compact standard profile is merged and remains at **6,200 bytes or less**, leaving at least 300 bytes of headroom. PR #182 currently measures **5,713 bytes** (487 bytes of headroom) and passed the full Linux/macOS/Windows Node 22/24/26 CI matrix; it is ready for review but not merged. The minimal profile does not waive the standard-profile ceiling. The candidate omits repetitive `maxLength` hints only from the public `pilah_verify` and `pilah_evidence` schemas; the complete private schemas remain the source for strict server-side validation. Any schema compaction must preserve that validation behavior and be covered by generated-schema and standard/minimal parity tests.
+**Decision:** Do not add P1 input fields to the public MCP schema until the compact standard profile is merged and remains at **6,200 bytes or less**, leaving at least 300 bytes of headroom. PR #182 was merged. The P1 progress-log and reviewer-role fields now measure **5,900 bytes** (300 bytes of headroom). The regression gate remains <=5,900 bytes so at least 300 bytes remain under the 6,200-byte target. The minimal profile does not waive the standard-profile ceiling. The public `pilah_verify` and `pilah_evidence` projections omit repetitive `maxLength` hints and nested field-description annotations; the complete private schemas remain the source for strict server-side validation. Any schema compaction must preserve that validation behavior and be covered by generated-schema and standard/minimal parity tests.
 
-The implementation PR must include a generated `tools/list` byte-budget test. It must fail if the standard profile exceeds 6,200 bytes after P1 additions. No raising the 6,500-byte ceiling to make the feature fit.
+Every P1 implementation PR must include a generated `tools/list` byte-budget test. It must fail above 5,900 bytes, preserving at least 300 bytes of headroom under the 6,200-byte target. No raising the 6,500-byte ceiling to make the feature fit.
 
 ## D5 — Revision source and freshness semantics
 
