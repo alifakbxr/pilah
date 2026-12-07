@@ -73,7 +73,7 @@ const BASE_SPECS = [
         parent_conversation_id:{type:'string',maxLength:128},
         role:{type:'string',enum:['worker','reviewer']},
         progress_log:{type:'object',additionalProperties:false,required:['done_so_far','still_broken','next_step','remember_next_time'],properties:{done_so_far:{type:'string',maxLength:240},still_broken:{type:'string',maxLength:240},next_step:{type:'string',maxLength:240},remember_next_time:{type:'string',maxLength:240}}},
-        audit:{type:'object',additionalProperties:false,required:['task_version','checkpoint_sequence','source_revision','review_context_sha','criteria'],properties:{
+        audit:{type:'object',description:'Structured Checker report bound to a persisted plan and current review packet.',additionalProperties:false,required:['task_version','checkpoint_sequence','source_revision','review_context_sha','criteria'],properties:{
           task_version:{type:'integer',minimum:1},checkpoint_sequence:{type:'integer',minimum:1},
           source_revision:{type:'string',maxLength:64},review_context_sha:{type:'string',maxLength:71},
           criteria:{type:'array',maxItems:40,items:{type:'object',additionalProperties:false,required:['id','status'],properties:{
@@ -119,11 +119,12 @@ const VALIDATION_TOOLS = BASE_SPECS.map(s => ({name: `pilah_${s.name}`, descript
 // server-side constraint. Redundant maxLength and field-description hints are
 // omitted from these two advertised schemas; private validation remains full.
 function omitPublicHints(schema, parentKey='') {
+  if (parentKey==='audit') return {type:'object',description:'Structured Checker report bound to a persisted plan and current review packet.'};
   if (Array.isArray(schema)) return schema.map(item=>omitPublicHints(item,parentKey));
   if (!schema || typeof schema !== 'object') return schema;
   const hostHints=new Set(['maxLength','maxItems','minimum','maximum','default']);
   return Object.fromEntries(Object.entries(schema)
-    .filter(([key]) => !hostHints.has(key) && !(key === 'description' && parentKey !== 'allow_stale'))
+    .filter(([key]) => !hostHints.has(key) && !(key === 'description' && parentKey !== 'allow_stale' && parentKey !== 'audit'))
     .map(([key,value]) => [key,omitPublicHints(value,key)]));
 }
 export const TOOLS = VALIDATION_TOOLS.map(tool => ({...tool,inputSchema:omitPublicHints(tool.inputSchema)}));
