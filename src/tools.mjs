@@ -94,9 +94,9 @@ const BASE_SPECS = [
 
 const VALIDATION_TOOLS = BASE_SPECS.map(s => ({name: `pilah_${s.name}`, description: s.description, inputSchema: s.inputSchema}));
 
-// Keep the public evidence schema compact while preserving every server-side
-// constraint. maxLength is omitted only from this large tool's advertised
-// schema; validateArgs() continues to enforce the complete private schema.
+// Keep the public verify/evidence schemas compact while preserving every
+// server-side constraint. maxLength is omitted from their advertised schemas;
+// validateArgs() continues to enforce the complete private schemas.
 function omitMaxLength(schema) {
   if (Array.isArray(schema)) return schema.map(omitMaxLength);
   if (!schema || typeof schema !== 'object') return schema;
