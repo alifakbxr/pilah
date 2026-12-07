@@ -64,7 +64,7 @@ test('progress log rejects missing, extra, multiline, oversized and credential-b
   const invalid=[
    {...canonical,remember_next_time:undefined},
    {...canonical,unexpected:'not allowed'},
-   {...canonical,next_step:'line one\\nline two'},
+   {...canonical,next_step:'line one\nline two'},
    {...canonical,next_step:'x'.repeat(241)},
    {...canonical,still_broken:'api_key=ghp_12345678901234567890'}
   ];
