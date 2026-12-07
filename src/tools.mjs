@@ -6,7 +6,7 @@ const paths={type:'array',items:{type:'string',maxLength:500},maxItems:200};
 const BASE_SPECS = [
   {
     name:'context',
-    description:'Project graph.',
+    description:'Project graph',
     inputSchema:{
       type:'object',
       additionalProperties:false,
@@ -28,7 +28,7 @@ const BASE_SPECS = [
   },
   {
     name:'impact',
-    description:'Impact candidates.',
+    description:'Impact candidates',
     inputSchema:{type:'object',additionalProperties:false,required:['workspace'],properties:{
       workspace:ws,changed:paths,depth:{type:'integer',minimum:1,maximum:4},summary:{type:'boolean'},
       cursor:{type:'string',maxLength:96},
@@ -36,12 +36,12 @@ const BASE_SPECS = [
   },
   {
     name:'verify',
-    description:'Verification evidence.',
+    description:'Verification',
     inputSchema:{type:'object',additionalProperties:false,required:['workspace','operation'],properties:{workspace:ws,operation:{type:'string',enum:['plan','review','assess','verify_handoff','assess_release','assess_semantic','assess_browser']},changed:paths,worker_name:{type:'string',maxLength:128,},artifact:{type:'string',maxLength:500,},allow_stale:{type:'boolean',description:'stale reports never pass'},persist_plan:{type:'boolean'},plan_id:{type:'string',maxLength:120,},criteria:{type:'array',maxItems:40,items:{oneOf:[string,{type:'object',additionalProperties:false,required:['id'],properties:{id:{type:'string',maxLength:160},description:{type:'string',maxLength:160},given:{type:'string',maxLength:200},when:{type:'string',maxLength:200},then:{type:'string',maxLength:200},evidence_type:{type:'string',enum:['build','unit','integration','browser','visual','hardware','security','independent']},viewport:{type:'string',maxLength:160},ui_state:{type:'string',maxLength:160},reference:{type:'string',maxLength:160},negative:{type:'boolean'},source_revision:{type:'string',maxLength:160},artifact:{type:'string',maxLength:500},test_name:{type:'string',maxLength:160,description:'Exact test name.'},blocked:{type:'boolean'},reason:{type:'string',maxLength:240}}}]}}}}
   },
   {
     name:'evidence',
-    description:'Task state.',
+    description:'Task state',
     inputSchema:{
       type:'object',
       additionalProperties:false,
@@ -119,15 +119,16 @@ const VALIDATION_TOOLS = BASE_SPECS.map(s => ({name: `pilah_${s.name}`, descript
 // server-side constraint. Redundant maxLength and field-description hints are
 // omitted from these two advertised schemas; private validation remains full.
 function omitPublicHints(schema, parentKey='') {
-  if (parentKey==='audit') return {type:'object',description:'Structured Checker report bound to a persisted plan and current review packet.'};
+  if (parentKey==='audit') return {type:'object'};
   if (Array.isArray(schema)) return schema.map(item=>omitPublicHints(item,parentKey));
   if (!schema || typeof schema !== 'object') return schema;
-  const hostHints=new Set(['maxLength','maxItems','minimum','maximum','default']);
   return Object.fromEntries(Object.entries(schema)
-    .filter(([key]) => !hostHints.has(key) && !(key === 'description' && parentKey !== 'allow_stale' && parentKey !== 'audit'))
+    .filter(([key]) => key !== 'maxLength' && !(key === 'description' && parentKey !== 'allow_stale'))
     .map(([key,value]) => [key,omitPublicHints(value,key)]));
 }
-export const TOOLS = VALIDATION_TOOLS.map(tool => ({...tool,inputSchema:omitPublicHints(tool.inputSchema)}));
+export const TOOLS = VALIDATION_TOOLS.map(tool => ['pilah_evidence','pilah_verify'].includes(tool.name)
+  ? {...tool,inputSchema:omitPublicHints(tool.inputSchema)}
+  : tool);
 export const TOOL_NAMES = new Set(TOOLS.map(x=>x.name));
 
 // The minimal profile is an opt-in host-compatibility projection. Only schema
