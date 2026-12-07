@@ -241,7 +241,7 @@ export class Store {
     const row=this.get('SELECT id FROM workspaces WHERE canonical_path=?',canonical);
     const tables=['revisions','files','nodes','edges','evidence','runs','incidents','hypotheses',
       'rca_experiments','telemetry','side_questions','artifact_versions','model_recovery_state',
-      'recovery_checkpoints','acceptance_plans','skill_usage','skill_recommendation_state','tasks','task_activity'];
+      'recovery_checkpoints','acceptance_plans','skill_usage','skill_recommendation_state','tasks','task_activity','task_reviews','task_verification_links'];
     const counts={};
     for(const table of tables)counts[table]=row?this.get(`SELECT COUNT(*) AS n FROM ${table} WHERE workspace_id=?`,row.id)?.n||0:0;
     counts.task_agents=row?this.get('SELECT COUNT(*) AS n FROM task_agents a JOIN tasks t ON t.id=a.task_id WHERE t.workspace_id=?',row.id)?.n||0:0;
@@ -254,7 +254,7 @@ export class Store {
     if(confirmed!==true)throw Error('Workspace data purge requires explicit confirmation');
     const pre=this.workspaceDataCounts(workspace);
     if(!pre.registered)return {...pre,purged:false,reason:'Workspace has no stored records'};
-    const tableOrder=['acceptance_plans','revisions','files','nodes','edges','evidence',
+    const tableOrder=['task_verification_links','task_reviews','acceptance_plans','revisions','files','nodes','edges','evidence',
       'runs','hypotheses','rca_experiments','incidents','telemetry','side_questions',
       'artifact_versions','model_recovery_state','recovery_checkpoints','skill_usage','skill_recommendation_state','tasks','task_activity'];
     this.transaction(()=>{
