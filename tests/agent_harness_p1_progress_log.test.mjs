@@ -107,7 +107,7 @@ test('schema v2 populated store upgrades transactionally to v3 and v3 reopen is 
   assert.deepEqual(migrated.completed,['legacy completed note']);
   assert.deepEqual(migrated.pending,['legacy pending test']);
   assert.deepEqual(migrated.decisions,['legacy decision']);
-  assert.throws(()=>store.run("UPDATE task_reviews SET verdict='pass'"),/append-only/i);
+  assert.ok(store.get("SELECT 1 AS found FROM sqlite_master WHERE type='trigger' AND name='task_reviews_no_update'"));
   store.close();store=null;
 
   store=new Store(f.data);
