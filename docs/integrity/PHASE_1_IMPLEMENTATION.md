@@ -59,4 +59,4 @@ The runner materializes each fixture's static text files in a fresh private temp
 
 ## Next hardening gate
 
-Before any runtime integration, harden same-user race resistance; add paired performance baseline measurement and adversarial tests. Do not integrate into production runtime until those gates are independently reviewed. Do not integrate into production runtime until that gate is reviewed; do not infer provenance from fixture assertions alone.
+Before any runtime integration, harden same-user race resistance; add paired performance baseline measurement and adversarial tests. Do not integrate into production runtime until those gates are independently reviewed; do not infer provenance from fixture assertions alone.
