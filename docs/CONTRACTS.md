@@ -167,7 +167,7 @@ common editor/agent rule files, selected `.github` / `.cursor` / `.claude`
 rule directories, and direct-child `AGENTS.md` files. It returns per-file
 SHA-256 fingerprints, a separate `instruction_revision`, Git worktree state,
 separate `instruction_coverage`, exact duplicate directive candidates, and narrowly matched positive/negative
-polarity conflicts. Each file also reports its line count, bytes, approximate token
+polarity conflicts. Each file also reports its line count (a terminal newline does not create an extra line), bytes, approximate token
 count (bytes divided by four; a heuristic, not a provider tokenizer), explicit
 instruction tier, declaration source, and warning codes. The aggregate
 `instruction_tiers` summary groups files, lines, bytes, and approximate tokens
