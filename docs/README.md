@@ -22,6 +22,12 @@ Official repository: [alifakbxr/pilah](https://github.com/alifakbxr/pilah). Stab
 - [Task Continuity Phase 3](TASK_CONTINUITY_PHASE_3.md): Metadata-only native activity observation and evidence-based repeated-work signals.
 - [Task Continuity Phase 4](TASK_CONTINUITY_PHASE_4.md): Matched host benchmark protocol and privacy-safe continuity activity metrics.
 - [Workspace Security & Privacy](SECURITY.md): Workspace authorization model, local SQLite isolation, and sensitive file protection.
+- [PILAH Integrity — Phase 0 Baseline](integrity/README.md): Agent and human/evaluation integrity scope, locked decisions, audit status, and Phase 1 entry point.
+- [Integrity Threat Model](integrity/THREAT_MODEL.md): Threat inventory, priorities, adversary assumptions, and false-positive safeguards.
+- [Integrity Observability Matrix](integrity/OBSERVABILITY_MATRIX.md): Existing hook/evidence coverage and known blind spots.
+- [Integrity Trust Boundaries](integrity/TRUST_BOUNDARIES.md): Evidence trust zones, provenance limitations, and privacy boundaries.
+- [Integrity Assurance States](integrity/ASSURANCE_STATES.md): Definitions and classification precedence for VERIFIED, UNVERIFIED, SUSPICIOUS, and NOT_OBSERVABLE.
+- [Integrity Task Contract](integrity/TASK_CONTRACT.md): Contract-first policy, acceptance criteria, and evaluation change control.
 
 ---
 
