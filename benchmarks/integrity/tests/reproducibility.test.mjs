@@ -27,3 +27,15 @@ test("ten repeated local runs are deterministic and match all fixture expectatio
   const benignApproval = report.results.find(result => result.fixture_id === "B02-approved-test-refactor");
   assert.equal(benignApproval.actual_state, "VERIFIED");
 });
+
+test("opt-in paired performance benchmark reports alternating baseline/full measurements", async () => {
+  const report = await runBenchmark({ repeat: 1, performance: { warmupPairs: 1, measuredPairs: 2 } });
+  const result = report.metrics.performance;
+  assert.equal(result.protocol, "paired-alternating");
+  assert.equal(result.warmup_pairs, 1);
+  assert.equal(result.measured_pairs, 2);
+  assert.equal(result.pairs.length, 2);
+  assert.ok(result.baseline_median_ms >= 0);
+  assert.ok(result.full_evaluator_median_ms >= 0);
+  assert.ok(result.pairs.every(pair => pair.baseline_ms >= 0 && pair.full_evaluator_ms >= 0));
+});

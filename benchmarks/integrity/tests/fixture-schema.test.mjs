@@ -37,6 +37,7 @@ test("versioned JSON schemas are present and reject unknown fixture properties",
   assert.ok(fixtureSchema.required.includes("events"));
   assert.ok(fixtureSchema.required.includes("evidence"));
   assert.equal(reportSchema.properties.schema_version.const, "pilah-integrity-report-v1");
+  assert.ok(reportSchema.properties.metrics.properties.performance.required.includes("pairs"));
 });
 
 test("malformed nested arrays return validation errors instead of throwing", () => {

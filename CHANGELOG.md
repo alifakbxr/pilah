@@ -4,6 +4,8 @@ All notable PILAH source changes are documented here. Versions in this file desc
 
 ## [Unreleased]
 
+- Added opt-in paired PILAH Integrity Benchmark performance measurement (`--performance`) with alternating baseline/full-evaluator runs, warm-up pairs, raw timings, median overhead, and p95 overhead. This is a local comparison, not a production performance claim.
+
 - Added a bounded, local-only hook event ledger for SessionStart, PreInvocation, PostInvocation, PreToolUse and PostToolUse. The MCP App dashboard shows recent lifecycle observations independently of indexed workspace telemetry. Event records exclude prompt text, file contents, command arguments and workspace paths. The dashboard remains a refreshed snapshot; persistent chat-composer overlays are not supported by the documented hook API.
 
 ## [1.3.0] - 2026-12-04

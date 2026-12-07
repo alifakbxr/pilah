@@ -11,6 +11,7 @@ function safeDir(baseDir){
   fs.mkdirSync(baseDir,{recursive:true,mode:0o700});
   const stat=fs.lstatSync(baseDir);
   if(!stat.isDirectory()||stat.isSymbolicLink())throw new Error('Unsafe PILAH data directory');
+  fs.chmodSync(baseDir,0o700);
   return path.join(baseDir,'hook-events');
 }
 
@@ -21,6 +22,7 @@ export function recordHookObservation(payload,{baseDir,event}={}){
   fs.mkdirSync(dir,{recursive:true,mode:0o700});
   const dirStat=fs.lstatSync(dir);
   if(!dirStat.isDirectory()||dirStat.isSymbolicLink())throw new Error('Unsafe hook event directory');
+  fs.chmodSync(dir,0o700);
   const conversationId=sanitizeConversationId(payload?.conversationId);
   const tool=payload?.toolCall?.name||payload?.toolName||null;
   const toolName=typeof tool==='string'?tool.toLowerCase().replace(/[^a-z0-9_.-]/g,'').slice(0,80)||null:null;
@@ -53,6 +55,8 @@ export function recordHookObservation(payload,{baseDir,event}={}){
 export function readHookObservations(baseDir,{conversationId=null,limit=40}={}){
   const dir=path.join(baseDir,'hook-events');
   try{
+    const baseStat=fs.lstatSync(baseDir);
+    if(!baseStat.isDirectory()||baseStat.isSymbolicLink())return [];
     const stat=fs.lstatSync(dir);
     if(!stat.isDirectory()||stat.isSymbolicLink())return [];
   }catch{return []}

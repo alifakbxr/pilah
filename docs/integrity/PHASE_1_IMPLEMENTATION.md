@@ -15,6 +15,7 @@
 - Event-stream validation with sequence-authoritative ordering and trusted-time consistency checks.
 - Approval validation for exact contract/action/target/actor binding, expiry, ordering, and single-use nonces.
 - JSON report output and a CLI command.
+- Opt-in paired performance measurement with five warm-up pairs and 30 measured pairs, alternating baseline/full-evaluator order and reporting raw timings, median overhead, and p95 overhead.
 - Tests for fixture validation, classification, denominator accounting, and repeatability.
 
 ## Run

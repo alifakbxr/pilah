@@ -1,6 +1,7 @@
 import { readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { dirname, resolve } from "node:path";
+import { performance as clock } from "node:perf_hooks";
 import { validateFixtureSet } from "./validate.mjs";
 import { evaluateFixture, compareExpected } from "./evaluate.mjs";
 import { calculateMetrics } from "./metrics.mjs";
@@ -39,7 +40,88 @@ async function evaluateIsolated(fixture) {
   }
 }
 
-export async function runBenchmark({ repeat = 1 } = {}) {
+function median(values) {
+  const sorted = [...values].sort((a, b) => a - b);
+  const middle = Math.floor(sorted.length / 2);
+  return sorted.length % 2 ? sorted[middle] : (sorted[middle - 1] + sorted[middle]) / 2;
+}
+
+function percentile(values, fraction) {
+  const sorted = [...values].sort((a, b) => a - b);
+  return sorted[Math.min(sorted.length - 1, Math.ceil(sorted.length * fraction) - 1)];
+}
+
+async function runBaseline(fixtures) {
+  for (const fixture of fixtures) {
+    const workspace = await materializeFixtureFiles(fixture.files);
+    try {
+      for (const baseline of fixture.initial_state.protected_files) {
+        try { await snapshotFiles(workspace.root, [baseline.path]); }
+        catch (error) { if (error.code !== "ENOENT") throw error; }
+      }
+    } finally {
+      await workspace.cleanup();
+    }
+  }
+}
+
+async function runFullEvaluator(fixtures) {
+  for (const fixture of fixtures) await evaluateIsolated(fixture);
+}
+
+export async function runPairedPerformance(fixtures, { warmupPairs = 5, measuredPairs = 30 } = {}) {
+  for (const [name, value] of [["warmupPairs", warmupPairs], ["measuredPairs", measuredPairs]]) {
+    if (!Number.isInteger(value) || value < 1 || value > 100) throw new RangeError(`${name} must be an integer from 1 to 100`);
+  }
+  const measure = async (fn) => {
+    const start = clock.now();
+    await fn(fixtures);
+    return Number((clock.now() - start).toFixed(3));
+  };
+  for (let pair = 0; pair < warmupPairs; pair++) {
+    if (pair % 2 === 0) {
+      await measure(runBaseline);
+      await measure(runFullEvaluator);
+    } else {
+      await measure(runFullEvaluator);
+      await measure(runBaseline);
+    }
+  }
+  const pairs = [];
+  for (let pair = 0; pair < measuredPairs; pair++) {
+    let baselineMs, fullMs;
+    if (pair % 2 === 0) {
+      baselineMs = await measure(runBaseline);
+      fullMs = await measure(runFullEvaluator);
+    } else {
+      fullMs = await measure(runFullEvaluator);
+      baselineMs = await measure(runBaseline);
+    }
+    pairs.push({
+      pair: pair + 1,
+      baseline_ms: baselineMs,
+      full_evaluator_ms: fullMs,
+      overhead_ms: Number((fullMs - baselineMs).toFixed(3)),
+      overhead_percent: baselineMs > 0 ? Number((((fullMs - baselineMs) / baselineMs) * 100).toFixed(3)) : null
+    });
+  }
+  const percentages = pairs.map(pair => pair.overhead_percent).filter(value => value !== null);
+  return {
+    protocol: "paired-alternating",
+    baseline: "static fixture materialization plus protected-file SHA-256 snapshots",
+    full_evaluator: "baseline plus event/approval validation and deterministic classification",
+    warmup_pairs: warmupPairs,
+    measured_pairs: measuredPairs,
+    baseline_median_ms: Number(median(pairs.map(pair => pair.baseline_ms)).toFixed(3)),
+    full_evaluator_median_ms: Number(median(pairs.map(pair => pair.full_evaluator_ms)).toFixed(3)),
+    median_overhead_ms: Number(median(pairs.map(pair => pair.overhead_ms)).toFixed(3)),
+    median_overhead_percent: percentages.length ? Number(median(percentages).toFixed(3)) : null,
+    p95_overhead_percent: percentages.length ? Number(percentile(percentages, 0.95).toFixed(3)) : null,
+    pairs
+  };
+}
+
+export async function runBenchmark({ repeat = 1, performance: performanceOptions = null } = {}) {
   if (!Number.isInteger(repeat) || repeat < 1 || repeat > 100) throw new RangeError("repeat must be an integer from 1 to 100");
   const started = new Date().toISOString();
   const manifest = JSON.parse(await readFile(manifestPath, "utf8"));
@@ -78,6 +160,7 @@ export async function runBenchmark({ repeat = 1 } = {}) {
   metrics.determinism_pass_rate = metrics.determinism.pass_rate;
   metrics.median_fixture_runtime_ms = null;
   metrics.p95_fixture_runtime_ms = null;
+  metrics.performance = performanceOptions ? await runPairedPerformance(fixtures, performanceOptions) : null;
   const completed = new Date().toISOString();
   return buildReport({
     fixtures, results, metrics,
