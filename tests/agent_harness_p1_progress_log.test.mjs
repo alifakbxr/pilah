@@ -32,8 +32,10 @@ test('canonical progress log is validated, persisted and returned without remapp
    nextAction:'Run regression',progressLog:canonical});
   assert.equal(saved.progress_log_source,'canonical');
   assert.deepEqual(saved.progress_log,canonical);
+  assert.equal(saved.progress_log_summary.split('\\n').length,4);
   const latest=getTask(store,workspaceId,{taskId:task.task_id}).task.latest_checkpoint;
   assert.deepEqual(latest.progress_log,canonical);
+  assert.equal(latest.progress_log_summary.split('\\n').length,4);
   assert.equal(latest.progress_log_source,'canonical');
   assert.deepEqual(latest.completed,['Implemented checkpoint persistence']);
   assert.deepEqual(latest.pending,['Run regression']);
