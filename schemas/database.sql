@@ -202,15 +202,11 @@ CREATE TABLE IF NOT EXISTS task_reviews (
   created_at TEXT NOT NULL,
   FOREIGN KEY(workspace_id) REFERENCES workspaces(id) ON DELETE CASCADE,
   FOREIGN KEY(task_id) REFERENCES tasks(id) ON DELETE CASCADE,
-  FOREIGN KEY(plan_id) REFERENCES acceptance_plans(id)
+  FOREIGN KEY(plan_id) REFERENCES acceptance_plans(id) ON DELETE CASCADE
 );
 CREATE INDEX IF NOT EXISTS task_reviews_history ON task_reviews(task_id,created_at DESC);
 CREATE TRIGGER IF NOT EXISTS task_reviews_no_update
 BEFORE UPDATE ON task_reviews BEGIN
-  SELECT RAISE(ABORT,'task_reviews are append-only');
-END;
-CREATE TRIGGER IF NOT EXISTS task_reviews_no_delete
-BEFORE DELETE ON task_reviews BEGIN
   SELECT RAISE(ABORT,'task_reviews are append-only');
 END;
 
@@ -227,8 +223,8 @@ CREATE TABLE IF NOT EXISTS task_verification_links (
   PRIMARY KEY(task_id,checkpoint_sequence,run_id),
   FOREIGN KEY(workspace_id) REFERENCES workspaces(id) ON DELETE CASCADE,
   FOREIGN KEY(task_id) REFERENCES tasks(id) ON DELETE CASCADE,
-  FOREIGN KEY(plan_id) REFERENCES acceptance_plans(id),
-  FOREIGN KEY(run_id) REFERENCES runs(id)
+  FOREIGN KEY(plan_id) REFERENCES acceptance_plans(id) ON DELETE CASCADE,
+  FOREIGN KEY(run_id) REFERENCES runs(id) ON DELETE CASCADE
 );
 CREATE INDEX IF NOT EXISTS task_verification_links_checkpoint
   ON task_verification_links(task_id,checkpoint_sequence);
