@@ -116,5 +116,6 @@ test('current documentation does not misstate closed audit issues or release rea
  const security=read('docs/SECURITY.md');
  assert.match(security,/state\.vscdb/);
  assert.match(security,/64 MiB/);
- assert.match(read('docs/CONTRACTS.md'),/6,500-byte/);
+ assert.match(read('docs/CONTRACTS.md'),/6,200-byte/);
+ assert.match(read('docs/CONTRACTS.md'),/300 bytes of headroom/);
 });
