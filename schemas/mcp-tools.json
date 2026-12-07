@@ -299,7 +299,8 @@
             "type": "string"
           },
           "allow_stale": {
-            "type": "boolean"
+            "type": "boolean",
+            "description": "stale reports never pass."
           }
         }
       }
