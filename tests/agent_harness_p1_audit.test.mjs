@@ -57,7 +57,7 @@ test('task audit passes only with a pinned reviewer, exact frozen plan and curre
  f.write('tests/report.tap','TAP version 13\nok 1 - Reject invalid signatures\nok 2 - Ignore duplicate event IDs\n1..2\n');
  engine.context({workspace:f.root,action:'inspect'});
  const {task,checkpoint,owner}=prepareTask(engine,f.root,acceptance);
- const plan=engine.verify({workspace:f.root,operation:'plan',criteria:acceptance,persist_plan:true});
+ const plan=engine.verify({workspace:f.root,operation:'plan',criteria:acceptance,persist_plan:true,task_id:task.task_id});
  assert.equal(plan.scope_persisted,true);
  assert.equal(plan.criteria.length,2);
  assert.equal(plan.revision,checkpoint.source_revision);
@@ -102,7 +102,7 @@ test('task audit fails closed for missing reviewer linkage and stale task/versio
  f.write('tests/report.tap','TAP version 13\nok 1 - Reject invalid signatures\n1..1\n');
  engine.context({workspace:f.root,action:'inspect'});
  const {task,checkpoint,owner}=prepareTask(engine,f.root,acceptance,'audit-owner-session-2026');
- const plan=engine.verify({workspace:f.root,operation:'plan',criteria:acceptance,persist_plan:true});
+ const plan=engine.verify({workspace:f.root,operation:'plan',criteria:acceptance,persist_plan:true,task_id:task.task_id});
  const assessed=engine.verify({workspace:f.root,operation:'assess',plan_id:plan.plan_id,criteria:plan.criteria.map(c=>({
   id:c.id,artifact:'tests/report.tap',test_name:c.description
  }))});
@@ -135,7 +135,7 @@ test('task audit requires exact criteria, concrete FAIL findings and safe indexe
  f.write('src/auth.js','export function verify(value){ return Boolean(value) }\n');
  engine.context({workspace:f.root,action:'inspect'});
  const {task,checkpoint,owner}=prepareTask(engine,f.root,acceptance,'audit-fail-owner-2026');
- const plan=engine.verify({workspace:f.root,operation:'plan',criteria:acceptance,persist_plan:true});
+ const plan=engine.verify({workspace:f.root,operation:'plan',criteria:acceptance,persist_plan:true,task_id:task.task_id});
  engine.evidence({workspace:f.root,operation:'task_handoff',id:task.task_id,conversation_id:'audit-fail-checker-2026',
   parent_conversation_id:owner,role:'reviewer'});
  const active=path.join(engine.store.base,'active-session.json');
@@ -169,7 +169,7 @@ test('non-local security criteria cannot PASS from local TAP evidence or reviewe
  f.write('tests/report.tap','TAP version 13\nok 1 - Reject authorization bypasses\n1..1\n');
  engine.context({workspace:f.root,action:'inspect'});
  const {task,checkpoint,owner}=prepareTask(engine,f.root,[description],'audit-security-owner-2026');
- const plan=engine.verify({workspace:f.root,operation:'plan',criteria:[planCriterion],persist_plan:true});
+ const plan=engine.verify({workspace:f.root,operation:'plan',criteria:[planCriterion],persist_plan:true,task_id:task.task_id});
  const assessed=engine.verify({workspace:f.root,operation:'assess',plan_id:plan.plan_id,criteria:[{
   id:planCriterion.id,artifact:'tests/report.tap',test_name:description
  }]});
@@ -186,4 +186,20 @@ test('non-local security criteria cannot PASS from local TAP evidence or reviewe
  }});
  assert.equal(report.verdict,'inconclusive');
  assert.match(report.criteria[0].reason,/cannot independently attest security/);
+}));
+
+
+test('task audit rejects a persisted acceptance plan owned by a different task',()=>withEngine((engine,f)=>{
+ const acceptance=['Reject invalid signatures'];
+ f.write('src/auth.js','export function verify(value){ return Boolean(value) }\n');
+ engine.context({workspace:f.root,action:'inspect'});
+ const first=prepareTask(engine,f.root,acceptance,'cross-task-owner-one-2026');
+ const second=prepareTask(engine,f.root,acceptance,'cross-task-owner-two-2026');
+ const plan=engine.verify({workspace:f.root,operation:'plan',criteria:acceptance,persist_plan:true,task_id:first.task.task_id});
+ assert.equal(engine.store.get('SELECT task_id FROM task_acceptance_plans WHERE plan_id=?',plan.plan_id).task_id,first.task.task_id);
+ const checkpoint=second.checkpoint; const pin=reviewPin(engine,f.root);
+ assert.throws(()=>engine.evidence({workspace:f.root,operation:'audit',id:second.task.task_id,plan_id:plan.plan_id,audit:{
+  task_version:checkpoint.version,checkpoint_sequence:checkpoint.sequence,source_revision:pin.source_revision,
+  review_context_sha:pin.review_context_sha,criteria:[{id:plan.criteria[0].id,status:'inconclusive'}]
+ }}),/not explicitly bound to this task/i);
 }));
