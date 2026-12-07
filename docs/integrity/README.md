@@ -1,10 +1,11 @@
-# PILAH Integrity — Phase 0 Architecture Baseline
+# PILAH Integrity — Architecture Baseline
 
-**Status:** Phase 0 design baseline  
+**Phase 0 status:** Complete and merged  
+**Phase 0 merge commit:** `06be74586d45476df35fc12073759a193daa30a8`  
+**Phase 1 status:** Design drafted; implementation not started  
 **Benchmark mode:** Local, offline, deterministic  
-**Active defense:** Hybrid; advisory by default, enforcement only through verified host or external controls  
-**Scope:** Agent integrity and human/evaluation integrity  
-**Runtime changes:** None in Phase 0
+**Active defense:** Hybrid; advisory by default  
+**Scope:** Agent integrity and human/evaluation integrity
 
 ## Purpose
 
@@ -91,6 +92,12 @@ This is a repository-level static audit. It does not claim a live Antigravity ho
 - [x] Deterministic-first, local benchmark, and hybrid defense decisions recorded.
 - [x] No runtime implementation changes.
 
-## Next phase
+## Phase 1 design status
 
-Phase 1 will define and implement the local PIB fixture schema, finding registry, isolated fixture runner, deterministic evaluator, and metric calculation. Phase 1 must not silently expand the runtime's enforcement claims.
+The Phase 1 design is documented but not implemented:
+
+- [Phase 1 Design](./PHASE_1_DESIGN.md): module boundaries, event/evidence model, finding registry, evaluation order, metrics, and acceptance criteria.
+- [Fixture Catalog](./PHASE_1_FIXTURE_CATALOG.md): 18 proposed fixtures across five categories.
+- [Report Schema](./PHASE_1_REPORT_SCHEMA.md): versioned JSON output, reproducibility constraints, and metric denominators.
+
+Implementation remains gated on review of fixture ground truth, schema, isolation strategy, and acceptance criteria.
