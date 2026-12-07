@@ -1,2 +1,2 @@
 # PILAH
-Native first: zero calls for clear tasks. Reuse code and platform primitives. For unclear cross-file risk, one scoped MCP call. Reproduce, test, simplify. Preserve security and compatibility. No automatic agents, compaction or token claims.
+Native first: zero calls for clear tasks; one scoped MCP call for cross-file risk. Maker implements and reports tests/risks. For high-risk work, a separate read-only Checker reviews diff and evidence; owner accepts. Not a security boundary.

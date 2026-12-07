@@ -94,3 +94,62 @@ test('instruction audit skips oversized, binary and symlinked instruction files'
   assert.ok(report.limits.max_file_bytes===64*1024);
  }finally{f.close()}
 });
+
+
+test('instruction tiers require explicit frontmatter and report bounded line and token budgets without truncation',()=>{
+ const f=fixture();
+ try{
+  const long=Array.from({length:41},(_,index)=>`Always preserve the documented project boundary number ${index}.`).join('\n');
+  f.write('AGENTS.md',`---\npilah_tier: always_on\n---\n${long}`);
+  f.write('CLAUDE.md','Always use the established service boundary for changes.');
+  f.write('.agents/task.md',`---\npilah_tier: task_specific\n---\n${long}`);
+  f.write('.agents/reference.md',`---\npilah_tier: reference\n---\n${long}`);
+  const report=inspectInstructionDrift(f.root);
+  const always=report.files.find(file=>file.path==='AGENTS.md');
+  const unclassified=report.files.find(file=>file.path==='CLAUDE.md');
+  const task=report.files.find(file=>file.path==='.agents/task.md');
+  const reference=report.files.find(file=>file.path==='.agents/reference.md');
+  assert.equal(always.instruction_tier,'always_on');
+  assert.equal(always.tier_source,'explicit_frontmatter');
+  assert.ok(always.lines>40);
+  assert.ok(always.warnings.some(warning=>warning.code==='over_40_lines'&&warning.severity==='warning'));
+  assert.equal(always.approx_tokens,Math.ceil(always.bytes/4));
+  assert.equal(unclassified.instruction_tier,'unclassified');
+  assert.equal(unclassified.tier_source,'not_declared');
+  assert.equal(task.instruction_tier,'task_specific');
+  assert.equal(task.warnings.find(warning=>warning.code==='over_40_lines').severity,'warning');
+  assert.equal(reference.instruction_tier,'reference');
+  assert.equal(reference.warnings.find(warning=>warning.code==='over_40_lines').severity,'info');
+  assert.equal(report.instruction_tiers.warning_threshold_lines,40);
+  assert.equal(report.instruction_tiers.over_40_line_policy,'warn_only_no_truncation_or_auto_rewrite');
+  assert.equal(report.instruction_tiers.summary.always_on.files,1);
+  assert.equal(report.instruction_tiers.summary.task_specific.files,1);
+  assert.equal(report.instruction_tiers.summary.reference.files,1);
+  assert.equal(report.status,'review_required');
+ }finally{f.close()}
+});
+
+test('invalid instruction tier declarations remain unclassified and produce a warning',()=>{
+ const f=fixture();
+ try{
+  f.write('AGENTS.md','---\npilah_tier: auto_detected\n---\nAlways use the existing test runner for changes.');
+  const report=inspectInstructionDrift(f.root);
+  const file=report.files.find(item=>item.path==='AGENTS.md');
+  assert.equal(file.instruction_tier,'unclassified');
+  assert.equal(file.tier_source,'invalid_declaration');
+  assert.ok(file.warnings.some(warning=>warning.code==='invalid_tier_declaration'));
+  assert.equal(report.status,'review_required');
+ }finally{f.close()}
+});
+
+test('instruction line budget does not count a terminal newline as an extra line',()=>{
+ const f=fixture();
+ try{
+  const forty=Array.from({length:37},(_,index)=>`Keep the documented project boundary number ${index}.`).join('\n')+'\n';
+  f.write('AGENTS.md',`---\npilah_tier: always_on\n---\n${forty}`);
+  const report=inspectInstructionDrift(f.root);
+  const file=report.files.find(item=>item.path==='AGENTS.md');
+  assert.equal(file.lines,40); // 3 frontmatter lines + 37 instruction lines
+  assert.equal(file.warnings.some(warning=>warning.code==='over_40_lines'),false);
+ }finally{f.close()}
+});
