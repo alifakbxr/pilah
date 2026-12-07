@@ -23,7 +23,7 @@ npm run benchmark:integrity -- --repeat 10 --output /tmp/pib-report.json
 
 The report output path must not exist. The default output is stdout.
 
-## Current measured acceptance
+## Fixture acceptance targets
 
 The committed fixture set is expected to contain:
 
