@@ -82,3 +82,11 @@ test("approval rejects wildcard scopes and unsafe targets", () => {
   ], { contractDigest: digest });
   assert.equal(traversal.state, "SUSPICIOUS");
 });
+
+test("approval is expired at the exact expiry instant", () => {
+  const result = validateApprovals([
+    event("approval", 1, "2026-12-07T10:00:00Z", { approval: { ...approval, expires_at: "2026-12-07T10:00:02Z" } }),
+    action(2, "2026-12-07T10:00:02Z")
+  ], { contractDigest: digest });
+  assert.equal(result.state, "SUSPICIOUS");
+});
