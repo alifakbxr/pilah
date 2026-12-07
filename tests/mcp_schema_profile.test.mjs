@@ -91,3 +91,15 @@ test('structured task audit is fully checked by private validation while the pub
  assert.throws(()=>validateArgs('pilah_evidence',{...base,audit:{...base.audit,criteria:[{id:'criterion-a',status:'pass',note:'x'.repeat(241)}]}}),/too long/i);
  assert.throws(()=>validateArgs('pilah_evidence',{...base,audit:{...base.audit,criteria:Array.from({length:41},(_,i)=>({id:'c'+i,status:'pass'}))}}),/Invalid array/i);
 });
+
+
+test('task-bound acceptance plans expose a compact task_id while retaining strict private validation',()=>{
+ const standard=getListedTools({schemaProfile:'standard'});
+ const verify=standard.find(x=>x.name==='pilah_verify').inputSchema;
+ const evidence=standard.find(x=>x.name==='pilah_evidence').inputSchema;
+ assert.equal(verify.properties.task_id.type,'string');
+ assert.equal(verify.properties.criteria.maxItems,undefined);
+ assert.equal(verify.properties.changed.maxItems,undefined);
+ assert.equal(evidence.properties.criteria.maxItems,40);
+ assert.throws(()=>validateArgs('pilah_verify',{workspace:'/tmp/project',operation:'plan',task_id:'x'.repeat(65)}),/too long/i);
+});
