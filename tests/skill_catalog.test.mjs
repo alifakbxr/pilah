@@ -58,3 +58,186 @@ test('discovers plugins from plugins.json and honors plugin include_only and exc
 test('plugin manifest exclusions apply across installed plugin roots',()=>{const f=fixture();try{const plugin=path.join(f.root,'.gemini','config','plugins','hidden-plugin');fs.mkdirSync(path.join(plugin,'skills','helper'),{recursive:true});fs.writeFileSync(path.join(plugin,'plugin.json'),JSON.stringify({name:'hidden-plugin'}));fs.writeFileSync(path.join(plugin,'skills','helper','SKILL.md'),'---\nname: helper\ndescription: Plugin helper workflow\n---\n');const config=path.join(f.root,'.gemini','config');fs.writeFileSync(path.join(config,'plugins.json'),JSON.stringify({exclude:['hidden-plugin']}));assert.deepEqual(discoverSkills({host:'app',home:f.root}).skills,[])}finally{f.clean()}});
 
 test('discovers extra plugin Skill roots declared by plugin.json',()=>{const f=fixture();try{const plugin=path.join(f.root,'.gemini','config','plugins','extended-plugin');fs.mkdirSync(path.join(plugin,'.antigravity-plugin'),{recursive:true});fs.writeFileSync(path.join(plugin,'.antigravity-plugin','plugin.json'),JSON.stringify({name:'extended-plugin',skills:['./extra-skills']}));const skill=path.join(plugin,'extra-skills','custom-linter');fs.mkdirSync(skill,{recursive:true});fs.writeFileSync(path.join(skill,'SKILL.md'),'---\nname: custom-linter\ndescription: Review code quality and linting issues\n---\n');const r=discoverSkills({host:'app',home:f.root});assert.ok(r.skills.some(x=>x.name==='extended-plugin:custom-linter'&&x.source==='plugin'))}finally{f.clean()}});
+
+
+test('preserves a plugin Skill when global Skills fill the catalog',()=>{
+ const f=fixture();
+ try{
+  const globalRoot=path.join(f.root,'.gemini','config','skills');
+  for(let i=1;i<=200;i++){
+   const name=`global-${String(i).padStart(3,'0')}`;
+   f.skill(globalRoot,name,name,`Global Skill ${i}`);
+  }
+  const plugin=path.join(f.root,'.gemini','config','plugins','pilah');
+  fs.mkdirSync(plugin,{recursive:true});
+  fs.writeFileSync(path.join(plugin,'plugin.json'),JSON.stringify({name:'pilah'}));
+  f.skill(plugin,'skills/pilah','pilah','Pilah plugin workflow');
+
+  const first=discoverSkills({host:'ide',home:f.root});
+  const second=discoverSkills({host:'ide',home:f.root});
+
+  assert.equal(first.skills.length,200);
+  assert.equal(first.skills.filter(x=>x.source==='global').length,199);
+  assert.ok(first.skills.some(x=>x.name==='pilah:pilah'&&x.source==='plugin'));
+  assert.deepEqual(first.skills.map(x=>x.name),second.skills.map(x=>x.name));
+ }finally{f.clean()}
+});
+
+test('preserves a plugin Skill when global manifest Skills fill the catalog',()=>{
+ const f=fixture();
+ try{
+  const shared=path.join(f.root,'shared-skills');
+  for(let i=1;i<=200;i++){
+   const name=`manifest-${String(i).padStart(3,'0')}`;
+   f.skill(shared,name,name,`Manifest Skill ${i}`);
+  }
+
+  const config=path.join(f.root,'.gemini','config');
+  fs.mkdirSync(config,{recursive:true});
+  fs.writeFileSync(path.join(config,'skills.json'),JSON.stringify({
+   entries:[{path:shared}]
+  }));
+
+  const plugin=path.join(config,'plugins','pilah');
+  fs.mkdirSync(plugin,{recursive:true});
+  fs.writeFileSync(path.join(plugin,'plugin.json'),JSON.stringify({name:'pilah'}));
+  f.skill(plugin,'skills/pilah','pilah','Pilah plugin workflow');
+
+  const result=discoverSkills({host:'ide',home:f.root});
+
+  assert.equal(result.skills.length,200);
+  assert.equal(result.skills.filter(x=>x.source==='global-manifest').length,199);
+  assert.ok(result.skills.some(x=>x.name==='pilah:pilah'&&x.source==='plugin'));
+ }finally{f.clean()}
+});
+
+test('does not displace workspace Skills for a lower-priority global plugin',()=>{
+ const f=fixture();
+ try{
+  const repo=path.join(f.root,'repo');
+  fs.mkdirSync(path.join(repo,'.git'),{recursive:true});
+
+  const workspace=path.join(repo,'.agents','skills');
+  for(let i=1;i<=200;i++){
+   const name=`workspace-${String(i).padStart(3,'0')}`;
+   f.skill(workspace,name,name,`Workspace Skill ${i}`);
+  }
+
+  const plugin=path.join(f.root,'.gemini','config','plugins','pilah');
+  fs.mkdirSync(plugin,{recursive:true});
+  fs.writeFileSync(path.join(plugin,'plugin.json'),JSON.stringify({name:'pilah'}));
+  f.skill(plugin,'skills/pilah','pilah','Pilah plugin workflow');
+
+  const result=discoverSkills({
+   host:'ide',
+   home:f.root,
+   workspace:repo
+  });
+
+  assert.equal(result.skills.length,200);
+  assert.ok(result.skills.every(x=>x.source==='workspace'));
+  assert.ok(!result.skills.some(x=>x.name==='pilah:pilah'));
+ }finally{f.clean()}
+});
+
+test('reserves one catalog slot for each global plugin, not each plugin Skill',()=>{
+ const f=fixture();
+ try{
+  const globalRoot=path.join(f.root,'.gemini','config','skills');
+  for(let i=1;i<=200;i++){
+   const name=`global-${String(i).padStart(3,'0')}`;
+   f.skill(globalRoot,name,name,`Global Skill ${i}`);
+  }
+
+  const pluginsRoot=path.join(f.root,'.gemini','config','plugins');
+  const addPlugin=(pluginName,skillNames)=>{
+   const plugin=path.join(pluginsRoot,pluginName);
+   fs.mkdirSync(plugin,{recursive:true});
+   fs.writeFileSync(path.join(plugin,'plugin.json'),JSON.stringify({name:pluginName}));
+   for(const skillName of skillNames){
+    f.skill(plugin,`skills/${skillName}`,skillName,`${pluginName} workflow ${skillName}`);
+   }
+  };
+  addPlugin('alpha-plugin',['alpha-one','alpha-two','alpha-three']);
+  addPlugin('beta-plugin',['beta-helper']);
+  addPlugin('pilah',['pilah']);
+
+  const result=discoverSkills({host:'ide',home:f.root});
+  const pluginSkills=result.skills.filter(skill=>skill.source==='plugin');
+
+  assert.equal(result.skills.length,200);
+  assert.equal(result.skills.filter(skill=>skill.source==='global').length,197);
+  assert.deepEqual(
+   [...new Set(pluginSkills.map(skill=>skill.plugin))].sort(),
+   ['alpha-plugin','beta-plugin','pilah']
+  );
+  assert.equal(pluginSkills.length,3);
+  assert.ok(pluginSkills.some(skill=>skill.name==='pilah:pilah'));
+  assert.equal(pluginSkills.filter(skill=>skill.plugin==='alpha-plugin').length,1);
+ }finally{f.clean()}
+});
+
+test('does not reserve catalog slots for excluded global plugins',()=>{
+ const f=fixture();
+ try{
+  const globalRoot=path.join(f.root,'.gemini','config','skills');
+  for(let i=1;i<=200;i++){
+   const name=`global-${String(i).padStart(3,'0')}`;
+   f.skill(globalRoot,name,name,`Global Skill ${i}`);
+  }
+
+  const config=path.join(f.root,'.gemini','config');
+  const pluginsRoot=path.join(config,'plugins');
+  for(const pluginName of ['active-one','excluded-plugin','pilah']){
+   const plugin=path.join(pluginsRoot,pluginName);
+   fs.mkdirSync(plugin,{recursive:true});
+   fs.writeFileSync(path.join(plugin,'plugin.json'),JSON.stringify({name:pluginName}));
+   f.skill(plugin,`skills/${pluginName}`,pluginName,`${pluginName} workflow`);
+  }
+  fs.writeFileSync(path.join(config,'plugins.json'),JSON.stringify({exclude:['excluded-plugin']}));
+
+  const result=discoverSkills({host:'ide',home:f.root});
+  const pluginSkills=result.skills.filter(skill=>skill.source==='plugin');
+
+  assert.equal(result.skills.length,200);
+  assert.ok(pluginSkills.some(skill=>skill.name==='active-one:active-one'));
+  assert.ok(pluginSkills.some(skill=>skill.name==='pilah:pilah'));
+  assert.ok(!pluginSkills.some(skill=>skill.plugin==='excluded-plugin'));
+  assert.equal(pluginSkills.length,2);
+ }finally{f.clean()}
+});
+
+test('does not displace personal customization Skills for a lower-priority global plugin',()=>{
+ const f=fixture();
+ try{
+  const repo=path.join(f.root,'repo');
+  const who=process.env.USER||process.env.USERNAME||os.userInfo().username;
+  fs.mkdirSync(path.join(repo,'.git'),{recursive:true});
+  fs.mkdirSync(path.join(repo,'.gemini'),{recursive:true});
+  fs.writeFileSync(
+   path.join(repo,'.gemini','config.json'),
+   JSON.stringify({personal_customization_dir:'people/{user}'})
+  );
+
+  const personalRoot=path.join(repo,'people',who,'.agents','skills');
+  for(let i=1;i<=200;i++){
+   const name=`personal-${String(i).padStart(3,'0')}`;
+   f.skill(personalRoot,name,name,`Personal Skill ${i}`);
+  }
+
+  const plugin=path.join(f.root,'.gemini','config','plugins','pilah');
+  fs.mkdirSync(plugin,{recursive:true});
+  fs.writeFileSync(path.join(plugin,'plugin.json'),JSON.stringify({name:'pilah'}));
+  f.skill(plugin,'skills/pilah','pilah','Pilah plugin workflow');
+
+  const result=discoverSkills({
+   host:'ide',
+   home:f.root,
+   workspace:repo
+  });
+
+  assert.equal(result.skills.length,200);
+  assert.ok(result.skills.every(skill=>skill.source==='personal-workspace'));
+  assert.ok(!result.skills.some(skill=>skill.name==='pilah:pilah'));
+ }finally{f.clean()}
+});

@@ -180,12 +180,25 @@ function scanAll({host,home,workspace,cache}){
  if(safeFile(personalPluginManifest)&&pluginManifestCandidates.length<MAX_SKILL_CANDIDATES)
   pluginManifestCandidates.push(...discoverPluginManifest(personalPluginManifest,{kind:'personal',repoRoot:null,cache,state:pluginState,boundary:home,source:'plugin'}).slice(0,MAX_SKILL_CANDIDATES-pluginManifestCandidates.length));
  const excluded=new Set([...state.excludes]),excludedPlugins=new Set(pluginState.excludes);
- const candidates=[...rootCandidates,...manifestCandidates,...pluginCandidates,...pluginManifestCandidates],seen=new Set(),result=[];
+ const candidates=[...rootCandidates,...manifestCandidates,...pluginCandidates,...pluginManifestCandidates],seen=new Set(),eligible=[];
  candidates.sort((a,b)=>(priority[a.source]??5)-(priority[b.source]??5));
  for(const skill of candidates){
   const key=skill.name.toLowerCase(),base=skill.name.split(':').at(-1);
   if(seen.has(key)||(skill.source!=='cli-only'&&(excluded.has(skill.name)||excluded.has(base)||excluded.has(skill.relativePath)))||(skill.plugin&&(excludedPlugins.has(skill.plugin)||excludedPlugins.has(skill.pluginFolder))))continue;
-  seen.add(key);result.push(skill);if(result.length>=MAX_SKILLS)break;
+  seen.add(key);eligible.push(skill);
+ }
+ const result=eligible.slice(0,MAX_SKILLS);
+ // Reserve one representative for each global plugin when the catalog is full.
+ // Higher-priority workspace and personal Skills are never displaced.
+ if(result.length===MAX_SKILLS){
+  const representedPlugins=new Set(result.filter(skill=>skill.source==='plugin'&&skill.plugin).map(skill=>skill.plugin));
+  for(const pluginCandidate of eligible.slice(MAX_SKILLS)){
+   if(pluginCandidate.source!=='plugin'||!pluginCandidate.plugin||representedPlugins.has(pluginCandidate.plugin))continue;
+   const replaceIndex=result.findLastIndex(skill=>skill.source==='global'||skill.source==='global-manifest');
+   if(replaceIndex<0)break;
+   result[replaceIndex]=pluginCandidate;
+   representedPlugins.add(pluginCandidate.plugin);
+  }
  }
  return{...config,skills:result,state:{...state,pluginManifests:pluginState.manifests}};
 }

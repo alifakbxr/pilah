@@ -393,7 +393,7 @@ function recordCommandRun(payload, baseDir) {
   });
 }
 
-export const ALWAYS_ON_POLICY = 'PILAH Always-On (opt-in): Native first; zero calls for clear single-file tasks. For project-wide architecture/repository analysis, tasks spanning multiple subsystems, or genuine cross-file uncertainty, discover the exact PILAH tools with /mcp and make one scoped pilah_context call through call_mcp_tool using the authorized workspace and the narrowest useful action. Read the cached schema before calling. Do not claim a PILAH analysis unless the tool call actually appears in the trace. All tools are lazy; no chains without new evidence. Local PASS is not E2E.';
+export const ALWAYS_ON_POLICY = 'PILAH Always-On (opt-in): Native first; zero calls for clear single-file tasks. Cross-file/repo: discover tools via /mcp; make one scoped pilah_context call through call_mcp_tool, workspace=<trusted project>. Cached schema first. All tools are lazy. No chains without new evidence. Only claim analysis when evidenced in trace. Local PASS is not E2E.';
 
 export {recommendSkillGuidance};
 
