@@ -60,6 +60,15 @@ function planCriteria(saved){
  if(new Set(ids).size!==ids.length)throw Error('Persisted acceptance plan contains duplicate criterion IDs');
  return criteria;
 }
+export function validateTaskPlanScope(store,workspaceId,taskId,criteria){
+ if(typeof taskId!=='string'||!TASK_ID.test(taskId))throw Error('A valid task_id is required to bind an acceptance plan');
+ const task=store.get('SELECT id FROM tasks WHERE id=? AND workspace_id=?',taskId,workspaceId);
+ if(!task)throw Error('Task not found in this authorized workspace');
+ const checkpoint=store.get('SELECT * FROM task_checkpoints WHERE task_id=? ORDER BY sequence DESC LIMIT 1',taskId);
+ if(!checkpoint)throw Error('Task has no persisted checkpoint');
+ verifyTaskPlanBinding(checkpoint,criteria);
+ return {task_id:taskId,checkpoint_sequence:checkpoint.sequence};
+}
 function verifyTaskPlanBinding(checkpoint,criteria){
  const frozen=readJson(checkpoint.acceptance_json||'[]','Task checkpoint acceptance criteria');
  if(!Array.isArray(frozen)||frozen.length!==criteria.length||!frozen.length)
@@ -180,6 +189,8 @@ export function auditTaskReview(store,workspaceId,root,currentRevision,{
  if(!checkpoint)throw Error('Task has no persisted checkpoint');
  const saved=store.get('SELECT * FROM acceptance_plans WHERE workspace_id=? AND id=?',workspaceId,planId);
  if(!saved)throw Error('Unknown or unauthorized persisted acceptance plan');
+ const binding=store.get('SELECT task_id,workspace_id FROM task_acceptance_plans WHERE plan_id=? AND workspace_id=?',planId,workspaceId);
+ if(!binding||binding.task_id!==taskId)throw Error('Acceptance plan is not explicitly bound to this task');
  const plan=planCriteria(saved);
  verifyTaskPlanBinding(checkpoint,plan);
  const criteria=normalizeCriteria(audit.criteria,plan);
