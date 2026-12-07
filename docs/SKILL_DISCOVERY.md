@@ -1,4 +1,4 @@
-# Agent Skills discovery (v1.3.0)
+# Agent Skills discovery (v1.3.1)
 
 PILAH maintains a bounded, read-only metadata inventory aligned with Antigravity's current customization discovery contract. It does not load Skill bodies, execute scripts, activate a Skill, or prove that a Skill is present in the current model context.
 

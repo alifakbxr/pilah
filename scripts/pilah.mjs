@@ -35,8 +35,8 @@ function print(obj){process.stdout.write(JSON.stringify(obj,null,2)+'\n')}
 if(!cmd||['help','--help','-h'].includes(cmd)){
   console.log(`PILAH CLI - Project Intelligence, Logic, Analysis & Handoffs\n
 Commands:\n  doctor [--public]          inspect runtime, workspace trust and mode (redacted sharing option)
-   host-check                 explicitly validate CLI and plugin listing; NOT live IDE acceptance
-  mode [always-on|on-demand] get or set active PILAH mode (default: on-demand)
+  host-check                 explicitly validate CLI and plugin listing; NOT live IDE acceptance
+  mode [always-on|on-demand|status] get or set active PILAH mode (default: on-demand)
   toggle                     switch between always-on and on-demand
   compact [on|off|toggle|status] get, set, or toggle PILAH Compact mode
   autotrust [antigravity-trust|active-only|project-markers|off] get or set Antigravity workspace auto-trust policy
@@ -57,8 +57,8 @@ Commands:\n  doctor [--public]          inspect runtime, workspace trust and mod
   side-questions [workspace] [--conv <id>] [--parent <id>] list recorded Antigravity side questions (/btw)
   artifacts [list|diff|show|snapshot] [file] [--conv <id>] [--v1 N] [--v2 M] version & diff brain artifacts
   artifact-autosnapshot [status|on|off]  explicit opt-in for retaining full brain Markdown on edit events
-   privacy status <workspace>     inspect local workspace-scoped SQLite retention
-   privacy purge <workspace> --confirm-purge  delete only stored rows for that trusted workspace
+  privacy status <workspace> inspect local workspace-scoped SQLite retention
+  privacy purge <workspace> --confirm-purge  delete only stored rows for that trusted workspace
   refresh [serverName]       hot-reload PILAH MCP server via Antigravity Language Server RPC
   stats                      view install metrics, clone traffic & unique users from GitHub
   mcp                        start PILAH stdio server via src/mcp.mjs`);process.exit(0);

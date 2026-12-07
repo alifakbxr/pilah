@@ -9,11 +9,11 @@
 
 **Automated CI:** the merged implementation passed the full **9/9** matrix across Ubuntu, macOS and Windows on Node 22, 24 and 26.13.1 ([run #917](https://github.com/alifakbxr/pilah/actions/runs/47314379483)). Ubuntu / Node 22 reported **497 tests passed, 0 failed**. Every matrix job completed successfully, including syntax validation, tests, skill-routing benchmark, context-retrieval benchmark, release-contract/schema checks and package tarball inspection.
 
-**Registry status:** `@aliip/pilah@1.2.0` remains the latest published npmjs package and `@alifakbxr/pilah@1.2.0` remains the latest published GitHub Packages version. **PILAH 1.3.0 is not published to either registry.** Package publication remains NO-GO until the independent signed acceptance and approval requirements below are met.
+**Registry status:** `@aliip/pilah@1.3.1` (`latest`, `stable`) is manually published on npmjs and `@alifakbxr/pilah@1.3.1` is manually published on GitHub Packages (following earlier manual releases `1.1.0`, `1.2.0`, and `1.3.0` on GitHub Packages). Neither manual registry publication nor the `v1.3.1` Git tag / GitHub Release satisfies the independent external release authorization gate.
 
 ## Implemented source scope
 
-| Area | v1.3.0 source changes | Evidence boundary |
+| Area | v1.3.1 source changes | Evidence boundary |
 |---|---|---|
 | Adaptive context | Budgeted graph-ranked context planning, bounded multi-file slices, source-window limits and explicit deferred candidates | Estimates are not provider tokenizer measurements |
 | Engineering memory | Revision-aware checkpoints, task context snapshots, freshness checks and bounded recovery | Explicit checkpoint data is not proof that work completed |
@@ -93,8 +93,8 @@ A green CI matrix and the clean-install preflight prove source and CLI behavior 
 
 ## Release decision
 
-**Source 1.3.0: CI-verified, source-only.**
+**Source 1.3.1: CI-verified (`80657f2`).**
 
-**npmjs / GitHub Packages 1.3.0 publication: NO-GO.** The checked-in publishing workflows require independent externally controlled F01–F18 evidence, installed-host validation, privacy review, pinned trust keys and detached Ed25519 approval for the exact release commit. Do not bypass those controls or describe source CI as release authorization.
+**Independent release authorization gate: NO-GO.** The checked-in publishing workflows require independent externally controlled F01–F18 evidence, controlled 5-pair A/B acceptance, privacy review, pinned trust keys and detached Ed25519 approval for the exact release commit. Manual registry publication (`1.3.1`) does not satisfy those external gates.
 
 See [changelog](CHANGELOG.md), [release process](docs/RELEASE.md), [release authorization](docs/RELEASE_AUTHORIZATION.md), [host validation](docs/HOST_VALIDATION.md) and [validation backlog](docs/MAIN_VALIDATION_BACKLOG.md).

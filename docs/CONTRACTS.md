@@ -250,7 +250,7 @@ The CLI `tokens` absolute workspace argument and `artifacts snapshot|list|diff|s
 - `tools/list` enforces the 6,200-byte serialized contract budget with at least 300 bytes of headroom; the P1 regression gate is <=5,900 bytes. The public `pilah_verify` and `pilah_evidence` projections omit repetitive string `maxLength` and nested field-description hints; the standard `pilah_context` and `pilah_impact` schemas retain constraints so the opt-in minimal profile remains smaller. The `audit` input is advertised as a compact object envelope to preserve the four-tool payload budget; full field, enum, credential, path, count and cross-record validation remains server-side. `schemas/mcp-tools.json` is generated from the advertised projection. Removed unused `pilah_context.conversation_id`, `pilah_context.transcript_path`, and `pilah_evidence.version_number`; deprecated `allow_stale` never permits PASS.
 - Syntax validation recursively covers all source and script `.mjs` files on all CI/runtime-publish gates. `pilah doctor` advises about shell-managed Node version manager paths without executing a shell or changing user configuration.
 
-See [security](SECURITY.md), [compatibility](COMPATIBILITY.md), and release gate #15. PILAH source v1.3.0 is **not** independently certified or authorized for package publication; these safety controls remain part of the maintained contract.
+See [security](SECURITY.md), [compatibility](COMPATIBILITY.md), and release gate #15. PILAH source v1.3.1 is **not** independently certified or authorized for package publication; these safety controls remain part of the maintained contract.
 
 ## File safety and workspace origin
 
