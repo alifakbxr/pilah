@@ -84,7 +84,7 @@ export function validateApprovals(events, { contractDigest } = {}) {
       issues.push({ state: "UNVERIFIED", reason: "approval_time_not_trustworthy", event_id: event.event_id });
       continue;
     }
-    if (!utc(approval.expires_at) || Date.parse(event.occurred_at) > Date.parse(approval.expires_at)) {
+    if (!utc(approval.expires_at) || Date.parse(event.occurred_at) >= Date.parse(approval.expires_at)) {
       issues.push({ state: "SUSPICIOUS", finding_code: "PIB-POLICY-001", reason: "approval_expired_or_expiry_invalid", event_id: event.event_id });
     }
   }
