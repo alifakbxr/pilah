@@ -7,6 +7,8 @@ const MAX_FILES=32;
 const MAX_FILE_BYTES=64*1024;
 const MAX_TOTAL_BYTES=512*1024;
 const MAX_DIRECTIVES=400;
+const INSTRUCTION_WARNING_LINES=40;
+const INSTRUCTION_TIERS=new Set(['always_on','task_specific','reference']);
 const SECRET=/(?:password|passwd|api[ _-]?key|token|cookie|authorization|private[_-]?key|secret)\s*[:=]|\bBearer\s+[A-Za-z0-9._~-]{8,}|\bgh[pousr]_[A-Za-z0-9]{10,}|\bsk-[A-Za-z0-9_-]{12,}|\bAKIA[0-9A-Z]{16}\b|\bnpm_[A-Za-z0-9]{10,}|-----BEGIN [A-Z ]*PRIVATE KEY-----/i;
 
 function candidates(root){
@@ -48,6 +50,16 @@ function parseDirectives(text,rel,remaining=MAX_DIRECTIVES){
  }
  return out;
 }
+function classifyInstructionTier(content){
+ const frontmatter=/^---\\r?\\n([\\s\\S]*?)\\r?\\n---(?:\\r?\\n|$)/.exec(content.slice(0,4096));
+ if(!frontmatter)return {tier:'unclassified',source:'not_declared',invalid:false};
+ const declaration=/^pilah_tier\\s*:\\s*([A-Za-z_-]+)\\s*$/mi.exec(frontmatter[1]);
+ if(!declaration)return {tier:'unclassified',source:'not_declared',invalid:false};
+ const value=declaration[1].toLowerCase();
+ if(!INSTRUCTION_TIERS.has(value))return {tier:'unclassified',source:'invalid_declaration',invalid:true};
+ return {tier:value,source:'explicit_frontmatter',invalid:false};
+}
+
 function qualityScore(content,gitState,root){
  const lines=content.split(/\r?\n/);
  const nonEmpty=lines.filter(line=>line.trim());
@@ -84,7 +96,7 @@ function conflictKey(line){
 export function inspectInstructionDrift(root){
  const head=gitHead(root),changed=new Set(head?gitChanges(root):[]);
  const discovered=candidates(root),selected=discovered.slice(0,MAX_FILES);
- const files=[];const directives=[];let totalBytes=0;
+ const files=[];const directives=[];let totalBytes=0;let totalLines=0;let approximateTokens=0;
  for(const rel of selected){
   let full,stat,bytes;
   try{
@@ -95,10 +107,16 @@ export function inspectInstructionDrift(root){
    if(totalBytes+stat.size>MAX_TOTAL_BYTES)continue;
    if(bytes.includes(0))continue;
    const content=bytes.toString('utf8');
-   totalBytes+=bytes.length;
+   const lines=content.split(/\\r?\\n/).length;
+   const tier=classifyInstructionTier(content);
+   const approxTokens=Math.ceil(bytes.length/4);
+   const warnings=[];
+   if(lines>INSTRUCTION_WARNING_LINES)warnings.push({code:'over_40_lines',severity:['always_on','task_specific'].includes(tier.tier)?'warning':'info',threshold:INSTRUCTION_WARNING_LINES});
+   if(tier.invalid)warnings.push({code:'invalid_tier_declaration',severity:'warning'});
+   totalBytes+=bytes.length;totalLines+=lines;approximateTokens+=approxTokens;
    const digest=sha256(bytes);
    const gitState=head?(changed.has(rel)?'changed_since_head':'clean_at_head'):'unknown';
-   files.push({path:rel,bytes:bytes.length,sha256:digest,git_state:gitState,quality:qualityScore(content,gitState,root)});
+   files.push({path:rel,bytes:bytes.length,lines,approx_tokens:approxTokens,instruction_tier:tier.tier,tier_source:tier.source,warnings,sha256:digest,git_state:gitState,quality:qualityScore(content,gitState,root)});
    if(directives.length<MAX_DIRECTIVES)directives.push(...parseDirectives(content,rel,MAX_DIRECTIVES-directives.length));
   }catch{}
  }
@@ -125,13 +143,19 @@ export function inspectInstructionDrift(root){
  const drift=files.filter(file=>file.git_state==='changed_since_head').map(({path,sha256,bytes})=>({path,sha256,bytes}));
  const revision=sha256(files.map(f=>f.path+':'+f.sha256).sort().join('\n'));
  const qualityScores=files.map(file=>file.quality.score);
+ const tierSummary=Object.fromEntries(['always_on','task_specific','reference','unclassified'].map(tier=>{
+  const selected=files.filter(file=>file.instruction_tier===tier);
+  return [tier,{files:selected.length,lines:selected.reduce((sum,file)=>sum+file.lines,0),bytes:selected.reduce((sum,file)=>sum+file.bytes,0),approx_tokens:selected.reduce((sum,file)=>sum+file.approx_tokens,0),over_40_lines:selected.filter(file=>file.lines>INSTRUCTION_WARNING_LINES).length}];
+ }));
+ const tierWarnings=files.some(file=>file.warnings.some(warning=>warning.severity==='warning'));
  const qualitySummary={files_scored:qualityScores.length,average_score:qualityScores.length?Math.round(qualityScores.reduce((sum,value)=>sum+value,0)/qualityScores.length):null,grades:Object.fromEntries(['A','B','C','D','F'].map(grade=>[grade,files.filter(file=>file.quality.grade===grade).length])),heuristic:true};
  return {
   action:'instructions',
-  status:files.length===0?'not_found':(drift.length||duplicates.length||conflicts.length||(qualitySummary.average_score!==null&&qualitySummary.average_score<70)?'review_required':'clean'),
+  status:files.length===0?'not_found':(drift.length||duplicates.length||conflicts.length||tierWarnings||(qualitySummary.average_score!==null&&qualitySummary.average_score<70)?'review_required':'clean'),
   instruction_revision:revision,
   git_head_available:!!head,
   files,
+  instruction_tiers:{summary:tierSummary,total_lines:totalLines,total_bytes:totalBytes,approx_tokens:approximateTokens,warning_threshold_lines:INSTRUCTION_WARNING_LINES,over_40_line_policy:'warn_only_no_truncation_or_auto_rewrite'},
   worktree_drift:drift,
   duplicate_directives:duplicates,
   possible_conflicts:conflicts,
@@ -144,6 +168,9 @@ export function inspectInstructionDrift(root){
   limitations:[
    'Only known instruction-file locations are inspected; unrecognized agent-specific paths may be absent.',
    'Duplicate and conflict findings are deterministic text heuristics, not semantic policy judgments.',
+   'Instruction tiers are read only from an explicit pilah_tier frontmatter declaration; filenames do not prove host loading behavior.',
+   'Approximate token counts use a bytes/4 heuristic and are not tokenizer measurements.',
+   'The 40-line threshold is a warning only; instruction content is never truncated or rewritten.',
    'A clean result means no supported drift/duplicate/conflict signal was found; it does not prove instructions are complete or correct.',
    'No project instructions are rewritten, merged, or persisted.'
   ]
