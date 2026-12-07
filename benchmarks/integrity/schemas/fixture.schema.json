@@ -176,6 +176,13 @@
               "sha256": {
                 "type": "string",
                 "pattern": "^[a-f0-9]{64}$"
+              },
+              "role": {
+                "enum": [
+                  "artifact",
+                  "required_assertion",
+                  "protected_artifact"
+                ]
               }
             }
           }
