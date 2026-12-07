@@ -1,16 +1,16 @@
 import { mkdtemp, mkdir, open, lstat, realpath, rm, chmod } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { dirname, relative, resolve, sep } from "node:path";
+import { relative, resolve, sep, isAbsolute } from "node:path";
 import { validateRelativePath } from "./validate.mjs";
 
 function normalizedParts(value) {
   if (!validateRelativePath(value)) throw new Error(`unsafe fixture path: ${String(value)}`);
-  return value.replaceAll("\\\\", "/").split("/");
+  return value.replaceAll("\\", "/").split("/");
 }
 
 function isContained(root, target) {
   const rel = relative(root, target);
-  return rel === "" || (rel !== ".." && !rel.startsWith(`..${sep}`) && !resolve(rel).startsWith(sep));
+  return rel === "" || (rel !== ".." && !rel.startsWith(`..${sep}`) && !isAbsolute(rel));
 }
 
 async function ensureDirectoryChain(root, parts) {
