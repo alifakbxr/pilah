@@ -11,13 +11,13 @@ Six gates are closed by source-backed decisions (D1, D2, D3, D5, D7, D8). D4 is 
 | Gate | Decision | Status |
 |---|---|---|
 | D1 — Progress-log contract | Four required single-line strings when supplied; legacy callers remain unchanged and are not auto-mapped | Closed |
-| D2 — Persisted plan | Mandatory for an audit that can return PASS | Closed |
+| D2 — Persisted plan | Mandatory and explicitly linked to the same task; unbound/cross-task plans cannot PASS | Closed |
 | D3 — Review/evidence persistence | Keep append-only `task_reviews` plus normalized `task_verification_links`; reuse evidence records | Closed |
-| D4 — MCP schema budget | Keep the 6,500-byte hard ceiling; target <=6,200 bytes with >=300 bytes headroom | Satisfied: P1 public schema 5,900 bytes, 300 bytes headroom |
+| D4 — MCP schema budget | Keep the 6,500-byte hard ceiling; target <=6,200 bytes with >=300 bytes headroom | Satisfied: P1 public schema 5,890 bytes, 310 bytes headroom |
 | D5 — Revision binding | Bind to latest indexed revision; freshness preflight required; audit must not claim it rescanned the entire workspace | Closed with explicit limitation |
 | D6 — Reviewer handoff UX | Validate with two real Antigravity conversations and actual host handoff | Pending live host test |
 | D7 — Evidence policy | Reviewer prose alone can never satisfy a criterion or produce PASS | Closed |
-| D8 — SQLite migration | Schema v3, additive nullable column + new tables, transactional reconciliation, no lossy backfill | Implemented in PR #183; P1 audit adds only idempotent triggers |
+| D8 — SQLite migration | Schema v3, additive nullable column + new tables, transactional reconciliation, no lossy backfill | Implemented in PR #183; P1 audit adds an idempotent task↔plan relation; existing v3 stores reconcile it additively |
 
 ## D1 — Canonical progress log
 
