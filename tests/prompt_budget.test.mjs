@@ -128,7 +128,7 @@ test('Compact graph query preserves source coverage and explicitly discloses cli
 test('MCP schema byte budget and removed invalid parameters',()=>{
   const bytes=Buffer.byteLength(JSON.stringify(TOOLS),'utf8');
   assert.ok(bytes<=6200,'MCP tools/list schema too large: '+bytes+' bytes');
-  assert.ok(bytes<=6200-300,'MCP tools/list schema must retain at least 300 bytes of headroom: '+bytes+' bytes');
+  assert.ok(bytes<=5900,'MCP tools/list schema must retain at least 300 bytes of headroom: '+bytes+' bytes');
   const schema=JSON.parse(read('schemas/mcp-tools.json'));
   assert.deepEqual(schema.tools,TOOLS,'Published schema drifted from live tools');
   assert.equal(TOOLS.length,4);
