@@ -309,7 +309,7 @@ erDiagram
   TASK_REVIEWS }o--|| ACCEPTANCE_PLANS : evaluates
 ```
 
-Proposed additions (names are design candidates, not implemented schema):
+Implemented additions (canonical names in the merged schema):
 
 **A. `task_checkpoints.progress_log_json`**
 - Nullable JSON text.
@@ -336,7 +336,7 @@ Proposed additions (names are design candidates, not implemented schema):
 - Validate workspace equality in application code because existing plan/run records are workspace-scoped.
 - Do not copy evidence payloads; use existing evidence IDs and run criteria JSON.
 
-The pre-P1 schema was version 2. P1 upgrades it additively to version 3. The implementation must inspect the actual migration/reconciliation path before selecting the next schema version. Do not assume adding a column to the DDL alone upgrades existing user databases.
+The pre-P1 schema was version 2. P1 upgrades it additively to version 3. The merged implementation reconciles the additive DDL against existing databases and validates migration behavior with populated-v2, empty-v2, and v3-reopen fixtures. Do not infer that a successful migration test proves the live user's database has already been upgraded; that occurs when the updated plugin opens it.
 
 ### 6.3 Derived state, not duplicated status
 
