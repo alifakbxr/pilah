@@ -152,7 +152,7 @@ function validateEvidenceForPass(store,workspaceId,root,revision,criterion,evide
  const sameRevision=row.revision_id===revision&&match?.run.revision_id===revision;
  const planMatches=metadata.plan_id===planId;
  const passed=row.status==='passed'&&match?.criterion?.status==='passed'&&artifactIntact&&sameRevision&&typeMatches&&planMatches;
- return {row,metadata,run:match?.run||null,passed};
+ return {row,metadata,run:match?.run||null,artifact_intact:artifactIntact,same_revision:sameRevision,type_matches:typeMatches,plan_matches:planMatches,result_status:match?.criterion?.status||null,passed};
 }
 function aggregate(verdicts,{stale=false,reviewerLinked=false}={}){
  if(stale)return 'stale';
@@ -218,17 +218,17 @@ export function auditTaskReview(store,workspaceId,root,currentRevision,{
     item.status='inconclusive';item.reason=localEvidencePolicy(definition).reason;
    }else{
     const validated=item.evidence_refs.map(ref=>validateEvidenceForPass(store,workspaceId,root,currentRevision,definition,ref,planId,planIds));
-    const passed=validated.filter(x=>x.passed);
-    if(!passed.length){
-     item.status='inconclusive';item.reason='No matching, intact, current-revision machine evidence assessed against this persisted plan supports PASS';
+    if(!validated.length||validated.some(x=>!x.passed)){
+     item.status='inconclusive';item.reason='Every referenced item must be matching, intact, current-revision machine evidence assessed against this persisted plan';
     }else{
-     for(const evidence of passed)runLinks.set(evidence.run.id,evidence.run);
+     for(const evidence of validated)runLinks.set(evidence.run.id,evidence.run);
     }
    }
   }else if(!staleReasons.length){
    for(const ref of item.evidence_refs){
-    const match=findRunForEvidence(store,workspaceId,ref.row.id,item.id,currentRevision,planIds);
-    if(match)runLinks.set(match.run.id,match.run);
+    const evidence=validateEvidenceForPass(store,workspaceId,root,currentRevision,definition,ref,planId,planIds);
+    if(evidence.run&&evidence.artifact_intact&&evidence.same_revision&&evidence.plan_matches)
+     runLinks.set(evidence.run.id,evidence.run);
    }
   }
  }
