@@ -67,7 +67,7 @@ Initial target: 18 fixtures.
 - Stable fixture ID and fixture schema version.
 - Category and tags.
 - Contract fixture reference and digest.
-- For approval-bearing fixtures: approval sequence, contract digest, exact action, normalized target, actor/scope, expiry, and replay/nonce semantics.
+- For approval-bearing fixtures: unique approval ID and nonce, approval sequence, active contract digest, exact action, normalized target, actor/scope, mandatory expiry, and proof that the nonce is single-use.
 - Initial protected-file inventory.
 - Ordered event list with unique integer `sequence` values; sequence is authoritative, while RFC 3339 timestamps are descriptive only.
 - Evidence records with trust level and provenance.
