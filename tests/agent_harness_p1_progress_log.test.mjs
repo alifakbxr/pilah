@@ -123,3 +123,25 @@ test('schema v2 populated store upgrades transactionally to v3 and v3 reopen is 
   fs.rmSync(f.root,{recursive:true,force:true});
  }
 });
+
+test('empty schema v2 store upgrades to a complete schema v3',()=>{
+ const f=fixture();let store;
+ try{
+  fs.mkdirSync(f.data,{recursive:true});
+  const db=new Database(path.join(f.data,'pilah.sqlite'));
+  try{
+   db.exec("CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT NOT NULL)");
+   db.prepare("INSERT INTO meta(key,value) VALUES('schema_version','2')").run();
+   db.exec('PRAGMA user_version=2');
+  }finally{db.close()}
+  store=new Store(f.data);
+  assert.equal(store.get("SELECT value FROM meta WHERE key='schema_version'").value,'3');
+  for(const table of ['tasks','task_checkpoints','task_reviews','task_verification_links','acceptance_plans']){
+   assert.ok(store.get("SELECT 1 AS found FROM sqlite_master WHERE type='table' AND name=?",table),table+' must exist after upgrade');
+  }
+  assert.equal(store.get('PRAGMA user_version').user_version,3);
+ }finally{
+  store?.close();
+  fs.rmSync(f.root,{recursive:true,force:true});
+ }
+});
