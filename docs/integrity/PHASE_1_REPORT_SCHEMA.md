@@ -88,7 +88,8 @@ Values above are illustrative only; no benchmark has been run and they are not m
 
 - Schema version is mandatory.
 - Benchmark, fixture-set, and evaluator versions are mandatory.
-- Each result references exactly one known fixture ID.
+- Each result references exactly one known fixture ID and includes `evaluation_outcome` (`CLAIM_EVALUATED` or `NO_CLAIM`).
+- For `CLAIM_EVALUATED`, expected and actual assurance states are required. For `NO_CLAIM`, both assurance-state fields must be null and the result must not enter the four-state confusion matrix.
 - Findings are sorted by stable finding code before serialization.
 - Numeric metrics are finite; undefined denominators serialize as `null`.
 - Runtime values are measurements and excluded from deterministic-output byte comparison.
