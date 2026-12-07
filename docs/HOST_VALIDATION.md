@@ -144,7 +144,7 @@ To discriminate *unavailable tool* from *available but not selected*:
    differences in weekly-limit percentage are descriptive only.
 
 Do not alter prompt/permissions to force a passing intervention count.
-Issue #127 is currently closed, but its acceptance criteria remain **unverified**. Reopen or create a tracking issue before treating installed-host acceptance or matched outcomes as complete.
+Issue [#127](https://github.com/alifakbxr/pilah/issues/127) has been reopened to track H01–H08, D6 Maker–Checker, and the matched Native/PILAH benchmark. Issue [#188](https://github.com/alifakbxr/pilah/issues/188) tracks independent F01–F18 application acceptance and privacy/security review. Both remain open until independently verifiable evidence is attached; do not treat issue state or source CI as acceptance.
 
 ## Private full-transcript MCP forensic auditor (26 November 2026)
 
