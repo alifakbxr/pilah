@@ -16,7 +16,7 @@ import {assessRelease} from '../scripts/evaluate-acceptance.mjs';
 import {adviseOrchestration} from './orchestration-advisor.mjs';
 import {saveRecoveryCheckpoint,recoveryStatus} from './model-recovery.mjs';
 import {startTask,checkpointTask,getTask,linkTaskAgent} from './task-continuity.mjs';
-import {auditTaskReview} from './task-audit.mjs';
+import {auditTaskReview,validateTaskPlanScope} from './task-audit.mjs';
 import {captureTaskContext,restoreTaskContext} from './task-context.mjs';
 import {analyzeTaskActivity} from './task-activity.mjs';
 import {inspectInstructionDrift,collectInstructionLearnings} from './instruction-drift.mjs';
@@ -399,7 +399,7 @@ export class Engine {
     this.store.recordTelemetry(s.wsId,{toolName:'pilah_impact',action:'impact',rawScopeTokens:estimateTokens(rawScopeBytes),responseTokens:estimateTokens(JSON.stringify(payload)),scanStats:s.scan_stats});
     return payload;
   }
-  verify({workspace,operation='plan',criteria=[],changed=[],worker_name,artifact,allow_stale,persist_plan=false,plan_id=null}={}){
+  verify({workspace,operation='plan',criteria=[],changed=[],worker_name,artifact,allow_stale,persist_plan=false,plan_id=null,task_id=null}={}){
     const compact=getCompactMode();
     const s=this.sync(workspace,{verifyIntegrity:true});
     if(!s.source_integrity_complete&&operation!=='plan')throw new Error('Source integrity incomplete; verification cannot make a freshness claim');
@@ -416,6 +416,8 @@ export class Engine {
         if(!saved||sha256(saved.criteria_json)!==saved.manifest_sha)throw new Error('Unknown or invalid prior acceptance plan');
         plannedCriteria=JSON.parse(saved.criteria_json);
         if(!Array.isArray(plannedCriteria)||plannedCriteria.length===0||plannedCriteria.length>40)throw new Error('Invalid prior plan');
+        const priorBinding=this.store.get('SELECT task_id FROM task_acceptance_plans WHERE plan_id=? AND workspace_id=?',plan_id,s.wsId);
+        if(priorBinding&&priorBinding.task_id!==task_id)throw new Error('Reissued acceptance plan must retain its original task binding');
         if(plannedCriteria.some(c=>c.source_revision && c.source_revision!==s.revision))
           throw new Error('The prior plan pins a different source_revision; create a new reviewed plan with an explicit updated revision');
       }
@@ -432,10 +434,17 @@ export class Engine {
       // user-authored requirements and are therefore private local content.
       if(persist_plan===true){
         if(plan.criteria.length===0)throw new Error('Cannot persist an empty acceptance plan');
+        const binding=task_id?validateTaskPlanScope(this.store,s.wsId,task_id,plan.criteria):null;
+        if(plan_id!==null&&task_id){
+          const previous=this.store.get('SELECT task_id FROM task_acceptance_plans WHERE plan_id=? AND workspace_id=?',plan_id,s.wsId);
+          if(previous&&previous.task_id!==task_id)throw new Error('Reissued acceptance plan task binding mismatch');
+        }
         const id=uniqueId('apl');
         const manifest=JSON.stringify(plan.criteria);
         this.store.run('INSERT INTO acceptance_plans(id,workspace_id,revision_id,manifest_sha,criteria_json,created_at) VALUES(?,?,?,?,?,?)',
           id,s.wsId,s.revision,sha256(manifest),manifest,new Date().toISOString());
+        if(binding)this.store.run('INSERT INTO task_acceptance_plans(plan_id,task_id,workspace_id,linked_at) VALUES(?,?,?,?)',
+          id,binding.task_id,s.wsId,new Date().toISOString());
         this.store.run('DELETE FROM acceptance_plans WHERE workspace_id=? AND id NOT IN (SELECT id FROM acceptance_plans WHERE workspace_id=? ORDER BY created_at DESC LIMIT 30)',s.wsId,s.wsId);
         plan.plan_id=id;plan.scope_bound=true;plan.scope_persisted=true;
       }else{plan.plan_id=null;plan.scope_bound=false;plan.scope_persisted=false;}
