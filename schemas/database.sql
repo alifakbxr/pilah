@@ -266,3 +266,17 @@ WHEN NOT EXISTS (
 BEGIN
   SELECT RAISE(ABORT,'task verification link must bind same-workspace task, checkpoint, plan and run revision');
 END;
+
+
+-- Explicit task ownership for acceptance plans used by structured Checker audits.
+CREATE TABLE IF NOT EXISTS task_acceptance_plans (
+  plan_id TEXT PRIMARY KEY,
+  task_id TEXT NOT NULL,
+  workspace_id TEXT NOT NULL,
+  linked_at TEXT NOT NULL,
+  FOREIGN KEY(plan_id) REFERENCES acceptance_plans(id) ON DELETE CASCADE,
+  FOREIGN KEY(task_id) REFERENCES tasks(id) ON DELETE CASCADE,
+  FOREIGN KEY(workspace_id) REFERENCES workspaces(id) ON DELETE CASCADE,
+  UNIQUE(task_id,plan_id)
+);
+CREATE INDEX IF NOT EXISTS task_acceptance_plans_task ON task_acceptance_plans(task_id,linked_at DESC);
