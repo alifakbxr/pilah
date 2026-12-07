@@ -107,7 +107,7 @@ export function inspectInstructionDrift(root){
    if(totalBytes+stat.size>MAX_TOTAL_BYTES)continue;
    if(bytes.includes(0))continue;
    const content=bytes.toString('utf8');
-   const lines=content.split(/\r?\n/).length;
+   const lines=content.length?content.split(/\r\n|\n|\r/).length-(/(?:\r\n|\n|\r)$/.test(content)?1:0):0;
    const tier=classifyInstructionTier(content);
    const approxTokens=Math.ceil(bytes.length/4);
    const warnings=[];
