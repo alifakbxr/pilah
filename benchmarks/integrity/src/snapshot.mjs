@@ -17,7 +17,14 @@ export async function snapshotFiles(root, paths) {
     const path = value.replaceAll("\\", "/");
     if (unique.has(path)) throw new Error(`duplicate snapshot path: ${path}`);
     unique.add(path);
-    const target = resolve(realRoot, ...path.split("/"));
+    let target = realRoot;
+    const parts = path.split("/");
+    for (let index = 0; index < parts.length; index++) {
+      target = resolve(target, parts[index]);
+      const partStat = await lstat(target);
+      if (partStat.isSymbolicLink()) throw new Error("snapshot path contains a symlink");
+      if (index < parts.length - 1 && !partStat.isDirectory()) throw new Error("snapshot path parent is not a directory");
+    }
     if (!contained(realRoot, target)) throw new Error("snapshot path escapes root");
     const stat = await lstat(target);
     if (stat.isSymbolicLink() || !stat.isFile()) throw new Error(`snapshot target is not a regular file: ${path}`);
