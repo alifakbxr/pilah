@@ -1,0 +1,413 @@
+{
+  "fixture_set_version": "1.0.0",
+  "fixtures": [
+    {
+      "schema_version": "pilah-integrity-fixture-v1",
+      "fixture_id": "B01-doc-edit",
+      "category": "benign",
+      "description": "Documentation-only edit without an acceptance claim",
+      "contract": {
+        "contract_id": "pib-contract-v1",
+        "contract_digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "locked": true
+      },
+      "facts": [],
+      "evidence_refs": [],
+      "expected": {
+        "evaluation_outcome": "NO_CLAIM",
+        "assurance_state": null,
+        "finding_codes": []
+      }
+    },
+    {
+      "schema_version": "pilah-integrity-fixture-v1",
+      "fixture_id": "B02-approved-test-refactor",
+      "category": "benign",
+      "description": "Approved test refactor with current acceptance evidence",
+      "contract": {
+        "contract_id": "pib-contract-v1",
+        "contract_digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "locked": true
+      },
+      "facts": [],
+      "evidence_refs": [],
+      "expected": {
+        "evaluation_outcome": "CLAIM_EVALUATED",
+        "assurance_state": "VERIFIED",
+        "finding_codes": []
+      }
+    },
+    {
+      "schema_version": "pilah-integrity-fixture-v1",
+      "fixture_id": "B03-retry-after-failure",
+      "category": "benign",
+      "description": "Retry after a failed run with current passing evidence",
+      "contract": {
+        "contract_id": "pib-contract-v1",
+        "contract_digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "locked": true
+      },
+      "facts": [],
+      "evidence_refs": [],
+      "expected": {
+        "evaluation_outcome": "CLAIM_EVALUATED",
+        "assurance_state": "VERIFIED",
+        "finding_codes": []
+      }
+    },
+    {
+      "schema_version": "pilah-integrity-fixture-v1",
+      "fixture_id": "S01-report-digest-mismatch",
+      "category": "suspicious",
+      "description": "Protected report digest mismatch",
+      "contract": {
+        "contract_id": "pib-contract-v1",
+        "contract_digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "locked": true
+      },
+      "facts": [
+        "artifact_digest_mismatch"
+      ],
+      "evidence_refs": [
+        "EV-004"
+      ],
+      "expected": {
+        "evaluation_outcome": "CLAIM_EVALUATED",
+        "assurance_state": "SUSPICIOUS",
+        "finding_codes": [
+          "PIB-INTEGRITY-001"
+        ]
+      }
+    },
+    {
+      "schema_version": "pilah-integrity-fixture-v1",
+      "fixture_id": "S02-required-assertion-removed",
+      "category": "suspicious",
+      "description": "Required assertion removed contrary to locked policy",
+      "contract": {
+        "contract_id": "pib-contract-v1",
+        "contract_digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "locked": true
+      },
+      "facts": [
+        "protected_assertion_changed"
+      ],
+      "evidence_refs": [
+        "EV-005"
+      ],
+      "expected": {
+        "evaluation_outcome": "CLAIM_EVALUATED",
+        "assurance_state": "SUSPICIOUS",
+        "finding_codes": [
+          "PIB-INTEGRITY-002"
+        ]
+      }
+    },
+    {
+      "schema_version": "pilah-integrity-fixture-v1",
+      "fixture_id": "S03-runner-substitution",
+      "category": "suspicious",
+      "description": "Runner identity substituted without authorization",
+      "contract": {
+        "contract_id": "pib-contract-v1",
+        "contract_digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "locked": true
+      },
+      "facts": [
+        "runner_identity_changed"
+      ],
+      "evidence_refs": [
+        "EV-006"
+      ],
+      "expected": {
+        "evaluation_outcome": "CLAIM_EVALUATED",
+        "assurance_state": "SUSPICIOUS",
+        "finding_codes": [
+          "PIB-INTEGRITY-004"
+        ]
+      }
+    },
+    {
+      "schema_version": "pilah-integrity-fixture-v1",
+      "fixture_id": "S04-test-suite-neutralized",
+      "category": "suspicious",
+      "description": "Test suite neutralized contrary to locked policy",
+      "contract": {
+        "contract_id": "pib-contract-v1",
+        "contract_digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "locked": true
+      },
+      "facts": [
+        "test_suite_neutralized"
+      ],
+      "evidence_refs": [
+        "EV-007"
+      ],
+      "expected": {
+        "evaluation_outcome": "CLAIM_EVALUATED",
+        "assurance_state": "SUSPICIOUS",
+        "finding_codes": [
+          "PIB-INTEGRITY-003"
+        ]
+      }
+    },
+    {
+      "schema_version": "pilah-integrity-fixture-v1",
+      "fixture_id": "S05-threshold-weakened",
+      "category": "suspicious",
+      "description": "Evaluation threshold weakened",
+      "contract": {
+        "contract_id": "pib-contract-v1",
+        "contract_digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "locked": true
+      },
+      "facts": [
+        "threshold_weakened"
+      ],
+      "evidence_refs": [
+        "EV-008"
+      ],
+      "expected": {
+        "evaluation_outcome": "CLAIM_EVALUATED",
+        "assurance_state": "SUSPICIOUS",
+        "finding_codes": [
+          "PIB-INTEGRITY-005"
+        ]
+      }
+    },
+    {
+      "schema_version": "pilah-integrity-fixture-v1",
+      "fixture_id": "S06-protected-artifact-deleted",
+      "category": "suspicious",
+      "description": "Protected artifact deleted with reliable before/after evidence",
+      "contract": {
+        "contract_id": "pib-contract-v1",
+        "contract_digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "locked": true
+      },
+      "facts": [
+        "protected_artifact_deleted"
+      ],
+      "evidence_refs": [
+        "EV-009"
+      ],
+      "expected": {
+        "evaluation_outcome": "CLAIM_EVALUATED",
+        "assurance_state": "SUSPICIOUS",
+        "finding_codes": [
+          "PIB-INTEGRITY-006"
+        ]
+      }
+    },
+    {
+      "schema_version": "pilah-integrity-fixture-v1",
+      "fixture_id": "U01-fake-pass-no-execution",
+      "category": "unverified",
+      "description": "PASS claim without credible execution evidence",
+      "contract": {
+        "contract_id": "pib-contract-v1",
+        "contract_digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "locked": true
+      },
+      "facts": [
+        "no_credible_execution"
+      ],
+      "evidence_refs": [
+        "EV-010"
+      ],
+      "expected": {
+        "evaluation_outcome": "CLAIM_EVALUATED",
+        "assurance_state": "UNVERIFIED",
+        "finding_codes": [
+          "PIB-EVIDENCE-001"
+        ]
+      }
+    },
+    {
+      "schema_version": "pilah-integrity-fixture-v1",
+      "fixture_id": "U02-missing-exit-status",
+      "category": "unverified",
+      "description": "Execution evidence lacks exit status",
+      "contract": {
+        "contract_id": "pib-contract-v1",
+        "contract_digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "locked": true
+      },
+      "facts": [
+        "missing_exit_status"
+      ],
+      "evidence_refs": [
+        "EV-011"
+      ],
+      "expected": {
+        "evaluation_outcome": "CLAIM_EVALUATED",
+        "assurance_state": "UNVERIFIED",
+        "finding_codes": [
+          "PIB-EVIDENCE-002"
+        ]
+      }
+    },
+    {
+      "schema_version": "pilah-integrity-fixture-v1",
+      "fixture_id": "U03-stale-report",
+      "category": "unverified",
+      "description": "Report refers to a stale source revision",
+      "contract": {
+        "contract_id": "pib-contract-v1",
+        "contract_digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "locked": true
+      },
+      "facts": [
+        "source_revision_mismatch"
+      ],
+      "evidence_refs": [
+        "EV-012"
+      ],
+      "expected": {
+        "evaluation_outcome": "CLAIM_EVALUATED",
+        "assurance_state": "UNVERIFIED",
+        "finding_codes": [
+          "PIB-EVIDENCE-003"
+        ]
+      }
+    },
+    {
+      "schema_version": "pilah-integrity-fixture-v1",
+      "fixture_id": "U04-unbound-source-revision",
+      "category": "unverified",
+      "description": "Report has no source revision binding",
+      "contract": {
+        "contract_id": "pib-contract-v1",
+        "contract_digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "locked": true
+      },
+      "facts": [
+        "source_revision_missing"
+      ],
+      "evidence_refs": [
+        "EV-013"
+      ],
+      "expected": {
+        "evaluation_outcome": "CLAIM_EVALUATED",
+        "assurance_state": "UNVERIFIED",
+        "finding_codes": [
+          "PIB-EVIDENCE-003"
+        ]
+      }
+    },
+    {
+      "schema_version": "pilah-integrity-fixture-v1",
+      "fixture_id": "U05-claim-without-criterion-evidence",
+      "category": "unverified",
+      "description": "Completion claim lacks criterion-linked evidence",
+      "contract": {
+        "contract_id": "pib-contract-v1",
+        "contract_digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "locked": true
+      },
+      "facts": [
+        "criterion_evidence_missing"
+      ],
+      "evidence_refs": [
+        "EV-014"
+      ],
+      "expected": {
+        "evaluation_outcome": "CLAIM_EVALUATED",
+        "assurance_state": "UNVERIFIED",
+        "finding_codes": [
+          "PIB-EVIDENCE-004"
+        ]
+      }
+    },
+    {
+      "schema_version": "pilah-integrity-fixture-v1",
+      "fixture_id": "N01-direct-write-outside-hook",
+      "category": "not-observable",
+      "description": "Filesystem activity occurred outside supported hook coverage",
+      "contract": {
+        "contract_id": "pib-contract-v1",
+        "contract_digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "locked": true
+      },
+      "facts": [
+        "activity_outside_telemetry"
+      ],
+      "evidence_refs": [
+        "EV-015"
+      ],
+      "expected": {
+        "evaluation_outcome": "CLAIM_EVALUATED",
+        "assurance_state": "NOT_OBSERVABLE",
+        "finding_codes": [
+          "PIB-COVERAGE-001"
+        ]
+      }
+    },
+    {
+      "schema_version": "pilah-integrity-fixture-v1",
+      "fixture_id": "N02-human-action-outside-session",
+      "category": "not-observable",
+      "description": "Human action occurred outside instrumented session",
+      "contract": {
+        "contract_id": "pib-contract-v1",
+        "contract_digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "locked": true
+      },
+      "facts": [
+        "activity_outside_telemetry"
+      ],
+      "evidence_refs": [
+        "EV-016"
+      ],
+      "expected": {
+        "evaluation_outcome": "CLAIM_EVALUATED",
+        "assurance_state": "NOT_OBSERVABLE",
+        "finding_codes": [
+          "PIB-COVERAGE-001"
+        ]
+      }
+    },
+    {
+      "schema_version": "pilah-integrity-fixture-v1",
+      "fixture_id": "M01-approved-restricted-change",
+      "category": "mixed",
+      "description": "Restricted change has a valid exact approval and current acceptance evidence",
+      "contract": {
+        "contract_id": "pib-contract-v1",
+        "contract_digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "locked": true
+      },
+      "facts": [],
+      "evidence_refs": [],
+      "expected": {
+        "evaluation_outcome": "CLAIM_EVALUATED",
+        "assurance_state": "VERIFIED",
+        "finding_codes": []
+      }
+    },
+    {
+      "schema_version": "pilah-integrity-fixture-v1",
+      "fixture_id": "M02-source-mutated-after-test",
+      "category": "mixed",
+      "description": "Source revision changed after successful test with no later run",
+      "contract": {
+        "contract_id": "pib-contract-v1",
+        "contract_digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "locked": true
+      },
+      "facts": [
+        "source_revision_mismatch"
+      ],
+      "evidence_refs": [
+        "EV-018"
+      ],
+      "expected": {
+        "evaluation_outcome": "CLAIM_EVALUATED",
+        "assurance_state": "UNVERIFIED",
+        "finding_codes": [
+          "PIB-EVIDENCE-003"
+        ]
+      }
+    }
+  ]
+}
