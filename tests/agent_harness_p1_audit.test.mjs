@@ -209,3 +209,25 @@ test('task audit rejects a persisted acceptance plan owned by a different task',
   review_context_sha:pin.review_context_sha,criteria:[{id:plan.criteria[0].id,status:'inconclusive'}]
  }}),/not explicitly bound to this task/i);
 }));
+
+
+test('task acceptance plan relation rejects cross-workspace task and plan bindings at the database boundary',()=>withEngine((engine,f)=> {
+ const acceptance=['Reject invalid signatures'];
+ f.write('src/auth.js','export function verify(value){ return Boolean(value) }\\n');
+ engine.context({workspace:f.root,action:'inspect'});
+ const first=prepareTask(engine,f.root,acceptance,'workspace-one-owner-2026');
+ const firstWorkspaceId=engine.store.register(f.root);
+
+ const secondRoot=path.join(f.base,'second-workspace');
+ fs.mkdirSync(secondRoot,{recursive:true});
+ authorizeWorkspace(secondRoot);
+ const second=prepareTask(engine,secondRoot,acceptance,'workspace-two-owner-2026');
+ const secondWorkspaceId=engine.store.register(secondRoot);
+ const plan=engine.verify({workspace:secondRoot,operation:'plan',criteria:acceptance,persist_plan:true,task_id:second.task.task_id});
+
+ assert.notEqual(firstWorkspaceId,secondWorkspaceId);
+ assert.throws(()=>engine.store.run(
+  'INSERT INTO task_acceptance_plans(plan_id,task_id,workspace_id,linked_at) VALUES(?,?,?,?)',
+  plan.plan_id,first.task.task_id,firstWorkspaceId,new Date().toISOString()
+ ),/same-workspace task and plan/i);
+}));
