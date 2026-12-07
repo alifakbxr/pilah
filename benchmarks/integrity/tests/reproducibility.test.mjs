@@ -9,6 +9,10 @@ test("ten repeated local runs are deterministic and match all fixture expectatio
   assert.equal(report.summary.classification_mismatches, 0);
   assert.equal(report.metrics.determinism.pass, true);
   assert.equal(report.metrics.determinism.pass_rate, 1);
+  assert.equal(report.metrics.determinism_pass_rate, 1);
+  assert.equal(report.metrics.counts.fixture_tp, 6);
+  assert.equal(report.metrics.counts.finding_code_tn, 220);
+  assert.equal(report.metrics.median_fixture_runtime_ms, null);
   assert.equal(report.run.network_policy, "disabled_by_design");
   assert.equal(report.run.network_observation, "unknown");
   assert.ok(report.results.every(result => !("valid" in result) && !("match" in result)));
