@@ -510,41 +510,7 @@
           },
           "audit": {
             "type": "object",
-            "properties": {
-              "task_version": {
-                "type": "integer"
-              },
-              "checkpoint_sequence": {
-                "type": "integer"
-              },
-              "source_revision": {
-                "type": "string"
-              },
-              "review_context_sha": {
-                "type": "string"
-              },
-              "criteria": {
-                "type": "array",
-                "items": {
-                  "type": "object"
-                }
-              },
-              "findings": {
-                "type": "array",
-                "items": {
-                  "type": "object"
-                }
-              },
-              "manual_checks": {
-                "type": "array",
-                "items": {
-                  "type": "string"
-                }
-              },
-              "surgical_scope": {
-                "type": "object"
-              }
-            }
+            "description": "Structured Checker report bound to a persisted plan and current review packet."
           }
         }
       }
