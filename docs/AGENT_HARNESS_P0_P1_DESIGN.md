@@ -1,6 +1,6 @@
 # Agent Harness Upgrade — P0/P1 Technical Design
 
-**Status:** P0 merged; P1 implementation in progress (SQLite v3, canonical progress log, reviewer handoff and structured audit)  
+**Status:** P0 merged; P1 implementation in progress (SQLite v3, canonical progress log, reviewer handoff and revision-bound structured audit)  
 **Baseline:** `@aliip/pilah@1.3.0`, `main` at `855f6a20dbb62b0294045e0b0506814a800912bd`  
 **Companion:** [Architecture Gap Analysis](AGENT_HARNESS_GAP_ANALYSIS.md)
 
@@ -235,16 +235,17 @@ The caller does not supply an aggregate verdict. PILAH derives it:
 Validation:
 - Require an existing task in the authorized workspace.
 - Require a persisted `plan_id` for a complete audit; no unbound criteria list may silently substitute for it.
-- Require exact criteria ID set equality with the frozen plan; reject duplicate/unknown IDs and mark omitted criteria INCONCLUSIVE.
+- Require exact criteria ID set equality with the frozen plan; reject duplicate/unknown IDs. A missing criterion is represented explicitly as `inconclusive`; the server does not infer a PASS.
 - Require the plan revision and task checkpoint revision to match the current revision.
 - Require `review_context_sha` to match a freshly recomputed review packet at the same revision.
-- Validate every evidence reference exists in the same workspace, matches the current revision, and maps to the relevant criterion/run scope. A missing or mismatched reference cannot support PASS.
+- Validate every evidence reference exists in the same workspace and criterion. PASS requires an evidence row created by `assess` with the same `plan_id`, an intact report artifact, the exact frozen run criterion set, and matching current revision. A missing or mismatched reference cannot support PASS.
 - Require each FAIL criterion to have at least one concrete finding; no fixed minimum number of findings overall.
 - Limit findings to three highest-impact items; additional issues may be referenced as deferred checks, not silently discarded.
 - Limit manual checks and surgical scope to bounded arrays and safe relative paths/symbols.
 - Reject absolute paths, traversal, symlink escapes, NUL, credential-like strings, oversized fields, and unknown object properties.
 - The audit report records the current task version, checkpoint sequence, plan ID, revision, review packet hash, and reviewer conversation link if present.
-- If the source or task version changes between review packet generation and audit submission, reject as STALE/INCONCLUSIVE.
+- Require an active linked reviewer conversation with reviewer role and an owner parent link. Without it, verdict cannot be PASS. The link remains trace metadata and never authenticates identity.
+- If source, task version, checkpoint sequence, plan revision or review-context hash changes between review packet generation and audit submission, persist a STALE report.
 
 ### 5.4 Audit output
 
@@ -566,7 +567,7 @@ Do not add a fifth public tool to evade the budget.
 
 ## 13. Design gate disposition
 
-The source-backed decisions for D1, D2, D3, D5, D7, and D8 are recorded in [Agent Harness Design Gate Decisions](AGENT_HARNESS_DESIGN_DECISIONS.md). D4 remains a hard budget: the compact public standard schema with audit is 5,739 bytes, retaining 461 bytes under the 6,200-byte target. Private runtime validation remains complete despite the compact public projection. D6 remains pending live Antigravity host validation.
+The source-backed decisions for D1, D2, D3, D5, D7, and D8 are recorded in [Agent Harness Design Gate Decisions](AGENT_HARNESS_DESIGN_DECISIONS.md). D4 remains a hard budget: the compact public standard schema with audit is 5,467 bytes, retaining 733 bytes under the 6,200-byte target. Private runtime validation remains complete despite the compact public projection. D6 remains pending live Antigravity host validation.
 
 ## 14. Definition of done for the design
 
