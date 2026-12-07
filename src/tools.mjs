@@ -92,7 +92,21 @@ const BASE_SPECS = [
   }
 ];
 
-export const TOOLS = BASE_SPECS.map(s => ({name: `pilah_${s.name}`, description: s.description, inputSchema: s.inputSchema}));
+const VALIDATION_TOOLS = BASE_SPECS.map(s => ({name: `pilah_${s.name}`, description: s.description, inputSchema: s.inputSchema}));
+
+// Keep the public verify/evidence schemas compact while preserving every
+// server-side constraint. maxLength is omitted from their advertised schemas;
+// validateArgs() continues to enforce the complete private schemas.
+function omitMaxLength(schema) {
+  if (Array.isArray(schema)) return schema.map(omitMaxLength);
+  if (!schema || typeof schema !== 'object') return schema;
+  return Object.fromEntries(Object.entries(schema)
+    .filter(([key]) => key !== 'maxLength')
+    .map(([key,value]) => [key,omitMaxLength(value)]));
+}
+export const TOOLS = VALIDATION_TOOLS.map(tool => ['pilah_evidence','pilah_verify'].includes(tool.name)
+  ? {...tool,inputSchema:omitMaxLength(tool.inputSchema)}
+  : tool);
 export const TOOL_NAMES = new Set(TOOLS.map(x=>x.name));
 
 // The minimal profile is an opt-in host-compatibility projection. Only schema
@@ -185,7 +199,7 @@ function validateValue(spec, value, key) {
 }
 
 export function validateArgs(name,args){
-  const tool=TOOLS.find(t=>t.name===name);if(!tool)throw new Error('Unknown tool');
+  const tool=VALIDATION_TOOLS.find(t=>t.name===name);if(!tool)throw new Error('Unknown tool');
   if(!args||typeof args!=='object'||Array.isArray(args))throw new Error('Arguments must be an object');
   const props=tool.inputSchema.properties;
   for(const key of Object.keys(args))if(!Object.hasOwn(props,key))throw new Error('Unknown argument: '+key);

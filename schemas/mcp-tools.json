@@ -193,8 +193,7 @@
         ],
         "properties": {
           "workspace": {
-            "type": "string",
-            "maxLength": 1024
+            "type": "string"
           },
           "operation": {
             "type": "string",
@@ -211,8 +210,7 @@
           "changed": {
             "type": "array",
             "items": {
-              "type": "string",
-              "maxLength": 500
+              "type": "string"
             },
             "maxItems": 200
           },
@@ -220,8 +218,7 @@
             "type": "boolean"
           },
           "plan_id": {
-            "type": "string",
-            "maxLength": 120
+            "type": "string"
           },
           "criteria": {
             "type": "array",
@@ -229,8 +226,7 @@
             "items": {
               "oneOf": [
                 {
-                  "type": "string",
-                  "maxLength": 240
+                  "type": "string"
                 },
                 {
                   "type": "object",
@@ -240,36 +236,29 @@
                   ],
                   "properties": {
                     "id": {
-                      "type": "string",
-                      "maxLength": 160
+                      "type": "string"
                     },
                     "artifact": {
-                      "type": "string",
-                      "maxLength": 500
+                      "type": "string"
                     },
                     "test_name": {
                       "type": "string",
-                      "maxLength": 160,
                       "description": "Exact test name."
                     },
                     "blocked": {
                       "type": "boolean"
                     },
                     "reason": {
-                      "type": "string",
-                      "maxLength": 240
+                      "type": "string"
                     },
                     "given": {
-                      "type": "string",
-                      "maxLength": 200
+                      "type": "string"
                     },
                     "when": {
-                      "type": "string",
-                      "maxLength": 200
+                      "type": "string"
                     },
                     "then": {
-                      "type": "string",
-                      "maxLength": 200
+                      "type": "string"
                     },
                     "evidence_type": {
                       "type": "string",
@@ -285,27 +274,22 @@
                       ]
                     },
                     "viewport": {
-                      "type": "string",
-                      "maxLength": 160
+                      "type": "string"
                     },
                     "ui_state": {
-                      "type": "string",
-                      "maxLength": 160
+                      "type": "string"
                     },
                     "reference": {
-                      "type": "string",
-                      "maxLength": 160
+                      "type": "string"
                     },
                     "negative": {
                       "type": "boolean"
                     },
                     "source_revision": {
-                      "type": "string",
-                      "maxLength": 160
+                      "type": "string"
                     },
                     "description": {
-                      "type": "string",
-                      "maxLength": 160
+                      "type": "string"
                     }
                   }
                 }
@@ -313,12 +297,10 @@
             }
           },
           "worker_name": {
-            "type": "string",
-            "maxLength": 128
+            "type": "string"
           },
           "artifact": {
-            "type": "string",
-            "maxLength": 500
+            "type": "string"
           },
           "allow_stale": {
             "type": "boolean",
@@ -339,8 +321,7 @@
         ],
         "properties": {
           "workspace": {
-            "type": "string",
-            "maxLength": 1024
+            "type": "string"
           },
           "operation": {
             "type": "string",
@@ -371,8 +352,7 @@
             ]
           },
           "id": {
-            "type": "string",
-            "maxLength": 160
+            "type": "string"
           },
           "limit": {
             "type": "integer",
@@ -380,48 +360,40 @@
             "maximum": 50
           },
           "title": {
-            "type": "string",
-            "maxLength": 240
+            "type": "string"
           },
           "root_cause": {
-            "type": "string",
-            "maxLength": 1400
+            "type": "string"
           },
           "paths": {
             "type": "array",
             "items": {
-              "type": "string",
-              "maxLength": 500
+              "type": "string"
             },
             "maxItems": 200
           },
           "criteria": {
             "type": "array",
             "items": {
-              "type": "string",
-              "maxLength": 240
+              "type": "string"
             },
             "maxItems": 40
           },
           "evidence_ids": {
             "type": "array",
             "items": {
-              "type": "string",
-              "maxLength": 160
+              "type": "string"
             },
             "maxItems": 20
           },
           "hypothesis": {
-            "type": "string",
-            "maxLength": 1000
+            "type": "string"
           },
           "experiment": {
-            "type": "string",
-            "maxLength": 1000
+            "type": "string"
           },
           "incident_id": {
-            "type": "string",
-            "maxLength": 160
+            "type": "string"
           },
           "persist_rca": {
             "type": "boolean"
@@ -430,29 +402,23 @@
             "type": "boolean"
           },
           "hypothesis_id": {
-            "type": "string",
-            "maxLength": 128
+            "type": "string"
           },
           "parent_hypothesis_id": {
-            "type": "string",
-            "maxLength": 128
+            "type": "string"
           },
           "predicted_observation": {
-            "type": "string",
-            "maxLength": 300
+            "type": "string"
           },
           "disconfirming_test": {
-            "type": "string",
-            "maxLength": 300
+            "type": "string"
           },
           "expected_criterion_id": {
             "type": "string",
-            "maxLength": 160,
             "description": "Named test; not causal proof."
           },
           "plan_id": {
-            "type": "string",
-            "maxLength": 120
+            "type": "string"
           },
           "experiment_outcome": {
             "type": "string",
@@ -464,56 +430,45 @@
             "description": "Agent report, not proof."
           },
           "observation": {
-            "type": "string",
-            "maxLength": 400
+            "type": "string"
           },
           "conversation_id": {
-            "type": "string",
-            "maxLength": 128
+            "type": "string"
           },
           "parent_conversation_id": {
-            "type": "string",
-            "maxLength": 128
+            "type": "string"
           },
           "question": {
-            "type": "string",
-            "maxLength": 4000
+            "type": "string"
           },
           "summary": {
-            "type": "string",
-            "maxLength": 4000
+            "type": "string"
           },
           "status": {
-            "type": "string",
-            "maxLength": 40
+            "type": "string"
           },
           "task_summary": {
-            "type": "string",
-            "maxLength": 500
+            "type": "string"
           },
           "completed": {
             "type": "array",
             "maxItems": 8,
             "items": {
-              "type": "string",
-              "maxLength": 200
+              "type": "string"
             }
           },
           "next_steps": {
             "type": "array",
             "maxItems": 8,
             "items": {
-              "type": "string",
-              "maxLength": 200
+              "type": "string"
             }
           },
           "artifact_name": {
-            "type": "string",
-            "maxLength": 240
+            "type": "string"
           },
           "artifact_path": {
-            "type": "string",
-            "maxLength": 500
+            "type": "string"
           },
           "v1": {
             "type": "integer",
@@ -527,16 +482,14 @@
             "type": "array",
             "maxItems": 8,
             "items": {
-              "type": "string",
-              "maxLength": 200
+              "type": "string"
             }
           },
           "pending_tests": {
             "type": "array",
             "maxItems": 8,
             "items": {
-              "type": "string",
-              "maxLength": 200
+              "type": "string"
             }
           },
           "tool_family": {
@@ -550,8 +503,7 @@
             ]
           },
           "error_hint": {
-            "type": "string",
-            "maxLength": 400
+            "type": "string"
           },
           "error_class": {
             "type": "string",

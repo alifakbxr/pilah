@@ -48,3 +48,14 @@ test('runtime validation remains strict in minimal advertised mode',()=>{
  assert.throws(()=>validateArgs('pilah_context',{workspace:'x'.repeat(1025)}),/Value too long/);
  assert.throws(()=>validateArgs('pilah_context',{workspace:'/tmp/project',action:'invalid-action'}),/Invalid value/);
 });
+
+test('standard schema compacts evidence string hints while runtime keeps full limits',()=>{
+ const standard=getListedTools({schemaProfile:'standard'});
+ const evidence=standard.find(x=>x.name==='pilah_evidence').inputSchema;
+ assert.equal(evidence.properties.id.maxLength,undefined);
+ assert.equal(evidence.properties.question.maxLength,undefined);
+ const verify=standard.find(x=>x.name==='pilah_verify').inputSchema;
+ assert.equal(verify.properties.criteria.items.oneOf[0].maxLength,undefined);
+ assert.equal(standard.find(x=>x.name==='pilah_context').inputSchema.properties.workspace.maxLength,1024);
+ assert.throws(()=>validateArgs('pilah_evidence',{workspace:'/tmp/project',operation:'side_questions',question:'x'.repeat(4001)}),/too long/i);
+});
