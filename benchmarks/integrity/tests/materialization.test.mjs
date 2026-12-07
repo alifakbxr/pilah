@@ -32,11 +32,12 @@ test("rejects traversal, absolute paths, duplicate and case-fold-colliding paths
 test("snapshot rejects symlink targets", async () => {
   const parent = await mkdtemp(resolve(tmpdir(), "pib-symlink-test-"));
   const outside = join(parent, "outside.txt");
-  const linkParent = join(parent, "workspace");
-  const workspace = await materializeFixtureFiles([{ path: "inside.txt", content: "inside" }], { parent });
+    const workspace = await materializeFixtureFiles([{ path: "inside.txt", content: "inside" }], { parent });
   try {
     await symlink(outside, join(workspace.root, "linked.txt"));
-    await assert.rejects(snapshotFiles(workspace.root, ["linked.txt"]), /regular file/);
+    await assert.rejects(snapshotFiles(workspace.root, ["linked.txt"]), /symlink/);
+    await symlink(workspace.root, join(workspace.root, "linked-dir"), "junction");
+    await assert.rejects(snapshotFiles(workspace.root, ["linked-dir/inside.txt"]), /symlink/);
   } finally {
     await workspace.cleanup();
     await rm(parent, { recursive: true, force: true });
