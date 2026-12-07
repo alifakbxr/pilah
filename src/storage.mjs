@@ -5,7 +5,7 @@ import os from 'node:os';
 import {dataDir,legacyDataDirs,sha256,safeArtifactPath,MAX_ARTIFACT_BYTES,realpathIfExists,readSafeBytesFile,getHomeDir,isSamePath,requireAuthorizedWorkspace} from './security.mjs';
 
 const DDL=fs.readFileSync(new URL('../schemas/database.sql',import.meta.url),'utf8');
-const SCHEMA_VERSION=2;
+const SCHEMA_VERSION=3;
 
 function splitSqlDefinitions(source){
   const parts=[];let start=0,depth=0,quote=null;
