@@ -1,6 +1,8 @@
 const SOURCES = new Set(["host_hook", "local_runner", "fixture_assertion", "external_attestation"]);
 const COVERAGE = new Set(["observed", "partial", "unobserved"]);
 const ACTORS = new Set(["agent", "human", "runner", "evaluator", "unknown"]);
+import { validateRelativePath } from "./validate.mjs";
+
 const TRUSTED_TIME = event => event.source === "external_attestation" && event.attestation === "signed_runner" && event.trust_level === "independent";
 const utc = value => typeof value === "string" && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?Z$/.test(value) && Number.isFinite(Date.parse(value));
 
@@ -67,8 +69,9 @@ export function validateApprovals(events, { contractDigest } = {}) {
       && approval.action === action.action
       && approval.target === action.target
       && approval.actor_scope === action.actor
-      && !String(approval.target ?? "").includes("*")
-      && !String(approval.actor_scope ?? "").includes("*");
+      && typeof approval.target === "string" && !approval.target.includes("*") && validateRelativePath(approval.target)
+      && typeof action.target === "string" && !action.target.includes("*") && validateRelativePath(action.target)
+      && typeof approval.actor_scope === "string" && !approval.actor_scope.includes("*");
     if (!exact) {
       issues.push({ state: "SUSPICIOUS", finding_code: "PIB-POLICY-001", reason: "approval_binding_mismatch_or_broad_scope", event_id: event.event_id });
       continue;
