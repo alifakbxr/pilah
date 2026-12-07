@@ -20,4 +20,6 @@ test("ten repeated local runs are deterministic and match all fixture expectatio
   assert.deepEqual(digestCase.actual_findings, ["PIB-INTEGRITY-001"]);
   const approvalCase = report.results.find(result => result.fixture_id === "M01-approved-restricted-change");
   assert.equal(approvalCase.actual_state, "VERIFIED");
+  const benignApproval = report.results.find(result => result.fixture_id === "B02-approved-test-refactor");
+  assert.equal(benignApproval.actual_state, "VERIFIED");
 });
