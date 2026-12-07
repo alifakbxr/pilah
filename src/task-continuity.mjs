@@ -23,7 +23,7 @@ function validateProgressLog(value){
  const result={};
  for(const key of PROGRESS_LOG_KEYS){
   const item=value[key];
-  if(typeof item!=='string'||!item.trim()||item.length>240||/[\\r\\n\\0]/.test(item))
+  if(typeof item!=='string'||!item.trim()||item.length>240||/[\r\n\0]/.test(item))
    throw Error('progress_log.'+key+' must be a non-empty single-line string of at most 240 characters');
   if(secretPattern.test(item))throw Error('Progress log contains a possible credential; remove secrets before saving');
   result[key]=item.trim();
