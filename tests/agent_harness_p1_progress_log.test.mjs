@@ -108,6 +108,11 @@ test('schema v2 populated store upgrades transactionally to v3 and v3 reopen is 
   assert.deepEqual(migrated.pending,['legacy pending test']);
   assert.deepEqual(migrated.decisions,['legacy decision']);
   assert.ok(store.get("SELECT 1 AS found FROM sqlite_master WHERE type='trigger' AND name='task_reviews_no_update'"));
+  store.run("INSERT INTO acceptance_plans(id,workspace_id,revision_id,manifest_sha,criteria_json,created_at) VALUES(?,?,?,?,?,?)",
+   'apl-test-plan-0001',workspaceId,'rev-a','manifest-sha','[{"id":"criterion-1"}]',new Date().toISOString());
+  store.run("INSERT INTO task_reviews(id,workspace_id,task_id,task_version,checkpoint_sequence,plan_id,source_revision,review_context_sha,verdict,criteria_json,findings_json,manual_checks_json,surgical_scope_json,created_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+   'review-test-0001',workspaceId,task.task_id,2,2,'apl-test-plan-0001','rev-a','context-sha','inconclusive','[]','[]','[]','{}',new Date().toISOString());
+  assert.throws(()=>store.run("UPDATE task_reviews SET verdict='pass' WHERE id='review-test-0001'"),/append-only/i);
   store.close();store=null;
 
   store=new Store(f.data);
