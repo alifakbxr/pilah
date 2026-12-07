@@ -59,4 +59,4 @@ The benchmark runner evaluates normalized fixture facts. Separate materializatio
 
 ## Next hardening gate
 
-Before any runtime integration, wire event/evidence semantics and materialized before/after snapshots into the fixture contract; harden same-user race resistance; add performance baseline pairing and adversarial tests. Do not integrate into production runtime until that gate is reviewed. Keep these as a separate implementation/review step; do not infer provenance from fixture assertions alone.
+Before any runtime integration, wire event/evidence semantics and materialized before/after snapshots into the fixture contract; harden same-user race resistance; add performance baseline pairing and adversarial tests. Do not integrate into production runtime until that gate is reviewed; do not infer provenance from fixture assertions alone.
