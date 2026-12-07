@@ -331,7 +331,9 @@ Phase 1 is accepted only when all gates pass:
 
 ### Performance
 - Report absolute total runtime and per-fixture median/p95. Report peak RSS only where portable measurement is supported.
-- The earlier 5% relative-overhead target is informational only until a paired baseline protocol is specified and measured; it is not a Phase 1 acceptance blocker.
+- Use a paired same-machine protocol to measure overhead: run the same validated fixture set through (A) fixture materialization + snapshot baseline only and (B) the complete PIB evaluator. Perform at least 5 warm-up pairs followed by 30 measured pairs; alternate A/B order per pair; keep Node version, OS, machine, fixture bytes, and background-load conditions constant; report each pair's duration, median paired percentage overhead, p95, and absolute milliseconds.
+- Calculate each pair as `((PIB_ms - baseline_ms) / baseline_ms) × 100`. If baseline duration is zero or below timer resolution, report absolute delta and mark relative overhead unavailable rather than dividing by zero.
+- The 5% median-overhead value remains an informational target, not a Phase 1 acceptance blocker, until this protocol has been executed and measurements establish that it is realistic across supported platforms.
 - Performance measurements may not override correctness or isolation.
 
 ## 11. Exit criteria and handoff
