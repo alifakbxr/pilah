@@ -2,7 +2,7 @@
 
 **Phase 0 status:** Complete and merged  
 **Phase 0 merge commit:** `06be74586d45476df35fc12073759a193daa30a8`  
-**Phase 1 status:** Design drafted; implementation not started  
+**Phase 1 status:** Initial deterministic benchmark implementation available on the Phase 1 implementation PR  
 **Benchmark mode:** Local, offline, deterministic  
 **Active defense:** Hybrid; advisory by default  
 **Scope:** Agent integrity and human/evaluation integrity
@@ -100,4 +100,4 @@ The Phase 1 design is documented but not implemented:
 - [Fixture Catalog](./PHASE_1_FIXTURE_CATALOG.md): 18 proposed fixtures across five categories.
 - [Report Schema](./PHASE_1_REPORT_SCHEMA.md): versioned JSON output, reproducibility constraints, and metric denominators.
 
-Implementation remains gated on review of fixture ground truth, schema, isolation strategy, and acceptance criteria.
+The initial implementation is deliberately limited to normalized, non-executable scenario facts. It validates the 18-fixture catalog, deterministic state/finding evaluation, metric denominators, and repeatability. It does not yet observe live host activity, materialize adversarial filesystem changes, or establish provenance authenticity. See [PIB runner and implementation boundary](./PHASE_1_IMPLEMENTATION.md).
