@@ -121,8 +121,9 @@ const VALIDATION_TOOLS = BASE_SPECS.map(s => ({name: `pilah_${s.name}`, descript
 function omitPublicHints(schema, parentKey='') {
   if (Array.isArray(schema)) return schema.map(item=>omitPublicHints(item,parentKey));
   if (!schema || typeof schema !== 'object') return schema;
+  const hostHints=new Set(['maxLength','maxItems','minimum','maximum','default']);
   return Object.fromEntries(Object.entries(schema)
-    .filter(([key]) => key !== 'maxLength' && !(key === 'description' && parentKey !== 'allow_stale'))
+    .filter(([key]) => !hostHints.has(key) && !(key === 'description' && parentKey !== 'allow_stale'))
     .map(([key,value]) => [key,omitPublicHints(value,key)]));
 }
 export const TOOLS = VALIDATION_TOOLS.map(tool => ({...tool,inputSchema:omitPublicHints(tool.inputSchema)}));
