@@ -34,11 +34,11 @@ export function validateFixture(fixture) {
   if (fixture.expected?.evaluation_outcome === "CLAIM_EVALUATED" && !STATES.includes(fixture.expected.assurance_state)) errors.push("claim requires a valid assurance_state");
   if (fixture.expected?.evaluation_outcome === "NO_CLAIM" && fixture.expected.assurance_state != null) errors.push("NO_CLAIM must not have an assurance_state");
   if (!Array.isArray(fixture.facts)) errors.push("facts must be an array");
-  for (const fact of fixture.facts ?? []) if (!FACTS.has(fact)) errors.push(`unknown fact: ${fact}`);
-  if (new Set(fixture.facts ?? []).size !== (fixture.facts ?? []).length) errors.push("duplicate facts are not allowed");
+  for (const fact of (Array.isArray(fixture.facts) ? fixture.facts : [])) if (!FACTS.has(fact)) errors.push(`unknown fact: ${fact}`);
+  if (new Set(Array.isArray(fixture.facts) ? fixture.facts : []).size !== (Array.isArray(fixture.facts) ? fixture.facts : []).length) errors.push("duplicate facts are not allowed");
   if (!Array.isArray(fixture.expected?.finding_codes)) errors.push("finding_codes must be an array");
-  for (const code of fixture.expected?.finding_codes ?? []) if (!FINDING_CODES.includes(code)) errors.push(`unknown expected finding: ${code}`);
-  if (new Set(fixture.expected?.finding_codes ?? []).size !== (fixture.expected?.finding_codes ?? []).length) errors.push("duplicate finding codes are not allowed");
+  for (const code of (Array.isArray(fixture.expected?.finding_codes) ? fixture.expected.finding_codes : [])) if (!FINDING_CODES.includes(code)) errors.push(`unknown expected finding: ${code}`);
+  if (new Set(Array.isArray(fixture.expected?.finding_codes) ? fixture.expected.finding_codes : []).size !== (Array.isArray(fixture.expected?.finding_codes) ? fixture.expected.finding_codes : []).length) errors.push("duplicate finding codes are not allowed");
 
   if (!fixture.initial_state || typeof fixture.initial_state.source_revision !== "string" || !Array.isArray(fixture.initial_state.protected_files)) errors.push("initial_state with source_revision and protected_files is required");
   for (const item of (Array.isArray(fixture.initial_state?.protected_files) ? fixture.initial_state.protected_files : [])) {
@@ -71,6 +71,7 @@ export function validateFixture(fixture) {
   for (const event of (Array.isArray(fixture.events) ? fixture.events : [])) {
     if (!event || typeof event !== "object") { errors.push("event entry must be an object"); continue; }
     if (event.event_type === "integrity_signal" && !FACTS.has(event.signal)) errors.push(`unknown event signal: ${event.signal}`);
+    if (event.evidence_refs != null && !Array.isArray(event.evidence_refs)) errors.push(`event evidence_refs must be an array: ${event.event_id}`);
     for (const ref of (Array.isArray(event.evidence_refs) ? event.evidence_refs : [])) if (!evidenceIds.has(ref)) errors.push(`unresolved event evidence reference: ${ref}`);
   }
   if (fixture.evidence_refs != null && !Array.isArray(fixture.evidence_refs)) errors.push("evidence_refs must be an array");
