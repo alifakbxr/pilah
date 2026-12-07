@@ -1,6 +1,6 @@
 # Agent Harness Upgrade — P0/P1 Technical Design
 
-**Status:** P0 merged; P1 implementation in progress (SQLite v3 foundation and canonical progress log)  
+**Status:** P0 merged; P1 implementation in progress (SQLite v3, canonical progress log, reviewer handoff and structured audit)  
 **Baseline:** `@aliip/pilah@1.3.0`, `main` at `855f6a20dbb62b0294045e0b0506814a800912bd`  
 **Companion:** [Architecture Gap Analysis](AGENT_HARNESS_GAP_ANALYSIS.md)
 
@@ -455,18 +455,19 @@ Keep the four existing public tool names. Proposed changes are additive operatio
 |---|---|---|
 | `pilah_context` | Add tier/budget metadata to `instructions` output | Existing input and output fields remain |
 | `pilah_evidence` | Optional `progress_log` on `task_checkpoint`; optional `role` on `task_handoff` | Omitted fields retain current behavior; handoff default remains worker |
-| `pilah_verify` | Add `audit` operation; optional task binding on `assess` | Existing operations retain behavior |
+| `pilah_evidence` | Add structured `audit` operation; use existing `id` as task ID and `plan_id` as frozen plan binding | Existing operations retain behavior |
 | `pilah_impact` | No change | No change |
 
 ### 9.2 Audit input contract rules
 
-- `operation` must be `audit`.
+- `pilah_evidence.operation` must be `audit`.
 - Reuse existing `id` as task ID; do not add a second task identifier alias.
 - Require `plan_id` to bind the audit to a persisted acceptance plan.
+- Require `task_version`, `checkpoint_sequence`, `source_revision`, and `review_context_sha` from the exact bounded review packet.
 - Add a bounded `audit` object with criteria statuses, evidence references, findings (max 3), manual checks, and surgical scope.
 - Derive aggregate verdict server-side; do not accept caller-supplied aggregate verdict.
 - Use exact criterion IDs from the persisted plan.
-- Require current source revision and task version to match the review packet.
+- Require current source revision, task version, checkpoint sequence and review-context fingerprint to match the review packet.
 - No arbitrary absolute path or unbounded free-form payload.
 
 ### 9.3 Schema budget gate
@@ -565,7 +566,7 @@ Do not add a fifth public tool to evade the budget.
 
 ## 13. Design gate disposition
 
-The source-backed decisions for D1, D2, D3, D5, D7, and D8 are recorded in [Agent Harness Design Gate Decisions](AGENT_HARNESS_DESIGN_DECISIONS.md). D4 was satisfied by compacting the standard schema; the current P1 payload is 5,900 bytes, retaining exactly 300 bytes of headroom under the 6,200-byte target. Keep this as a hard budget for every subsequent addition. D6 remains pending live Antigravity host validation.
+The source-backed decisions for D1, D2, D3, D5, D7, and D8 are recorded in [Agent Harness Design Gate Decisions](AGENT_HARNESS_DESIGN_DECISIONS.md). D4 remains a hard budget: the compact public standard schema with audit is 5,739 bytes, retaining 461 bytes under the 6,200-byte target. Private runtime validation remains complete despite the compact public projection. D6 remains pending live Antigravity host validation.
 
 ## 14. Definition of done for the design
 
