@@ -141,3 +141,15 @@ test('invalid instruction tier declarations remain unclassified and produce a wa
   assert.equal(report.status,'review_required');
  }finally{f.close()}
 });
+
+test('instruction line budget does not count a terminal newline as an extra line',()=>{
+ const f=fixture();
+ try{
+  const forty=Array.from({length:40},(_,index)=>`Keep the documented project boundary number ${index}.`).join('\n')+'\n';
+  f.write('AGENTS.md',`---\npilah_tier: always_on\n---\n${forty}`);
+  const report=inspectInstructionDrift(f.root);
+  const file=report.files.find(item=>item.path==='AGENTS.md');
+  assert.equal(file.lines,42); // 2 frontmatter lines + 40 instruction lines
+  assert.equal(file.warnings.some(warning=>warning.code==='over_40_lines'),false);
+ }finally{f.close()}
+});
