@@ -59,3 +59,17 @@ test('standard schema compacts evidence string hints while runtime keeps full li
  assert.equal(standard.find(x=>x.name==='pilah_context').inputSchema.properties.workspace.maxLength,1024);
  assert.throws(()=>validateArgs('pilah_evidence',{workspace:'/tmp/project',operation:'side_questions',question:'x'.repeat(4001)}),/too long/i);
 });
+
+test('P1 progress log and reviewer role stay within the compact public schema and strict private validation',()=>{
+ const standard=getListedTools({schemaProfile:'standard'});
+ const evidence=standard.find(x=>x.name==='pilah_evidence').inputSchema;
+ assert.deepEqual(evidence.properties.role.enum,['worker','reviewer']);
+ assert.deepEqual(evidence.properties.progress_log.required,['done_so_far','still_broken','next_step','remember_next_time']);
+ assert.equal(evidence.properties.progress_log.additionalProperties,false);
+ assert.equal(evidence.properties.progress_log.properties.done_so_far.maxLength,undefined);
+ assert.throws(()=>validateArgs('pilah_evidence',{workspace:'/tmp/project',operation:'task_handoff',role:'owner'}),/Invalid value/i);
+ assert.throws(()=>validateArgs('pilah_evidence',{workspace:'/tmp/project',operation:'task_checkpoint',progress_log:{done_so_far:'ok',still_broken:'ok',next_step:'ok',remember_next_time:'ok',extra:'no'}}),/Unknown property/i);
+ assert.throws(()=>validateArgs('pilah_evidence',{workspace:'/tmp/project',operation:'task_checkpoint',progress_log:{done_so_far:'x'.repeat(241),still_broken:'ok',next_step:'ok',remember_next_time:'ok'}}),/too long/i);
+ const bytes=Buffer.byteLength(JSON.stringify(standard),'utf8');
+ assert.ok(bytes<=5900, 'standard tools/list must retain at least 300 bytes under the 6,200-byte gate');
+});
