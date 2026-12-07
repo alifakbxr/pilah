@@ -46,14 +46,6 @@ function prepareTask(engine,root,criteria,owner='audit-maker-session-2026'){
   decisions:['Keep the acceptance scope frozen'],next_steps:['Run the named tests']});
  return {task,checkpoint,owner};
 }
-function bindReviewer(engine,dataDir,taskId,owner,reviewer='audit-checker-session-2026'){
- const linked=engine.evidence({workspace:engine.resolveMeta(engine.__workspace).root,operation:'task_handoff',id:taskId,
-  conversation_id:reviewer,parent_conversation_id:owner,role:'reviewer'});
- const session=path.join(dataDir,'active-session.json');
- fs.writeFileSync(session,JSON.stringify({latest:{conversationId:reviewer}}),{mode:0o600});
- try{fs.chmodSync(session,0o600)}catch{}
- return linked;
-}
 function reviewPin(engine,root){
  const packet=engine.verify({workspace:root,operation:'review'});
  return {source_revision:packet.revision,review_context_sha:packet.review_context_sha};
