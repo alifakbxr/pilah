@@ -521,6 +521,37 @@
             "type": "integer",
             "minimum": 0,
             "maximum": 20
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "worker",
+              "reviewer"
+            ]
+          },
+          "progress_log": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "done_so_far",
+              "still_broken",
+              "next_step",
+              "remember_next_time"
+            ],
+            "properties": {
+              "done_so_far": {
+                "type": "string"
+              },
+              "still_broken": {
+                "type": "string"
+              },
+              "next_step": {
+                "type": "string"
+              },
+              "remember_next_time": {
+                "type": "string"
+              }
+            }
           }
         }
       }
