@@ -5,9 +5,30 @@ import { validateFixtureSet } from "./validate.mjs";
 import { evaluateFixture, compareExpected } from "./evaluate.mjs";
 import { calculateMetrics } from "./metrics.mjs";
 import { buildReport } from "./report.mjs";
+import { materializeFixtureFiles } from "./materialize-fixture.mjs";
+import { snapshotFiles } from "./snapshot.mjs";
+import { validateEventStream, validateApprovals } from "./event-model.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const manifestPath = resolve(here, "../fixtures/manifest.json");
+
+async function evaluateIsolated(fixture) {
+  const workspace = await materializeFixtureFiles(fixture.files);
+  try {
+    const stream = validateEventStream(fixture.events);
+    if (stream.errors.length) throw new Error(`Invalid event stream in ${fixture.fixture_id}: ${stream.errors.join("; ")}`);
+    const protectedFiles = fixture.initial_state.protected_files;
+    const snapshot = await snapshotFiles(workspace.root, protectedFiles.map(file => file.path));
+    const expected = new Map(protectedFiles.map(file => [file.path, file.sha256]));
+    const extraFacts = snapshot.some(file => expected.get(file.path) !== file.sha256) ? ["artifact_digest_mismatch"] : [];
+    const approval = validateApprovals(fixture.events, { contractDigest: fixture.contract.contract_digest });
+    if (approval.state === "SUSPICIOUS") extraFacts.push("locked_policy_violated");
+    if (approval.state === "UNVERIFIED") extraFacts.push("source_revision_missing");
+    return evaluateFixture(fixture, { extraFacts });
+  } finally {
+    await workspace.cleanup();
+  }
+}
 
 export async function runBenchmark({ repeat = 1 } = {}) {
   if (!Number.isInteger(repeat) || repeat < 1 || repeat > 100) throw new RangeError("repeat must be an integer from 1 to 100");
@@ -18,7 +39,9 @@ export async function runBenchmark({ repeat = 1 } = {}) {
   if (errors.length) throw new Error(`Invalid fixture set:\n- ${errors.join("\n- ")}`);
   const normalizedRuns = [];
   for (let iteration = 0; iteration < repeat; iteration++) {
-    normalizedRuns.push(fixtures.map(fixture => evaluateFixture(fixture)));
+    const run = [];
+    for (const fixture of fixtures) run.push(await evaluateIsolated(fixture));
+    normalizedRuns.push(run);
   }
   const first = normalizedRuns[0];
   const determinismMatches = normalizedRuns.every(run => JSON.stringify(run) === JSON.stringify(first));
