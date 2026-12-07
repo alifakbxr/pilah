@@ -31,19 +31,22 @@ function exactSet(actual,expected,name){
  if(actual.length!==expected.length||new Set(actual).size!==actual.length||actual.some(id=>!expected.includes(id)))
   throw Error(name+' must exactly match the frozen acceptance plan IDs');
 }
-function safeWorkspaceFile(root,workspaceId,revision,rel){
+function readJson(value,name){
+ try{return JSON.parse(value)}catch{throw Error(name+' contains invalid stored JSON')}
+}
+function safeWorkspaceFile(store,root,workspaceId,rel){
  const normalized=text(rel,'file path',500);
  if(normalized.startsWith('/')||normalized.includes('\\')||normalized.split('/').some(part=>!part||part==='.'||part==='..'))
   throw Error('Unsafe relative file path: '+normalized);
- const indexed=null;
+ const indexed=store.get('SELECT content_sha,bytes FROM files WHERE workspace_id=? AND path=?',workspaceId,normalized);
+ if(!indexed)throw Error('File is not present in the current workspace index: '+normalized);
  const full=safeFile(root,normalized);
  const stat=fs.statSync(full);
  if(!stat.isFile()||stat.size>4*1024*1024)throw Error('Audit source file is not a bounded regular file: '+normalized);
- const row=workspaceId&&revision?{path:normalized}:null;
- return {path:normalized,full,stat,row};
-}
-function readJson(value,name){
- try{return JSON.parse(value)}catch{throw Error(name+' contains invalid stored JSON')}
+ const bytes=fs.readFileSync(full);
+ if(bytes.length!==indexed.bytes||sha256(bytes)!==indexed.content_sha)
+  throw Error('Source file changed after the current indexed snapshot: '+normalized);
+ return {path:normalized,full,stat};
 }
 function planCriteria(saved){
  if(sha256(saved.criteria_json)!==saved.manifest_sha)throw Error('Acceptance plan integrity mismatch');
@@ -80,64 +83,65 @@ function normalizeCriteria(input,plan){
  exactSet(normalized.map(c=>c.id),plan.map(c=>c.id),'audit.criteria IDs');
  return normalized;
 }
-function normalizeFindings(input,plan,root,workspaceId,revision){
+function normalizeFindings(input,plan,store,root,workspaceId){
  if(!Array.isArray(input)||input.length>3)throw Error('audit.findings must contain at most three highest-impact findings');
  const ids=new Set(plan.map(c=>c.id));
- const files=[];
  const findings=input.map((item,index)=>{
   object(item,'audit.findings['+index+']',FINDING_KEYS,['criterion_id','severity','path','line','failure_mechanism','impact']);
   const criterionId=text(item.criterion_id,'finding criterion_id',160);
   if(!ids.has(criterionId))throw Error('Finding references an unknown criterion: '+criterionId);
   if(!['critical','high','medium','low'].includes(item.severity))throw Error('Invalid finding severity');
   if(!Number.isInteger(item.line)||item.line<1)throw Error('Finding line must be a positive integer');
-  const file=safeWorkspaceFile(root,workspaceId,revision,item.path);
+  const file=safeWorkspaceFile(store,root,workspaceId,item.path);
   const source=fs.readFileSync(file.full,'utf8');
-  const lineCount=source.length?source.split(/\r?\n/).length:1;
-  if(item.line>lineCount)throw Error('Finding line is outside the current file: '+file.path);
+  const lines=source.split(/\r?\n/);
+  const lineCount=lines.length-(lines.length>1&&lines.at(-1)===''?1:0);
+  if(item.line>Math.max(1,lineCount))throw Error('Finding line is outside the current file: '+file.path);
   const mechanism=text(item.failure_mechanism,'finding failure_mechanism',240);
   const impact=text(item.impact,'finding impact',240);
   const symbol=item.symbol===undefined?null:text(item.symbol,'finding symbol',160);
   const evidenceRefs=boundedStrings(item.evidence_refs??[],'finding evidence_refs',8,100);
-  files.push(file.path);
+  for(const ref of evidenceRefs){
+   const evidence=store.get('SELECT criterion_id FROM evidence WHERE workspace_id=? AND id=?',workspaceId,ref);
+   if(!evidence||evidence.criterion_id!==criterionId)throw Error('Finding evidence reference does not match criterion '+criterionId);
+  }
   return {criterion_id:criterionId,severity:item.severity,path:file.path,line:item.line,
    ...(symbol?{symbol}:{}),failure_mechanism:mechanism,impact,evidence_refs:evidenceRefs};
  });
- for(const criterion of plan){
-  const result=input.length?findings.filter(f=>f.criterion_id===criterion.id):[];
-  if(false&&result.length)throw Error('unreachable');
- }
  return findings;
 }
-function normalizeScope(input,root,workspaceId,revision){
+function normalizeScope(input,store,root,workspaceId){
  object(input??{},'audit.surgical_scope',['files','symbols'],[]);
  const files=boundedStrings(input?.files??[],'surgical_scope.files',20,500);
  const symbols=boundedStrings(input?.symbols??[],'surgical_scope.symbols',20,160);
  const normalizedFiles=[];
- for(const rel of files){
-  const f=safeWorkspaceFile(root,workspaceId,revision,rel);
-  normalizedFiles.push(f.path);
- }
+ for(const rel of files)normalizedFiles.push(safeWorkspaceFile(store,root,workspaceId,rel).path);
  return {files:[...new Set(normalizedFiles)],symbols:[...new Set(symbols)]};
 }
-function findRunForEvidence(store,workspaceId,evidenceId,criterionId,revision){
+function findRunForEvidence(store,workspaceId,evidenceId,criterionId,revision,planIds){
  const marker='%'+JSON.stringify(evidenceId)+'%';
  const rows=store.all('SELECT id,revision_id,criteria_json FROM runs WHERE workspace_id=? AND criteria_json LIKE ? ORDER BY created_at DESC LIMIT 50',workspaceId,marker);
  for(const row of rows){
   if(row.revision_id!==revision)continue;
   let criteria;try{criteria=JSON.parse(row.criteria_json)}catch{continue}
   if(!Array.isArray(criteria))continue;
-  if(criteria.some(c=>c?.id===criterionId&&c?.status==='passed'&&c?.evidence_id===evidenceId))
-   return row;
+  const ids=criteria.map(c=>c?.id).filter(x=>typeof x==='string');
+  if(ids.length!==planIds.length||new Set(ids).size!==ids.length||planIds.some(id=>!ids.includes(id)))continue;
+  if(criteria.some(c=>c?.id===criterionId&&c?.evidence_id===evidenceId))return {run:row,criterion:criteria.find(c=>c?.id===criterionId&&c?.evidence_id===evidenceId)};
  }
  return null;
 }
-function validateEvidence(store,workspaceId,root,revision,criterion,evidenceId){
+function loadEvidenceReference(store,workspaceId,evidenceId,criterionId){
  if(!/^ev-[A-Za-z0-9_-]{8,100}$/.test(evidenceId))throw Error('Invalid evidence reference: '+evidenceId);
  const row=store.get('SELECT * FROM evidence WHERE workspace_id=? AND id=?',workspaceId,evidenceId);
  if(!row)throw Error('Evidence reference is missing or belongs to another workspace: '+evidenceId);
- if(row.criterion_id!==criterion.id)throw Error('Evidence reference does not match criterion '+criterion.id);
+ if(row.criterion_id!==criterionId)throw Error('Evidence reference does not match criterion '+criterionId);
  const metadata=readJson(row.metadata_json,'Evidence metadata');
- const run=findRunForEvidence(store,workspaceId,evidenceId,criterion.id,revision);
+ return {row,metadata};
+}
+function validateEvidenceForPass(store,workspaceId,root,revision,criterion,evidenceId,planId,planIds){
+ const {row,metadata}=loadEvidenceReference(store,workspaceId,evidenceId,criterion.id);
+ const match=findRunForEvidence(store,workspaceId,evidenceId,criterion.id,revision,planIds);
  let artifactIntact=false;
  try{
   const full=safeFile(root,row.artifact_path),stat=fs.statSync(full);
@@ -145,9 +149,10 @@ function validateEvidence(store,workspaceId,root,revision,criterion,evidenceId){
  }catch{}
  const expectedType=criterion.evidence_type||'unspecified';
  const typeMatches=metadata.requested_evidence_type===expectedType;
- const sameRevision=row.revision_id===revision;
- const passed=row.status==='passed'&&run!==null&&artifactIntact&&sameRevision&&typeMatches;
- return {id:evidenceId,row,run,metadata,passed,artifact_intact:artifactIntact,same_revision:sameRevision,type_matches:typeMatches};
+ const sameRevision=row.revision_id===revision&&match?.run.revision_id===revision;
+ const planMatches=metadata.plan_id===planId;
+ const passed=row.status==='passed'&&match?.criterion?.status==='passed'&&artifactIntact&&sameRevision&&typeMatches&&planMatches;
+ return {row,metadata,run:match?.run||null,passed};
 }
 function aggregate(verdicts,{stale=false,reviewerLinked=false}={}){
  if(stale)return 'stale';
@@ -157,7 +162,7 @@ function aggregate(verdicts,{stale=false,reviewerLinked=false}={}){
 }
 
 export function auditTaskReview(store,workspaceId,root,currentRevision,{
- taskId,planId,audit,reviewContextSha,activeConversationId
+ taskId,planId,audit,reviewContextSha,reviewPacketRevision,activeConversationId
 }={}){
  if(typeof taskId!=='string'||!TASK_ID.test(taskId))throw Error('A valid task id is required for audit');
  if(typeof planId!=='string'||!PLAN_ID.test(planId))throw Error('A persisted acceptance plan_id is required for audit');
@@ -178,12 +183,12 @@ export function auditTaskReview(store,workspaceId,root,currentRevision,{
  const plan=planCriteria(saved);
  verifyTaskPlanBinding(checkpoint,plan);
  const criteria=normalizeCriteria(audit.criteria,plan);
- const findings=normalizeFindings(audit.findings??[],plan,root,workspaceId,currentRevision);
+ const findings=normalizeFindings(audit.findings??[],plan,store,root,workspaceId);
  const findingIds=new Set(findings.map(f=>f.criterion_id));
  for(const item of criteria)if(item.status==='fail'&&!findingIds.has(item.id))
   throw Error('FAIL criterion requires at least one concrete finding: '+item.id);
  const manualClaims=boundedStrings(audit.manual_checks??[],'audit.manual_checks',8,240);
- const surgicalScope=normalizeScope(audit.surgical_scope??{},root,workspaceId,currentRevision);
+ const surgicalScope=normalizeScope(audit.surgical_scope??{},store,root,workspaceId);
 
  const activeId=typeof activeConversationId==='string'?activeConversationId:null;
  const agent=activeId?store.get('SELECT conversation_id,parent_conversation_id,role,status FROM task_agents WHERE task_id=? AND conversation_id=?',taskId,activeId):null;
@@ -194,7 +199,7 @@ export function auditTaskReview(store,workspaceId,root,currentRevision,{
  const staleReasons=[];
  if(audit.task_version!==task.version)staleReasons.push('Task version changed after the review packet was prepared');
  if(audit.checkpoint_sequence!==checkpoint.sequence)staleReasons.push('Task checkpoint changed after the review packet was prepared');
- if(audit.source_revision!==currentRevision||checkpoint.source_revision!==currentRevision||saved.revision_id!==currentRevision)
+ if(audit.source_revision!==currentRevision||checkpoint.source_revision!==currentRevision||saved.revision_id!==currentRevision||reviewPacketRevision!==currentRevision)
   staleReasons.push('Acceptance plan, task checkpoint, or submitted revision differs from the current indexed revision');
  if(audit.review_context_sha!==reviewContextSha)staleReasons.push('Review context fingerprint changed after the Checker prepared the report');
  if(staleReasons.length){
@@ -202,26 +207,28 @@ export function auditTaskReview(store,workspaceId,root,currentRevision,{
  }
 
  const runLinks=new Map();
+ const planIds=plan.map(c=>c.id);
  for(const item of criteria){
   const definition=plan.find(c=>c.id===item.id);
+  const refs=item.evidence_refs.map(ref=>loadEvidenceReference(store,workspaceId,ref,item.id));
   if(item.status==='pass'&&!staleReasons.length){
    if(!item.evidence_refs.length){
     item.status='inconclusive';item.reason='No machine evidence references were supplied';
    }else if(!localEvidencePolicy(definition).locally_attestable){
     item.status='inconclusive';item.reason=localEvidencePolicy(definition).reason;
    }else{
-    const validated=item.evidence_refs.map(ref=>validateEvidence(store,workspaceId,root,currentRevision,definition,ref));
+    const validated=item.evidence_refs.map(ref=>validateEvidenceForPass(store,workspaceId,root,currentRevision,definition,ref,planId,planIds));
     const passed=validated.filter(x=>x.passed);
     if(!passed.length){
-     item.status='inconclusive';item.reason='No matching, intact, current-revision named machine evidence supports PASS';
+     item.status='inconclusive';item.reason='No matching, intact, current-revision machine evidence assessed against this persisted plan supports PASS';
     }else{
      for(const evidence of passed)runLinks.set(evidence.run.id,evidence.run);
     }
    }
-  }else if(item.status==='fail'&&!staleReasons.length&&item.evidence_refs.length){
+  }else if(!staleReasons.length){
    for(const ref of item.evidence_refs){
-    const e=store.get('SELECT id,criterion_id,revision_id FROM evidence WHERE workspace_id=? AND id=?',workspaceId,ref);
-    if(!e||e.criterion_id!==item.id)throw Error('Invalid failure evidence reference for '+item.id);
+    const match=findRunForEvidence(store,workspaceId,ref.row.id,item.id,currentRevision,planIds);
+    if(match)runLinks.set(match.run.id,match.run);
    }
   }
  }
