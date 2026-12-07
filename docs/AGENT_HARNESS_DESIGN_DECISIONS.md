@@ -83,7 +83,7 @@ Measured from the current branch's `schemas/mcp-tools.json`:
 | Existing contract ceiling | 6,500 |
 | Remaining standard-profile headroom | 13 |
 | Minimal-profile equivalent after the existing host sanitizer | 5,151 |
-| Compacted standard schema after P1 fields | 5,859 |
+| Compacted standard schema after P1 fields | 5,900 |
 | Headroom below the 6,200-byte P1 gate after P1 fields | 341 |
 
 The pretty-printed fixture file is 14,904 bytes; that is not the measured `tools/list` payload and must not be used as the budget number.
