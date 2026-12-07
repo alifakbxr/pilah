@@ -4,11 +4,20 @@ import {TOOLS} from './tools.mjs';
 export function classifyMcpFailure(toolName,error){
  const msg=String(error?.message||error||'').slice(0,2000);
  const spec=TOOLS.find(x=>x.name===toolName);
- if(/Unknown argument:|Missing (?!resource uri)|Invalid (type|value|integer|array|object|item):|Arguments must be|Value too long:|Invalid impact cursor|Impact page scope mismatch|Impact summary cannot use cursor/i.test(msg)){
-  return {status:'error',code:'invalid_tool_arguments',message:'The tool request does not match the allowed input contract.',
+ if(/Unknown argument:|Missing (?!resource uri)|Invalid (type|value|integer|array|object|item):|Arguments must be|Value too long:|Invalid impact cursor|Impact page scope mismatch|Impact summary cannot use cursor|audit must be an object|Unknown audit property:|audit\.[a-z_]+ is required|A valid task id is required for audit|A persisted acceptance plan_id is required for audit|Invalid audit\./i.test(msg)){
+  const out={status:'error',code:'invalid_tool_arguments',message:'The tool request does not match the allowed input contract.',
    accepted_parameters:spec?Object.keys(spec.inputSchema.properties):[],
    required_parameters:spec?.inputSchema.required??[],
    next_step:'Inspect tools/list and retry with the documented parameter names and types. Do not guess aliases.'};
+  if(toolName==='pilah_evidence'&&/\baudit\b/i.test(msg)){
+   out.audit_contract={
+    required_top_level:['workspace','operation','id','plan_id','audit'],
+    audit_required:['task_version','checkpoint_sequence','source_revision','review_context_sha','criteria'],
+    audit_optional:['findings','manual_checks','surgical_scope'],
+    criterion_shape:{id:'string',status:'pass|fail|inconclusive',evidence_refs:'string[]?',note:'string?'}
+   };
+  }
+  return out;
  }
  if(/Protected workspace denied/i.test(msg)){
   return {status:'error',code:'workspace_access_denied',

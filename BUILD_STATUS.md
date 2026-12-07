@@ -35,7 +35,9 @@
 | Evidence | Status | Scope |
 |---|---|---|
 | Full compatibility matrix | **9/9 passed** | Ubuntu/macOS/Windows × Node 22/24/26.13.1 |
-| Ubuntu / Node 22 test suite | **497 passed / 0 failed** | Automated repository tests |
+| Current local test suite (`v1.3.0` + `audit_contract` diagnostics) | **575 passed / 0 failed** | Automated repository tests, dual-era `mcp:check` (6/6), and `check-release` |
+| Live `agy` CLI `1.5.25` host & D6 checks | **H01–H08 & D6-01–D6-07 exercised** | Two-conversation Maker–Checker, Continue Chat heartbeat, hook-events privacy, and fresh-workspace isolation; 5-pair A/B benchmark ([#127](https://github.com/alifakbxr/pilah/issues/127)) and independent F01–F18 ([#188](https://github.com/alifakbxr/pilah/issues/188)) remain open |
+| Ubuntu / Node 22 test suite | **497 passed / 0 failed** | Historical initial 1.3.0 matrix baseline |
 | Syntax and ESM compilation | **Passed across matrix** | Source and script syntax |
 | Skill-routing benchmark | **Passed across matrix** | Deterministic synthetic task fixtures |
 | Context-retrieval benchmark | **Passed across matrix** | Deterministic synthetic retrieval fixtures |

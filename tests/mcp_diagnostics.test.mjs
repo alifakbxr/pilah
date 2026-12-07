@@ -39,3 +39,10 @@ test('stale source, missing evidence and oversized responses receive actionable 
   assert.ok(!JSON.stringify(result).includes('secret'));
  }
 });
+
+test('pilah_evidence audit argument errors include static audit_contract without echoing input',()=>{
+ const r=classifyMcpFailure('pilah_evidence',new Error('audit must be an object (/home/private/secret)'));
+ assert.equal(r.code,'invalid_tool_arguments');
+ assert.deepEqual(r.audit_contract?.audit_required,['task_version','checkpoint_sequence','source_revision','review_context_sha','criteria']);
+ assert.equal(JSON.stringify(r).includes('/home/private/secret'),false);
+});

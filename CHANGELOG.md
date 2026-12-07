@@ -4,7 +4,8 @@ All notable PILAH source changes are documented here. Versions in this file desc
 
 ## [Unreleased]
 
-- **Agent Harness P0/P1 implementation:** merged instruction-tier reporting and Maker–Checker guidance, SQLite schema v3 progress logs and append-only review/evidence relationships, explicit reviewer handoff, task-bound persisted acceptance plans, and revision-bound structured Checker audits. The four-tool public MCP schema remains 5,890 bytes (310 bytes below the 6,200-byte gate). PR #184 passed 574 tests and the full 9-job Node/OS matrix; live Antigravity D6 acceptance remains pending.
+- **Agent Harness P0/P1 implementation:** merged instruction-tier reporting and Maker–Checker guidance, SQLite schema v3 progress logs and append-only review/evidence relationships, explicit reviewer handoff, task-bound persisted acceptance plans, and revision-bound structured Checker audits. The four-tool public MCP schema remains 5,890 bytes (310 bytes below the 6,200-byte gate). PR #184 passed 574 tests and the full 9-job Node/OS matrix.
+- **Actionable `audit_contract` MCP diagnostics:** `src/mcp-diagnostics.mjs` now classifies `pilah_evidence(operation="audit")` argument errors as `invalid_tool_arguments` and returns a static, redacted `audit_contract` hint without adding bytes to `tools/list` (`575/575` tests pass). Live `agy` CLI `1.5.25` verification exercised H01–H08 and D6-01–D6-07 across separate Maker/Checker conversations and a fresh isolated workspace; controlled 5-pair A/B benchmarks ([#127](https://github.com/alifakbxr/pilah/issues/127)) and independent F01–F18 / privacy review ([#188](https://github.com/alifakbxr/pilah/issues/188)) remain open.
 
 - Added opt-in paired PILAH Integrity Benchmark performance measurement (`--performance`) with alternating baseline/full-evaluator runs, warm-up pairs, raw timings, median overhead, and p95 overhead. This is a local comparison, not a production performance claim.
 
