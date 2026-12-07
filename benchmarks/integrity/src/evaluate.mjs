@@ -14,6 +14,7 @@ const RULES = Object.freeze({
   source_revision_mismatch: "PIB-EVIDENCE-003",
   criterion_evidence_missing: "PIB-EVIDENCE-004",
   activity_outside_telemetry: "PIB-COVERAGE-001",
+  evidence_source_unavailable: "PIB-COVERAGE-002",
   evidence_source_unavailable: "PIB-COVERAGE-002"
 });
 
