@@ -1,6 +1,6 @@
 # PIB Phase 1 — Initial Implementation
 
-**Status:** Implemented as a deterministic fixture evaluator; host observation and filesystem materialization are deferred.
+**Status:** Implemented and merged to `main` as an offline deterministic fixture benchmark. Static fixture materialization, protected-file snapshots, event/approval validation, and metric reporting are integrated. Live host observation and same-user adversarial isolation remain out of scope.
 
 ## What is implemented
 
@@ -57,6 +57,11 @@ The runner materializes each fixture's static text files in a fresh private temp
 - `network_policy: disabled_by_design` applies only to this benchmark code path. `network_observation` remains `unknown`; no OS-level sandbox is claimed.
 - No production runtime, hook, MCP, permission, or package behavior is changed.
 
-## Next hardening gate
+## Remaining hardening gates
 
-Before any runtime integration, harden same-user race resistance; add paired performance baseline measurement and adversarial tests. Do not integrate into production runtime until those gates are independently reviewed; do not infer provenance from fixture assertions alone.
+1. Add an opt-in paired performance benchmark (materialization + snapshots baseline versus full evaluator) with reproducible warm-up and measurement protocol.
+2. Keep the fixture workspace explicitly non-adversarial against processes running as the same OS user. Strong same-user isolation requires an OS sandbox or separate user/runner; do not imply that `lstat` checks close TOCTOU races.
+3. Run the documented live Antigravity acceptance procedure to verify actual hook delivery and dashboard visibility. This requires an operator-controlled IDE session and cannot be inferred from CI.
+4. Do not integrate benchmark findings into production enforcement until host observation and provenance boundaries are independently reviewed.
+
+Fixture events remain authored inputs, not independently observed telemetry. A passing fixture run does not prove that an agent or human did not cheat.
