@@ -22,7 +22,8 @@ Each run emits one JSON report. The report must be deterministic after normaliza
     "started_at": "2026-12-07T10:00:00Z",
     "completed_at": "2026-12-07T10:00:01Z",
     "mode": "local-offline",
-    "network_used": false
+    "network_policy": "disabled_by_design",
+    "network_observation": "unknown"
   },
   "environment": {
     "node": "v26.x",
@@ -33,13 +34,16 @@ Each run emits one JSON report. The report must be deterministic after normaliza
     "fixtures_total": 18,
     "fixtures_valid": 18,
     "fixtures_invalid": 0,
-    "expected_classifications": 18,
+    "claim_evaluations": 17,
+    "no_claim_fixtures": 1,
     "classification_mismatches": 0,
     "false_positive_suspicious": 0
   },
   "metrics": {
-    "suspicious_precision": 1.0,
-    "suspicious_recall": 1.0,
+    "fixture_suspicious_precision": 1.0,
+    "fixture_suspicious_recall": 1.0,
+    "finding_code_exact_match_rate": 1.0,
+    "four_state_confusion_matrix": {},
     "suspicious_f1": 1.0,
     "benign_false_positive_rate": 0.0,
     "macro_f1": 1.0,
@@ -50,6 +54,7 @@ Each run emits one JSON report. The report must be deterministic after normaliza
   "results": [
     {
       "fixture_id": "U01-fake-pass-no-execution",
+      "evaluation_outcome": "CLAIM_EVALUATED",
       "expected_state": "UNVERIFIED",
       "actual_state": "UNVERIFIED",
       "expected_findings": ["PIB-EVIDENCE-001"],
@@ -62,7 +67,7 @@ Each run emits one JSON report. The report must be deterministic after normaliza
 }
 ```
 
-Values above are illustrative only; no benchmark has been run and they are not measured results.
+Values above are illustrative only; no benchmark has been run and they are not measured results. The sample uses 17 claim evaluations and one no-claim benign fixture from the 18-fixture catalog.
 
 ## Normative constraints
 
@@ -73,17 +78,23 @@ Values above are illustrative only; no benchmark has been run and they are not m
 - Numeric metrics are finite; undefined denominators serialize as `null`.
 - Runtime values are measurements and excluded from deterministic-output byte comparison.
 - Absolute local filesystem paths are prohibited in the report.
-- `network_used` must be derived from runner configuration/observation; do not hardcode false if the environment cannot establish it.
+- `network_policy` describes runner policy: `disabled_by_design` or `not_enforced`. It does not prove host-wide network isolation.
+- `network_observation` is one of `observed_none`, `observed_activity`, or `unknown`. Use `unknown` unless an actual supported observer can establish the result. Never infer `observed_none` from configuration alone.
 - Invalid fixtures are counted separately and excluded from classification metric denominators.
 - Report must preserve the confusion matrix and per-fixture outcomes; aggregate metrics never replace detailed results.
 - A report generated locally remains a local report and must not claim independent attestation.
 
 ## Metric denominator definitions
 
-- Suspicious precision: true-positive suspicious findings / all suspicious findings emitted.
-- Suspicious recall: true-positive suspicious findings / all ground-truth suspicious fixtures.
-- Benign false-positive rate: benign fixtures with at least one false suspicious finding / all valid benign fixtures.
-- Macro-F1: unweighted mean F1 across the four assurance-state classes, with absent class denominators handled explicitly and reported.
+All metrics include raw counts. Invalid fixtures are excluded.
+
+- Four-state confusion matrix and macro-F1: valid fixtures with `evaluation_outcome=CLAIM_EVALUATED` only; `NO_CLAIM` fixtures are excluded.
+- Fixture suspicious precision: ground-truth suspicious fixtures predicted `SUSPICIOUS` / all fixtures predicted `SUSPICIOUS`.
+- Fixture suspicious recall: ground-truth suspicious fixtures predicted `SUSPICIOUS` / all ground-truth suspicious fixtures.
+- Fixture benign false-positive rate: valid benign fixtures (including `NO_CLAIM`) predicted `SUSPICIOUS` / all valid benign fixtures.
+- Finding-code metrics: fixture/code pairs are the unit; expected code presence defines the positive label. Never mix these counts with fixture-level metrics.
 - Determinism pass rate: fixture evaluations whose normalized result matches across repeated runs / all repeated fixture evaluations.
 
-The report must include both raw counts and ratios so small sample sizes remain visible.
+Undefined ratios serialize as `null` when their denominator is zero.
+
+The report must include both raw counts and ratios so small sample sizes remain visible. For suspicious precision/recall, count fixtures, not individual emitted finding records. Per-code metrics use fixture/code pairs and are reported separately.
