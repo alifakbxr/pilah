@@ -31,7 +31,7 @@ node scripts/pilah.mjs host-check
 node scripts/pilah.mjs mode status
 ```
 
-Run the [H01–H07 host scenarios](HOST_VALIDATION.md): tool registration/selection, permission denial, zero-call control, parent/subagent behavior, IDE restart and workspace isolation. A CLI preflight alone is not proof of an IDE session.
+Run the [H01–H08 host scenarios](HOST_VALIDATION.md): tool registration/selection, permission denial, zero-call control, parent/subagent behavior, IDE restart and workspace isolation. A CLI preflight alone is not proof of an IDE session.
 
 ## 3. Independent functional evidence
 

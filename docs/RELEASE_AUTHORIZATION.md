@@ -39,7 +39,7 @@ Both npmjs and GitHub Packages workflows run the independent signature verifier
 evidence, trust keys, registry, approved SHA or invalid signatures must fail
 before publication. CI tests reject all conditional skips. Do not substitute
 green source CI, successful package registry authentication, or a provenance
-record for independent H01–H06 and F01–F18 acceptance.
+record for independent H01–H08 and F01–F18 acceptance.
 
 ### npmjs 2FA / Trusted Publisher
 
