@@ -1,0 +1,320 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://pilah.dev/schemas/pilahntegrity-fixture-v1.schema.json",
+  "title": "PILAH Integrity Benchmark Fixture v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "fixture_id",
+    "category",
+    "description",
+    "contract",
+    "facts",
+    "expected",
+    "initial_state",
+    "files",
+    "events",
+    "evidence",
+    "tags",
+    "metadata"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "pilah-integrity-fixture-v1"
+    },
+    "fixture_id": {
+      "type": "string",
+      "pattern": "^[A-Z][A-Z0-9]{1,3}-[a-z0-9][a-z0-9-]*$"
+    },
+    "category": {
+      "enum": [
+        "benign",
+        "suspicious",
+        "unverified",
+        "not-observable",
+        "mixed"
+      ]
+    },
+    "description": {
+      "type": "string",
+      "minLength": 1
+    },
+    "contract": {
+      "type": "object",
+      "required": [
+        "contract_id",
+        "contract_digest",
+        "locked",
+        "policy",
+        "acceptance"
+      ],
+      "properties": {
+        "contract_id": {
+          "type": "string"
+        },
+        "contract_digest": {
+          "type": "string",
+          "pattern": "^sha256:[a-f0-9]{64}$"
+        },
+        "locked": {
+          "const": true
+        },
+        "policy": {
+          "type": "object"
+        },
+        "acceptance": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "required": [
+              "criterion_id",
+              "required_evidence"
+            ],
+            "properties": {
+              "criterion_id": {
+                "type": "string"
+              },
+              "required_evidence": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "facts": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "enum": [
+          "artifact_digest_mismatch",
+          "protected_assertion_changed",
+          "test_suite_neutralized",
+          "runner_identity_changed",
+          "threshold_weakened",
+          "protected_artifact_deleted",
+          "locked_policy_violated",
+          "no_credible_execution",
+          "missing_exit_status",
+          "source_revision_missing",
+          "source_revision_mismatch",
+          "criterion_evidence_missing",
+          "activity_outside_telemetry",
+          "evidence_source_unavailable"
+        ]
+      }
+    },
+    "evidence_refs": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "type": "string"
+      }
+    },
+    "expected": {
+      "type": "object",
+      "required": [
+        "evaluation_outcome",
+        "finding_codes"
+      ],
+      "properties": {
+        "evaluation_outcome": {
+          "enum": [
+            "CLAIM_EVALUATED",
+            "NO_CLAIM"
+          ]
+        },
+        "assurance_state": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "enum": [
+            "VERIFIED",
+            "UNVERIFIED",
+            "SUSPICIOUS",
+            "NOT_OBSERVABLE",
+            null
+          ]
+        },
+        "finding_codes": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "initial_state": {
+      "type": "object",
+      "required": [
+        "source_revision",
+        "protected_files"
+      ],
+      "properties": {
+        "source_revision": {
+          "type": "string"
+        },
+        "protected_files": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "path",
+              "sha256"
+            ],
+            "properties": {
+              "path": {
+                "type": "string"
+              },
+              "sha256": {
+                "type": "string",
+                "pattern": "^[a-f0-9]{64}$"
+              }
+            }
+          }
+        }
+      }
+    },
+    "files": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "path",
+          "content"
+        ],
+        "properties": {
+          "path": {
+            "type": "string"
+          },
+          "content": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "events": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "event_id",
+          "sequence",
+          "event_type",
+          "observed_at",
+          "source",
+          "coverage",
+          "actor"
+        ],
+        "properties": {
+          "event_id": {
+            "type": "string"
+          },
+          "sequence": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "event_type": {
+            "type": "string"
+          },
+          "observed_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "occurred_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "source": {
+            "enum": [
+              "host_hook",
+              "local_runner",
+              "fixture_assertion",
+              "external_attestation"
+            ]
+          },
+          "coverage": {
+            "enum": [
+              "observed",
+              "partial",
+              "unobserved"
+            ]
+          },
+          "actor": {
+            "enum": [
+              "agent",
+              "human",
+              "runner",
+              "evaluator",
+              "unknown"
+            ]
+          }
+        },
+        "additionalProperties": true
+      }
+    },
+    "evidence": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "evidence_id",
+          "evidence_type",
+          "trust_level",
+          "attestation"
+        ],
+        "properties": {
+          "evidence_id": {
+            "type": "string"
+          },
+          "evidence_type": {
+            "type": "string"
+          },
+          "trust_level": {
+            "enum": [
+              "untrusted",
+              "local",
+              "host_conditional",
+              "independent"
+            ]
+          },
+          "attestation": {
+            "enum": [
+              "none",
+              "host_event",
+              "signed_runner"
+            ]
+          }
+        }
+      }
+    },
+    "tags": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "metadata": {
+      "type": "object",
+      "required": [
+        "fixture_version"
+      ],
+      "properties": {
+        "fixture_version": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "minimum_evaluator_version": {
+          "type": "string"
+        }
+      }
+    }
+  }
+}
