@@ -33,7 +33,7 @@ test('SQLite synchronous store creates persistent WAL data and commits/rolls bac
   const data=path.join(root,'pilah-private-store');
   let store=new Store(data);
   try{
-    assert.equal(store.get("SELECT value FROM meta WHERE key='schema_version'").value,'2');
+    assert.equal(store.get("SELECT value FROM meta WHERE key='schema_version'").value,'3');
     assert.equal(store.get('PRAGMA journal_mode').journal_mode,'wal');
     store.run("INSERT INTO meta(key,value) VALUES('node-runtime','cross-version')");
     assert.throws(()=>store.transaction(()=>{
@@ -61,7 +61,7 @@ test('Legacy A2A database migrates into the canonical PILAH database with VACUUM
   const store=new Store(data);
   try{
     assert.equal(store.get("SELECT value FROM migration_probe WHERE id='retained'").value,'legacy-row');
-    assert.equal(store.get("SELECT value FROM meta WHERE key='schema_version'").value,'2');
+    assert.equal(store.get("SELECT value FROM meta WHERE key='schema_version'").value,'3');
     assert.ok(fs.existsSync(path.join(data,'pilah.sqlite')));
   }finally{store.close()}
   assert.ok(fs.existsSync(legacyFile),'Original legacy DB must not be deleted');
