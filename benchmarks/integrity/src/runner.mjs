@@ -29,6 +29,23 @@ export async function runBenchmark({ repeat = 1 } = {}) {
   });
   const metrics = calculateMetrics(results, fixtures);
   metrics.determinism = { repeat_count: repeat, pass: determinismMatches, pass_rate: determinismMatches ? 1 : 0 };
+  metrics.counts = {
+    fixture_tp: metrics.fixture_suspicious.tp,
+    fixture_fp: metrics.fixture_suspicious.fp,
+    fixture_tn: metrics.fixture_suspicious.tn,
+    fixture_fn: metrics.fixture_suspicious.fn,
+    finding_code_tp: metrics.finding_code.tp,
+    finding_code_fp: metrics.finding_code.fp,
+    finding_code_tn: metrics.finding_code.tn,
+    finding_code_fn: metrics.finding_code.fn
+  };
+  metrics.fixture_suspicious_precision = metrics.fixture_suspicious.precision;
+  metrics.fixture_suspicious_recall = metrics.fixture_suspicious.recall;
+  metrics.finding_code_exact_match_rate = metrics.finding_code.exact_match_rate;
+  metrics.suspicious_f1 = metrics.fixture_suspicious.f1;
+  metrics.determinism_pass_rate = metrics.determinism.pass_rate;
+  metrics.median_fixture_runtime_ms = null;
+  metrics.p95_fixture_runtime_ms = null;
   const completed = new Date().toISOString();
   return buildReport({
     fixtures, results, metrics,
