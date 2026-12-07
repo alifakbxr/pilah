@@ -97,13 +97,13 @@ Values above are illustrative only; no benchmark has been run and they are not m
 - `network_policy` describes runner policy: `disabled_by_design` or `not_enforced`. It does not prove host-wide network isolation.
 - The report may claim `disabled_by_design` only when PIB's own code path has no network-capable dependency or network call; the implementation test suite must verify that no network APIs are invoked. This remains a software design assertion, not an OS sandbox guarantee.
 - `network_observation` is one of `observed_none`, `observed_activity`, or `unknown`. Use `unknown` unless an actual supported observer can establish the result. Never infer `observed_none` from configuration alone.
-- Invalid fixtures are counted separately and excluded from classification metric denominators.
+- An invalid fixture set fails closed before report generation; successful reports therefore contain only valid fixtures.
 - Report must preserve the confusion matrix and per-fixture outcomes; aggregate metrics never replace detailed results.
 - A report generated locally remains a local report and must not claim independent attestation.
 
 ## Metric denominator definitions
 
-All metrics include raw counts. Invalid fixtures are excluded.
+All metrics include raw counts. The runner aborts without emitting a report if fixture validation fails.
 
 - Four-state confusion matrix and macro-F1: valid fixtures with `evaluation_outcome=CLAIM_EVALUATED` only; `NO_CLAIM` fixtures are excluded.
 - Fixture suspicious precision: ground-truth suspicious fixtures predicted `SUSPICIOUS` / all fixtures predicted `SUSPICIOUS`.
