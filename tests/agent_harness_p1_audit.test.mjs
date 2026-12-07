@@ -195,8 +195,14 @@ test('task audit rejects a persisted acceptance plan owned by a different task',
  engine.context({workspace:f.root,action:'inspect'});
  const first=prepareTask(engine,f.root,acceptance,'cross-task-owner-one-2026');
  const second=prepareTask(engine,f.root,acceptance,'cross-task-owner-two-2026');
+ const unbound=engine.verify({workspace:f.root,operation:'plan',criteria:acceptance,persist_plan:true});
  const plan=engine.verify({workspace:f.root,operation:'plan',criteria:acceptance,persist_plan:true,task_id:first.task.task_id});
  assert.equal(engine.store.get('SELECT task_id FROM task_acceptance_plans WHERE plan_id=?',plan.plan_id).task_id,first.task.task_id);
+ const unboundPin=reviewPin(engine,f.root);
+ assert.throws(()=>engine.evidence({workspace:f.root,operation:'audit',id:first.task.task_id,plan_id:unbound.plan_id,audit:{
+  task_version:first.checkpoint.version,checkpoint_sequence:first.checkpoint.sequence,source_revision:unboundPin.source_revision,
+  review_context_sha:unboundPin.review_context_sha,criteria:[{id:unbound.criteria[0].id,status:'inconclusive'}]
+ }}),/not explicitly bound to this task/i);
  const checkpoint=second.checkpoint; const pin=reviewPin(engine,f.root);
  assert.throws(()=>engine.evidence({workspace:f.root,operation:'audit',id:second.task.task_id,plan_id:plan.plan_id,audit:{
   task_version:checkpoint.version,checkpoint_sequence:checkpoint.sequence,source_revision:pin.source_revision,
