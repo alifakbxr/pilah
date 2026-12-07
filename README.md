@@ -4,7 +4,7 @@
 
 PILAH helps an agent understand a codebase, scope change impact and plan verification without replacing the host's native tools. It does not edit your project, execute tests or switch models on its own.
 
-**Version 1.3.0 — current source baseline.** The prior stable baseline passed **3/3** Node 24 OS jobs; the 1.3.0 implementation and Agent Harness P0/P1 merges passed the **9-job** Node 22/24/26.13.1 × Ubuntu/macOS/Windows matrix. The latest local verification passes **575/575 local tests**, a **6/6** dual-era MCP stdio contract (`npm run mcp:check`), zero findings from strict plugin validation, and live `agy` CLI `1.5.25` H01–H08 & D6-01–D6-07 checks. Controlled 5-pair Native/PILAH A/B benchmarks and independent F01–F18 acceptance remain pending. The published npmjs and GitHub Packages artifacts remain **1.2.0** until 1.3.0 is published. See [status](BUILD_STATUS.md) for evidence boundaries and release gates.
+**Version 1.3.1 — current source baseline.** The prior stable baseline passed **3/3** Node 24 OS jobs; the 1.3.0 implementation and Agent Harness P0/P1 merges passed the **9-job** Node 22/24/26.13.1 × Ubuntu/macOS/Windows matrix. The latest local verification passes **576/576 local tests**, a **6/6** dual-era MCP stdio contract (`npm run mcp:check`), zero findings from strict plugin validation, and live `agy` CLI `1.5.25` H01–H08 & D6-01–D6-07 checks. Controlled 5-pair Native/PILAH A/B benchmarks and independent F01–F18 acceptance remain pending. The published npmjs and GitHub Packages artifacts remain **1.2.0** until 1.3.0 is published. See [status](BUILD_STATUS.md) for evidence boundaries and release gates.
 
 [Getting started](#quick-start) · [Documentation](docs/README.md) · [Changelog](CHANGELOG.md) · [License](LICENSE)
 

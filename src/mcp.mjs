@@ -123,7 +123,9 @@ function dashboardSnapshot(){
     graph:{nodes:[],edges:[],counts:{files:0,nodes:0,relations:0,tests:0},status:'unavailable'},
     tasks:[],
     activity:[],
-    evidence:{runs:0,passed:0,failed:0,blocked:0},
+    evidence:{runs:0,passed:0,failed:0,blocked:0,inconclusive:0,stale:0},
+    taskReviews:[],
+    acceptancePlansCount:0,
     recovery:{incidents:0,hypotheses:0},
     skills:[],
     limitations:[
@@ -169,9 +171,23 @@ function dashboardSnapshot(){
     const workNodes=[],workEdges=[];
     const taskIds=tasks.map(task=>task.id);
     const checkpoints=taskIds.length?engine.store.all(
-      'SELECT task_id,sequence,source_revision,created_at FROM task_checkpoints WHERE task_id IN ('+taskIds.map(()=>'?').join(',')+') ORDER BY sequence DESC LIMIT 160',
+      'SELECT task_id,sequence,source_revision,progress_log_json,created_at FROM task_checkpoints WHERE task_id IN ('+taskIds.map(()=>'?').join(',')+') ORDER BY sequence DESC LIMIT 160',
       ...taskIds
     ):[];
+    const latestProgress=new Map();
+    for(const cp of checkpoints){
+      if(!latestProgress.has(cp.task_id)&&cp.progress_log_json){
+        try{const p=JSON.parse(cp.progress_log_json);if(p&&typeof p==='object')latestProgress.set(cp.task_id,{done_so_far:p.done_so_far||'',still_broken:p.still_broken||'',next_step:p.next_step||''})}catch{}
+      }
+    }
+    for(const task of tasks){task.progress_log=latestProgress.get(task.id)||null}
+    let taskReviews=[],acceptancePlansCount=0;
+    try{
+      taskReviews=engine.store.all(
+        'SELECT id,task_id,plan_id,verdict,conversation_linked,source_revision,created_at FROM task_reviews WHERE workspace_id=? ORDER BY created_at DESC LIMIT 30',wsId
+      );
+      acceptancePlansCount=engine.store.get('SELECT COUNT(*) AS n FROM task_acceptance_plans WHERE workspace_id=?',wsId)?.n||0;
+    }catch{}
     const contextFiles=taskIds.length?engine.store.all(
       'SELECT task_id,checkpoint_sequence,file_path,role FROM task_context_files WHERE task_id IN ('+taskIds.map(()=>'?').join(',')+') ORDER BY checkpoint_sequence DESC LIMIT 200',
       ...taskIds
@@ -220,20 +236,23 @@ function dashboardSnapshot(){
       incidents:engine.store.get('SELECT COUNT(*) AS n FROM incidents WHERE workspace_id=?',wsId)?.n||0,
       hypotheses:engine.store.get('SELECT COUNT(*) AS n FROM hypotheses WHERE workspace_id=?',wsId)?.n||0
     };
-    const evidence={runs:0,passed:0,failed:0,blocked:0};
+    const evidence={runs:0,passed:0,failed:0,blocked:0,inconclusive:0,stale:0};
     for(const row of runs){evidence.runs+=row.n;if(Object.hasOwn(evidence,row.verdict))evidence[row.verdict]=row.n}
     snapshot.workspace={name:path.basename(root),revision:revision?.id||null,indexed:counts.files>0,source:selectedWorkspace.source,registered:true};
     snapshot.graph={nodes,edges,counts,status:counts.nodes?'available':'empty'};
     snapshot.tasks=tasks;
     snapshot.taskActivity=taskActivity;
+    snapshot.taskReviews=taskReviews;
+    snapshot.acceptancePlansCount=acceptancePlansCount;
     snapshot.workGraph={nodes:workNodes.slice(0,240),edges:workEdges.slice(0,480),counts:{nodes:workNodes.length,relations:workEdges.length},status:workNodes.length?'available':'empty'};
     snapshot.skills=skillRows;
     snapshot.activity=activity;
     snapshot.evidence=evidence;
     snapshot.recovery=recovery;
-  }catch{
-    snapshot.workspace={status:'not_authorized'};
-    snapshot.graph.status='not_authorized';
+  }catch(err){
+    const authErr=/not authorized|Protected workspace|denied/i.test(String(err?.message||''));
+    snapshot.workspace={status:authErr?'not_authorized':'snapshot_error'};
+    snapshot.graph.status=authErr?'not_authorized':'snapshot_error';
   }
   return snapshot;
 }

@@ -1,6 +1,6 @@
 # PILAH — source and release status
 
-**7 December 2026 — source baseline v1.3.0 (source-only).**
+**7 December 2026 — source baseline v1.3.1 (source-only).**
 
 **Agent Harness P0/P1:** Runtime implementation PRs [#180–#184](https://github.com/alifakbxr/pilah/pulls?q=is%3Apr+is%3Amerged+180%2C181%2C182%2C183%2C184) and status/validation documentation PRs [#185–#187] and [#189–#191](https://github.com/alifakbxr/pilah/pulls?q=is%3Apr+is%3Amerged+185%2C186%2C187%2C188%2C189%2C190%2C191) are merged. PR #184 passed 9/9 Node 22/24/26.13.1 × Ubuntu/macOS/Windows jobs (574 tests passed, 0 failed). PR #185 and #186 post-merge checks passed 3/3 Node 24 OS jobs; PR #187 also passed its 3/3 post-merge main checks. PR #189 passed its full 9/9 cross-platform/Node matrix before merge. Its merge commit is `2a30b6f1126e57d069fb9f4c81465ff4b727dd2d`. The descendant `main` commit `8409879fde45fee1b856afe54d1c8729efc39bc1` (PR #190) subsequently passed main-push CI run [#1204](https://github.com/actions/runs/47764989540), confirming the merged tree; a separate post-merge run on the exact PR #189 merge SHA was not observed. The remaining live-host, Maker–Checker and matched benchmark gate is tracked in [issue #127](https://github.com/alifakbxr/pilah/issues/127); independent F01–F18 and privacy/security review is tracked in [issue #188](https://github.com/alifakbxr/pilah/issues/188).
 
@@ -35,7 +35,7 @@
 | Evidence | Status | Scope |
 |---|---|---|
 | Full compatibility matrix | **9/9 passed** | Ubuntu/macOS/Windows × Node 22/24/26.13.1 |
-| Current local test suite (`v1.3.0` + `audit_contract` diagnostics) | **575 passed / 0 failed** | Automated repository tests, dual-era `mcp:check` (6/6), and `check-release` |
+| Current local test suite (`v1.3.1` + dashboard/hook/security audit fixes) | **576 passed / 0 failed** | Automated repository tests, dual-era `mcp:check` (6/6), and `check-release` |
 | Live `agy` CLI `1.5.25` host & D6 checks | **H01–H08 & D6-01–D6-07 exercised** | Two-conversation Maker–Checker, Continue Chat heartbeat, hook-events privacy, and fresh-workspace isolation; 5-pair A/B benchmark ([#127](https://github.com/alifakbxr/pilah/issues/127)) and independent F01–F18 ([#188](https://github.com/alifakbxr/pilah/issues/188)) remain open |
 | Ubuntu / Node 22 test suite | **497 passed / 0 failed** | Historical initial 1.3.0 matrix baseline |
 | Syntax and ESM compilation | **Passed across matrix** | Source and script syntax |

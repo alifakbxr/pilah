@@ -42,6 +42,12 @@ test('opening the dashboard does not create or mutate a workspace record',async(
     assert.match(html,/"generated_at":"[^"]+"/);
     assert.ok(html.includes('id="refresh-dashboard"'),'dashboard must expose an explicit snapshot refresh control');
     assert.ok(html.includes('window.location.reload()'),'refresh must request a new server snapshot');
+    assert.ok(html.includes('Content-Security-Policy'),'dashboard must enforce a strict CSP meta tag');
+    assert.ok(html.includes(':focus-visible'),'dashboard must provide keyboard focus styles');
+    assert.ok(html.includes('id="graph-legend"'),'dashboard must support dynamic graph legends');
+    assert.ok(html.includes('id="task-reviews-table"'),'dashboard must expose Checker audit reviews');
+    assert.ok(html.includes('"taskReviews":[]'),'snapshot must include taskReviews array');
+    assert.ok(html.includes('"stale":0'),'snapshot evidence must track stale verdicts');
     assert.ok(html.includes('id="task-activity-table"'),'dashboard must expose persisted linked task activity');
   }finally{
     try{child.stdin.end()}catch{}
@@ -60,4 +66,14 @@ test('opening the dashboard does not create or mutate a workspace record',async(
     const count=db.prepare('SELECT COUNT(*) AS n FROM workspaces').get().n;
     assert.equal(count,0,'dashboard reads session state but must not register the workspace');
   }finally{db.close();fs.rmSync(home,{recursive:true,force:true})}
+});
+
+test('hooks.json does not duplicate hook.mjs execution for read_file',()=>{
+  const hooks=JSON.parse(fs.readFileSync(new URL('../hooks.json',import.meta.url),'utf8'));
+  const postTool=hooks['pilah-session-telemetry'].PostToolUse||[];
+  const readFileHookRuns=postTool
+    .filter(entry=>new RegExp('^(?:'+entry.matcher+')$').test('read_file'))
+    .flatMap(entry=>entry.hooks||[])
+    .filter(h=>String(h.command).includes('scripts/hook.mjs'));
+  assert.equal(readFileHookRuns.length,1,'read_file must invoke scripts/hook.mjs exactly once');
 });

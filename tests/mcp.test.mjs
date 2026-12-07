@@ -9,6 +9,8 @@ import {createHash} from 'node:crypto';
 import {Database} from '../src/sqlite-compat.mjs';
 import {Store} from '../src/storage.mjs';
 
+const pkgVersion=JSON.parse(fs.readFileSync(new URL('../package.json',import.meta.url),'utf8')).version;
+
 function spawnServer(extraEnv={}){const temp=fs.mkdtempSync(path.join(os.tmpdir(),'pilah-mcp-'));
   const p=spawn(process.execPath,['src/mcp.mjs'],{cwd:path.resolve('.'),env:{...process.env,HOME:temp,USERPROFILE:temp,PILAH_DATA_DIR:path.join(temp,'db'),...extraEnv},stdio:['pipe','pipe','pipe']});
   const lines=createInterface({input:p.stdout});const pending=[];lines.on('line',line=>{const fn=pending.shift();if(fn)fn(JSON.parse(line))});
@@ -297,13 +299,13 @@ test('MCP modern 2026-07-28 discovery and stateless requests coexist with legacy
   assert.ok(discover.result.supportedVersions.includes('2026-07-28'));
   assert.ok(discover.result.supportedVersions.includes('2025-11-25'));
   assert.deepEqual(discover.result.capabilities,{tools:{},resources:{},prompts:{}});
-  assert.deepEqual(discover.result._meta['io.modelcontextprotocol/serverInfo'],{name:'pilah',version:'1.3.0'});
+  assert.deepEqual(discover.result._meta['io.modelcontextprotocol/serverInfo'],{name:'pilah',version:pkgVersion});
   assert.equal(discover.result.cacheScope,'public');
   assert.equal(discover.result.ttlMs,3600000);
 
   const listed=await ask({jsonrpc:'2.0',id:'list',method:'tools/list',params:{_meta:meta()}});
   assert.equal(listed.result.resultType,'complete');
-  assert.deepEqual(listed.result._meta['io.modelcontextprotocol/serverInfo'],{name:'pilah',version:'1.3.0'});
+  assert.deepEqual(listed.result._meta['io.modelcontextprotocol/serverInfo'],{name:'pilah',version:pkgVersion});
   assert.equal(listed.result.tools.length,4);
   assert.equal(listed.result.ttlMs,300000);
   assert.equal(listed.result.cacheScope,'public');

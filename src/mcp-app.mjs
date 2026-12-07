@@ -15,11 +15,12 @@ export function getMcpAppHtml(snapshot=null){
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline';">
 <title>PILAH Dashboard</title>
 <style>
 :root{color-scheme:light dark;--bg:#f7f8fa;--panel:#fff;--panel2:#f1f3f5;--line:#e3e6eb;--ink:#17191d;--muted:#68707c;--accent:#315fce;--green:#16835d;--amber:#a66b12;--red:#c23e43;--shadow:0 1px 2px #1111;font:13px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
 @media(prefers-color-scheme:dark){:root{--bg:#111318;--panel:#191c23;--panel2:#20242c;--line:#303540;--ink:#edf0f5;--muted:#9ba3b1;--accent:#8caeff;--green:#5ac49a;--amber:#e5b65c;--red:#f17b80;--shadow:none}}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink)}button,input,select{font:inherit}button{color:inherit}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink)}button,input,select{font:inherit}button{color:inherit}:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .shell{min-height:100vh;display:grid;grid-template-columns:218px minmax(0,1fr)}
 aside{border-right:1px solid var(--line);padding:20px 12px;background:var(--panel);display:flex;flex-direction:column;gap:24px}
 .brand{display:flex;align-items:center;gap:9px;padding:0 10px;font-weight:750;letter-spacing:.04em;font-size:15px}.mark{width:24px;height:24px;border-radius:7px;background:var(--ink);color:var(--bg);display:grid;place-items:center;font-size:12px}
@@ -34,7 +35,7 @@ main{min-width:0;padding:28px clamp(18px,4vw,52px) 48px;max-width:1600px;width:1
 .table-wrap{overflow:auto}table{width:100%;border-collapse:collapse;font-size:11px}th{text-align:left;color:var(--muted);font-weight:600;padding:8px;border-bottom:1px solid var(--line);white-space:nowrap}td{padding:9px 8px;border-bottom:1px solid var(--line);vertical-align:top}tr:last-child td{border:0}
 .tag{display:inline-flex;border:1px solid var(--line);border-radius:5px;padding:2px 6px;color:var(--muted);font-size:10px;white-space:nowrap}.tag.good{color:var(--green);border-color:color-mix(in srgb,var(--green) 35%,var(--line))}.tag.warn{color:var(--amber)}.refresh{cursor:pointer;background:var(--panel);color:var(--ink);font:inherit}.refresh:hover{border-color:var(--accent)}
 .toolbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.toolbar select,.toolbar input{border:1px solid var(--line);background:var(--panel);border-radius:7px;padding:7px 9px;color:var(--ink)}.toolbar input{min-width:180px}
-.graph-layout{display:grid;grid-template-columns:minmax(0,1fr) 260px;gap:12px}.graph-stage{background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden;min-height:470px}.graph-stage svg{width:100%;height:470px;display:block}.edge{stroke:var(--muted);stroke-opacity:.32;stroke-width:1.1}.edge.derived{stroke-dasharray:4 4;stroke:var(--amber);stroke-opacity:.75}.node{cursor:pointer}.node circle{stroke-width:1.5;fill:var(--panel)}.node text{font-size:10px;fill:var(--ink);pointer-events:none}.node.selected circle{stroke:var(--accent);stroke-width:3}.node circle.file{stroke:var(--accent)}.node circle.symbol{stroke:#8c65c7}.node circle.feature{stroke:var(--green)}.node circle.test,.node circle.checkpoint{stroke:var(--amber)}.node circle.task{stroke:var(--green)}.node circle.incident{stroke:var(--red)}.node circle.hypothesis{stroke:#8c65c7}
+.graph-layout{display:grid;grid-template-columns:minmax(0,1fr) 260px;gap:12px}.graph-stage{background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow-x:hidden;overflow-y:auto;min-height:470px;max-height:540px}.graph-stage svg{width:100%;display:block}.edge{stroke:var(--muted);stroke-opacity:.32;stroke-width:1.1}.edge.derived{stroke-dasharray:4 4;stroke:var(--amber);stroke-opacity:.75}.node{cursor:pointer}.node circle{stroke-width:1.5;fill:var(--panel)}.node text{font-size:10px;fill:var(--ink);pointer-events:none}.node.selected circle{stroke:var(--accent);stroke-width:3}.node circle.file{stroke:var(--accent)}.node circle.symbol{stroke:#8c65c7}.node circle.feature{stroke:var(--green)}.node circle.test,.node circle.checkpoint{stroke:var(--amber)}.node circle.task{stroke:var(--green)}.node circle.incident{stroke:var(--red)}.node circle.hypothesis{stroke:#8c65c7}
 .detail{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px}.detail h3{font-size:13px;margin:0 0 10px}.legend{display:flex;gap:12px;flex-wrap:wrap;color:var(--muted);font-size:10px;margin-top:10px}.legend i{display:inline-block;width:8px;height:8px;border:1px solid currentColor;border-radius:50%;margin-right:4px}
 .cap-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.cap{background:var(--panel);border:1px solid var(--line);border-radius:9px;padding:13px}.cap-top{display:flex;justify-content:space-between;gap:8px}.cap strong{font-size:12px}.cap p{font-size:11px;color:var(--muted);margin:5px 0}.cap small{font-size:10px;color:var(--muted)}
 .empty{padding:32px 16px;text-align:center;color:var(--muted);font-size:12px}.empty strong{display:block;color:var(--ink);font-size:13px;margin-bottom:4px}
@@ -83,7 +84,7 @@ ul.clean{padding-left:18px;color:var(--muted);font-size:11px}ul.clean li{margin:
 <section class="view" id="view-graph">
   <div class="section-head" style="margin-top:0"><div><h2>Source memory graph</h2><p>Indexed files, symbols, features and test candidates. Edges retain their source basis.</p></div><div class="toolbar"><select id="graph-source" aria-label="Graph layer"><option value="source">Source graph</option><option value="work">Task memory graph</option></select><select id="graph-kind"><option value="all">All node types</option><option value="file">Files</option><option value="symbol">Symbols</option><option value="feature">Features</option><option value="test">Tests</option><option value="task">Tasks</option><option value="checkpoint">Checkpoints</option><option value="incident">Incidents</option><option value="hypothesis">Hypotheses</option></select><input id="graph-search" placeholder="Filter nodes…" aria-label="Filter graph nodes"></div></div>
   <div class="graph-layout"><div class="graph-stage" id="graph-stage"></div><div class="detail" id="node-detail"><h3>Node details</h3><p class="muted">Select a node to inspect its source metadata and connected relations.</p></div></div>
-  <div class="legend"><span><i style="color:var(--accent)"></i>File</span><span><i style="color:#8c65c7"></i>Symbol</span><span><i style="color:var(--green)"></i>Feature</span><span><i style="color:var(--amber)"></i>Test</span><span>— Observed relation</span><span style="border-bottom:1px dashed var(--amber)">Derived / heuristic relation</span></div>
+  <div class="legend" id="graph-legend"><span><i style="color:var(--accent)"></i>File</span><span><i style="color:#8c65c7"></i>Symbol</span><span><i style="color:var(--green)"></i>Feature</span><span><i style="color:var(--amber)"></i>Test</span><span>— Observed relation</span><span style="border-bottom:1px dashed var(--amber)">Derived / heuristic relation</span></div>
   <div class="notice">This graph is a bounded view (up to 240 nodes and 480 relations). Import relationships are static source evidence. Derived and MAY_TEST relations are candidates, not proof of runtime behavior or test coverage.</div>
 </section>
 
@@ -102,6 +103,8 @@ ul.clean{padding-left:18px;color:var(--muted);font-size:11px}ul.clean li{margin:
 <section class="view" id="view-verification">
   <div class="section-head" style="margin-top:0"><div><h2>Verification evidence</h2><p>Recorded evidence and run verdicts, scoped to this workspace.</p></div></div>
   <div class="stats" id="verification-stats"></div>
+  <div class="section-head"><div><h2>Checker audits</h2><p>Revision-bound structured Checker audit verdicts (Agent Harness P1).</p></div></div>
+  <div class="panel table-wrap" id="task-reviews-table"></div>
   <div class="panel" style="margin-top:12px" id="verification-note"></div>
 </section>
 
@@ -126,7 +129,7 @@ const DATA=${safeData};
 const $=id=>document.getElementById(id);
 const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const num=value=>Number(value||0).toLocaleString();
-const when=value=>value?new Date(value).toLocaleString(): 'Not recorded';
+const when=value=>{if(!value)return 'Not recorded';const d=new Date(value);return Number.isNaN(d.getTime())?'Not recorded':d.toLocaleString()};
 const tag=(label,kind='')=>'<span class="tag '+kind+'">'+esc(label)+'</span>';
 const stat=(label,value,note='')=>'<div class="stat"><label>'+esc(label)+'</label><strong>'+esc(value)+'</strong><small>'+esc(note)+'</small></div>';
 const activity=Array.isArray(DATA.activity)?DATA.activity:[];
@@ -232,17 +235,25 @@ function renderGraph(){
  nodes=Array.isArray(selectedGraph.nodes)?selectedGraph.nodes:[];
  edges=Array.isArray(selectedGraph.edges)?selectedGraph.edges:[];
  const kind=$('graph-kind').value,query=$('graph-search').value.toLowerCase();
- const filtered=nodes.filter(n=>(kind==='all'||n.kind===kind)&&(!query||String(n.label+' '+n.path).toLowerCase().includes(query))).slice(0,100);
- const width=1200,height=470;
+ const filtered=nodes.filter(n=>(kind==='all'||n.kind===kind)&&(!query||String(n.label+' '+n.path).toLowerCase().includes(query))).slice(0,240);
+ const legendEl=$('graph-legend');
+ if(legendEl){
+  legendEl.innerHTML=activeGraph==='work'
+   ? '<span><i style="color:var(--green)"></i>Task</span><span><i style="color:var(--amber)"></i>Checkpoint</span><span><i style="color:var(--accent)"></i>File</span><span><i style="color:var(--red)"></i>Incident</span><span><i style="color:#8c65c7"></i>Hypothesis</span><span>— Recorded relation</span>'
+   : '<span><i style="color:var(--accent)"></i>File</span><span><i style="color:#8c65c7"></i>Symbol</span><span><i style="color:var(--green)"></i>Feature</span><span><i style="color:var(--amber)"></i>Test</span><span>— Observed relation</span><span style="border-bottom:1px dashed var(--amber)">Derived / heuristic relation</span>';
+ }
+ const width=1200;
  if(!filtered.length){$('graph-stage').innerHTML='<div class="empty"><strong>No graph nodes to display</strong>Open an authorized workspace and run PILAH context indexing first.</div>';return}
  const lanes=activeGraph==='work'?['task','checkpoint','file','incident','hypothesis']:['file','feature','symbol','test'];
  const positions=new Map();
  const laneCounts=Object.fromEntries(lanes.map(k=>[k,filtered.filter(n=>n.kind===k).length]));
+ const maxLane=Math.max(1,...Object.values(laneCounts));
+ const height=Math.max(470,maxLane*22+60);
  const laneIndex={};
  for(const n of filtered){
   const lane=lanes.indexOf(n.kind),idx=laneIndex[n.kind]||0;laneIndex[n.kind]=idx+1;
   const count=laneCounts[n.kind]||1;
-  positions.set(n.id,{x:100+Math.max(0,lane)*245,y:42+(idx+1)*(height-70)/(count+1)});
+  positions.set(n.id,{x:100+Math.max(0,lane)*245,y:34+(idx+1)*(height-60)/(count+1)});
  }
  const visibleIds=new Set(filtered.map(n=>n.id));
  const lines=edges.filter(e=>visibleIds.has(e.source)&&visibleIds.has(e.target)).map(e=>{
@@ -253,7 +264,7 @@ function renderGraph(){
   const p=positions.get(n.id),r=n.kind==='file'?7:5;
   return '<g class="node" data-node="'+esc(n.id)+'" tabindex="0" role="button" aria-label="'+esc(n.kind+' '+n.label)+'"><circle class="'+esc(n.kind)+'" cx="'+p.x+'" cy="'+p.y+'" r="'+r+'"></circle><text x="'+(p.x+12)+'" y="'+(p.y+3)+'">'+esc(String(n.label||n.path||n.id).slice(0,34))+'</text></g>';
  }).join('');
- $('graph-stage').innerHTML='<svg viewBox="0 0 '+width+' '+height+'" role="img" aria-label="'+(activeGraph==='work'?'Recorded task memory graph':'Workspace source dependency graph')+'">'+lines+circles+'</svg>';
+ $('graph-stage').innerHTML='<svg viewBox="0 0 '+width+' '+height+'" style="height:'+height+'px" role="img" aria-label="'+(activeGraph==='work'?'Recorded task memory graph':'Workspace source dependency graph')+'">'+lines+circles+'</svg>';
  $('graph-stage').querySelectorAll('.node').forEach(el=>{
   const select=()=>showNode(el.dataset.node,el);
   el.addEventListener('click',select);el.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();select()}});
@@ -278,13 +289,20 @@ function renderActivity(){
 }
 function renderVerification(){
  const e=DATA.evidence||{};
- $('verification-stats').innerHTML=[stat('Runs',num(e.runs),'Persisted verification runs'),stat('Passed',num(e.passed),'Recorded verdict'),stat('Failed',num(e.failed),'Recorded verdict'),stat('Blocked',num(e.blocked),'Recorded verdict')].join('');
+ const reviews=Array.isArray(DATA.taskReviews)?DATA.taskReviews:[];
+ $('verification-stats').innerHTML=[
+  stat('Runs',num(e.runs),'Persisted verification runs'),
+  stat('Passed',num(e.passed),'Recorded verdict'),
+  stat('Failed / Blocked',num((e.failed||0)+(e.blocked||0)),'Failed: '+num(e.failed)+' · Blocked: '+num(e.blocked)),
+  stat('Inconclusive / Stale',num((e.inconclusive||0)+(e.stale||0)),'Plans bound: '+num(DATA.acceptancePlansCount))
+ ].join('');
+ $('task-reviews-table').innerHTML=reviews.length?table(['Timestamp','Task','Verdict','Reviewer linked','Revision'],reviews.map(r=>[when(r.created_at),String(r.task_id||'').slice(0,12),r.verdict,r.conversation_linked?'Yes':'No',String(r.source_revision||'').slice(0,12)])):'<div class="empty"><strong>No Checker audits recorded</strong>Audits appear after explicit pilah_evidence(operation="audit") calls.</div>';
  $('verification-note').innerHTML='<strong>Evidence boundary</strong><p class="muted" style="margin-top:6px">A plan is not a test run. Passing status requires explicit native process exit evidence and matching source revision. Static graph mappings are suggestions, not proof of coverage.</p>';
 }
 function renderTasks(){
  const tasks=Array.isArray(DATA.tasks)?DATA.tasks:[];
  const events=Array.isArray(DATA.taskActivity)?DATA.taskActivity:[];
- $('task-table').innerHTML=tasks.length?table(['Task','Phase','Status','Version','Updated'],tasks.map(t=>[t.goal,t.phase,t.status,'v'+t.version,when(t.updated_at)])):'<div class="empty"><strong>No persisted tasks</strong>Task memory appears after an explicit task_start or checkpoint operation.</div>';
+ $('task-table').innerHTML=tasks.length?table(['Task','Phase','Status','Version','Next step','Updated'],tasks.map(t=>[t.goal,t.phase,t.status,'v'+t.version,t.progress_log?.next_step||'—',when(t.updated_at)])):'<div class="empty"><strong>No persisted tasks</strong>Task memory appears after an explicit task_start or checkpoint operation.</div>';
  $('task-activity-table').innerHTML=events.length?table(['Timestamp','Task','Tool','Activity','Outcome'],events.map(x=>[when(x.created_at),String(x.task_id).slice(0,12),x.tool_name,x.kind,x.outcome])):'<div class="empty"><strong>No linked task activity</strong>Activity appears only after supported tool events in an explicitly linked task conversation.</div>';
 }
 function renderPrivacy(){
@@ -301,7 +319,15 @@ function renderPrivacy(){
  $('limits').innerHTML+='<li>The dashboard cannot independently verify whether the host has disabled or unloaded the plugin. No unsupported composer injection is used.</li>';
 }
 renderOverview();renderCapabilities();renderGraph();renderActivity();renderVerification();renderTasks();renderPrivacy();
-$('refresh-dashboard').addEventListener('click',()=>window.location.reload());
+$('refresh-dashboard').addEventListener('click',()=>{
+ if(window.location.protocol==='about:'){
+  try{window.parent?.postMessage({jsonrpc:'2.0',method:'notifications/resources/updated',params:{uri:'ui://pilah/app.html'}},'*')}catch{}
+  const h=$('data-health');
+  if(h)h.innerHTML='<strong>Static snapshot refresh requested.</strong> If your host renders MCP Apps inside a static srcdoc frame, reopen the dashboard panel to fetch a fresh server snapshot.';
+  return;
+ }
+ window.location.reload();
+});
 $('graph-kind').addEventListener('change',renderGraph);$('graph-search').addEventListener('input',renderGraph);$('graph-source').addEventListener('change',()=>{ $('graph-kind').value='all'; $('node-detail').innerHTML='<h3>Node details</h3><p class="muted">Select a node to inspect its source metadata and connected relations.</p>'; renderGraph(); });
 </script>
 </body>

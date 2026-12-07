@@ -2,7 +2,18 @@
 
 All notable PILAH source changes are documented here. Versions in this file describe source manifests; a version bump or Git merge alone does **not** establish a published package, installed-host validation, or independent release approval.
 
-## [Unreleased]
+## [1.3.1] - 2026-12-07
+
+### Fixed & Improved
+
+- **Eliminated duplicate `read_file` hook spawn (`hooks.json`):** Split `skill-usage-hook.mjs` and `hook.mjs` matchers so `read_file` invokes `scripts/hook.mjs` once instead of twice per read.
+- **Dashboard P0/P1 upgrades (`src/mcp-app.mjs`, `src/mcp.mjs`):**
+  - Added strict `Content-Security-Policy` meta tag, `:focus-visible` keyboard focus rings, and `Invalid Date` guard in `when()`.
+  - Handled static `about:` (`srcdoc`) iframe refresh via `postMessage` + clear status notice while retaining `window.location.reload()` for non-`srcdoc` hosts.
+  - Distinguished `snapshot_error` from `not_authorized` in `dashboardSnapshot()`.
+  - Exposed Agent Harness P1 data in the dashboard: **Checker Audits** (`task_reviews`), bound acceptance plan counts, `inconclusive`/`stale` verdict buckets, and canonical `progress_log.next_step` in Tasks.
+  - Upgraded SVG Memory Graph to support up to 240 nodes with dynamic scrollable SVG height and a dynamic legend switching between Source and Task Memory graphs.
+- **Modularized path/file guards (`src/path-guard.mjs`):** Extracted pure path, symlink, protected-root, and bounded-read primitives from `src/security.mjs` while preserving 100% of public exports via re-export.
 
 - **Agent Harness P0/P1 implementation:** merged instruction-tier reporting and Maker–Checker guidance, SQLite schema v3 progress logs and append-only review/evidence relationships, explicit reviewer handoff, task-bound persisted acceptance plans, and revision-bound structured Checker audits. The four-tool public MCP schema remains 5,890 bytes (310 bytes below the 6,200-byte gate). PR #184 passed 574 tests and the full 9-job Node/OS matrix.
 - **Actionable `audit_contract` MCP diagnostics:** `src/mcp-diagnostics.mjs` now classifies `pilah_evidence(operation="audit")` argument errors as `invalid_tool_arguments` and returns a static, redacted `audit_contract` hint without adding bytes to `tools/list` (`575/575` tests pass). Live `agy` CLI `1.5.25` verification exercised H01–H08 and D6-01–D6-07 across separate Maker/Checker conversations and a fresh isolated workspace; controlled 5-pair A/B benchmarks ([#127](https://github.com/alifakbxr/pilah/issues/127)) and independent F01–F18 / privacy review ([#188](https://github.com/alifakbxr/pilah/issues/188)) remain open.
