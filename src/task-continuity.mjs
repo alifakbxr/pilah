@@ -15,7 +15,7 @@ function summary(value,name,max){
 }
 const PROGRESS_LOG_KEYS=['done_so_far','still_broken','next_step','remember_next_time'];
 function validateProgressLog(value){
- if(value===undefined||value===null)return null;
+ if(value===undefined)return null;
  if(!value||typeof value!=='object'||Array.isArray(value))throw Error('progress_log must be an object with exactly four fields');
  const keys=Object.keys(value);
  if(keys.length!==PROGRESS_LOG_KEYS.length||PROGRESS_LOG_KEYS.some(key=>!Object.hasOwn(value,key))||keys.some(key=>!PROGRESS_LOG_KEYS.includes(key)))
