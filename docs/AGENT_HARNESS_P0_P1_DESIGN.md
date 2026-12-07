@@ -234,9 +234,9 @@ The caller does not supply an aggregate verdict. PILAH derives it:
 
 Validation:
 - Require an existing task in the authorized workspace.
-- Require a persisted `plan_id` for a complete audit; no unbound criteria list may silently substitute for it.
+- Require a persisted `plan_id` explicitly linked to the same task when created with `task_id`; no unbound or cross-task plan may substitute for it.
 - Require exact criteria ID set equality with the frozen plan; reject duplicate/unknown IDs. A missing criterion is represented explicitly as `inconclusive`; the server does not infer a PASS.
-- Require the plan revision and task checkpoint revision to match the current revision.
+- Require the plan revision and task checkpoint revision to match the current revision, and require a persisted task↔plan ownership relation.
 - Require `review_context_sha` to match a freshly recomputed review packet at the same revision.
 - Validate every evidence reference exists in the same workspace and criterion. PASS requires an evidence row created by `assess` with the same `plan_id`, an intact report artifact, the exact frozen run criterion set, and matching current revision. A missing or mismatched reference cannot support PASS.
 - Require each FAIL criterion to have at least one concrete finding; no fixed minimum number of findings overall.
