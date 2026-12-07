@@ -567,7 +567,7 @@ Do not add a fifth public tool to evade the budget.
 
 ## 13. Design gate disposition
 
-The source-backed decisions for D1, D2, D3, D5, D7, and D8 are recorded in [Agent Harness Design Gate Decisions](AGENT_HARNESS_DESIGN_DECISIONS.md). D4 remains a hard budget: the compact public standard schema with audit is 5,467 bytes, retaining 733 bytes under the 6,200-byte target. Private runtime validation remains complete despite the compact public projection. D6 remains pending live Antigravity host validation.
+The source-backed decisions for D1, D2, D3, D5, D7, and D8 are recorded in [Agent Harness Design Gate Decisions](AGENT_HARNESS_DESIGN_DECISIONS.md). D4 remains a hard budget: the compact public standard schema with audit is 5,891 bytes, retaining 309 bytes under the 6,200-byte target. Private runtime validation remains complete despite the compact public projection. D6 remains pending live Antigravity host validation.
 
 ## 14. Definition of done for the design
 
