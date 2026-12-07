@@ -21,9 +21,10 @@ The output path must not already exist. Reports contain classifications, stable 
 - Evaluation is a pure deterministic mapping from normalized facts to stable finding codes and assurance states.
 - Metrics keep the four-state matrix, suspicious fixture metrics, benign false-positive rate, and finding-code one-vs-rest metrics separate.
 - Repeat mode checks normalized evaluation equality across runs.
+- Helper modules provide isolated static-file materialization, SHA-256 snapshots, event ordering checks, and exact approval validation. They are unit-tested separately and are not yet invoked by the manifest runner.
 - `network_policy: disabled_by_design` describes this benchmark code path only; `network_observation` remains `unknown`. This is not an OS-level network sandbox claim.
 
-This first implementation intentionally uses normalized fixture facts rather than executing filesystem mutations or arbitrary agent activity. It therefore validates evaluator semantics and metric accounting, not host-hook coverage, provenance authenticity, race-resistant filesystem isolation, or real-world cheating detection. Those require a separately reviewed observer/materializer layer before runtime integration.
+The manifest runner intentionally uses normalized fixture facts rather than executing arbitrary agent activity. The static-file helper writes only caller-supplied text into a private temporary directory and rejects traversal and symlinks; it is not a same-user adversarial sandbox. The event helper validates supplied records, not independently observed ground truth. These utilities validate rule semantics and safety boundaries, not host-hook coverage, provenance authenticity, race-resistant isolation, or real-world cheating detection.
 
 ## Exit criteria
 
