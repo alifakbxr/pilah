@@ -4,6 +4,8 @@ All notable PILAH source changes are documented here. Versions in this file desc
 
 ## [Unreleased]
 
+- **Agent Harness P0/P1 implementation:** merged instruction-tier reporting and Maker–Checker guidance, SQLite schema v3 progress logs and append-only review/evidence relationships, explicit reviewer handoff, task-bound persisted acceptance plans, and revision-bound structured Checker audits. The four-tool public MCP schema remains 5,890 bytes (310 bytes below the 6,200-byte gate). PR #184 passed 574 tests and the full 9-job Node/OS matrix; live Antigravity D6 acceptance remains pending.
+
 - Added opt-in paired PILAH Integrity Benchmark performance measurement (`--performance`) with alternating baseline/full-evaluator runs, warm-up pairs, raw timings, median overhead, and p95 overhead. This is a local comparison, not a production performance claim.
 
 - Added a bounded, local-only hook event ledger for SessionStart, PreInvocation, PostInvocation, PreToolUse and PostToolUse. The MCP App dashboard shows recent lifecycle observations independently of indexed workspace telemetry. Event records exclude prompt text, file contents, command arguments and workspace paths. The dashboard remains a refreshed snapshot; persistent chat-composer overlays are not supported by the documented hook API.
