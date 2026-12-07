@@ -13,10 +13,29 @@ function summary(value,name,max){
  if(typeof value!=='string'||!value.trim()||value.length>max||secretPattern.test(value))throw Error(name+' must be a bounded non-secret string');
  return value.trim();
 }
+const PROGRESS_LOG_KEYS=['done_so_far','still_broken','next_step','remember_next_time'];
+function validateProgressLog(value){
+ if(value===undefined||value===null)return null;
+ if(!value||typeof value!=='object'||Array.isArray(value))throw Error('progress_log must be an object with exactly four fields');
+ const keys=Object.keys(value);
+ if(keys.length!==PROGRESS_LOG_KEYS.length||PROGRESS_LOG_KEYS.some(key=>!Object.hasOwn(value,key))||keys.some(key=>!PROGRESS_LOG_KEYS.includes(key)))
+  throw Error('progress_log must contain exactly done_so_far, still_broken, next_step, and remember_next_time');
+ const result={};
+ for(const key of PROGRESS_LOG_KEYS){
+  const item=value[key];
+  if(typeof item!=='string'||!item.trim()||item.length>240||/[\\r\\n\\0]/.test(item))
+   throw Error('progress_log.'+key+' must be a non-empty single-line string of at most 240 characters');
+  if(secretPattern.test(item))throw Error('Progress log contains a possible credential; remove secrets before saving');
+  result[key]=item.trim();
+ }
+ return result;
+}
 function parse(row){
  if(!row)return null;
+ const progressLog=row.progress_log_json?JSON.parse(row.progress_log_json):null;
  return {...row,completed:JSON.parse(row.completed_json),pending:JSON.parse(row.pending_json),decisions:JSON.parse(row.decisions_json),acceptance_criteria:JSON.parse(row.acceptance_json),
-  completed_json:undefined,pending_json:undefined,decisions_json:undefined,acceptance_json:undefined};
+  progress_log:progressLog,progress_log_source:progressLog?'canonical':'legacy_fields_only',
+  progress_log_json:undefined,completed_json:undefined,pending_json:undefined,decisions_json:undefined,acceptance_json:undefined};
 }
 export function startTask(store,workspaceId,{goal,conversationId=null,phase='planning',acceptanceCriteria=[]}={}){
  goal=summary(goal,'goal',500);
@@ -36,10 +55,11 @@ export function startTask(store,workspaceId,{goal,conversationId=null,phase='pla
  });
  return {task_id:taskId,status:'in_progress',phase,version:1,workspace_id:workspaceId,created_at:at,verified:false};
 }
-export function checkpointTask(store,workspaceId,{taskId,expectedVersion,sourceRevision=null,phase,completed,pending,decisions,nextAction,status}={}){
+export function checkpointTask(store,workspaceId,{taskId,expectedVersion,sourceRevision=null,phase,completed,pending,decisions,nextAction,status,progressLog}={}){
  if(typeof taskId!=='string'||!ID.test(taskId))throw Error('Invalid task_id');
  if(!Number.isInteger(expectedVersion)||expectedVersion<1)throw Error('expected_version is required');
  if(nextAction!==undefined&&nextAction!==null)nextAction=summary(nextAction,'next_action',240);
+ const canonicalProgressLog=validateProgressLog(progressLog);
  if(phase!==undefined&&!['planning','research','implementation','verification','handoff'].includes(phase))throw Error('Invalid task phase');
  if(status!==undefined&&!['in_progress','blocked','completed','cancelled'].includes(status))throw Error('Invalid task status');
  const at=now();
@@ -53,13 +73,14 @@ export function checkpointTask(store,workspaceId,{taskId,expectedVersion,sourceR
   decisions=decisions===undefined?JSON.parse(previous?.decisions_json||'[]'):notes('decisions',decisions);
   const seq=store.get('SELECT COALESCE(MAX(sequence),0)+1 AS n FROM task_checkpoints WHERE task_id=?',taskId).n;
   const nextVersion=expectedVersion+1;
-  store.run('INSERT INTO task_checkpoints(task_id,sequence,source_revision,completed_json,pending_json,decisions_json,acceptance_json,next_action,created_at) VALUES(?,?,?,?,?,?,?,?,?)',
+  store.run('INSERT INTO task_checkpoints(task_id,sequence,source_revision,completed_json,pending_json,decisions_json,acceptance_json,next_action,progress_log_json,created_at) VALUES(?,?,?,?,?,?,?,?,?,?)',
    taskId,seq,sourceRevision,JSON.stringify(completed),JSON.stringify(pending),JSON.stringify(decisions),
-   previous?.acceptance_json||'[]',nextAction===undefined?(previous?.next_action??null):nextAction,at);
+   previous?.acceptance_json||'[]',nextAction===undefined?(previous?.next_action??null):nextAction,
+   canonicalProgressLog?JSON.stringify(canonicalProgressLog):null,at);
   store.run('UPDATE tasks SET version=?,phase=?,status=?,updated_at=? WHERE id=? AND workspace_id=? AND version=?',
    nextVersion,phase||task.phase,status||task.status,at,taskId,workspaceId,expectedVersion);
   store.run('DELETE FROM task_checkpoints WHERE task_id=? AND sequence NOT IN (SELECT sequence FROM task_checkpoints WHERE task_id=? ORDER BY sequence DESC LIMIT 20)',taskId,taskId);
-  return {task_id:taskId,sequence:seq,version:nextVersion,status:status||task.status,phase:phase||task.phase,source_revision:sourceRevision,verified:false,updated_at:at};
+  return {task_id:taskId,sequence:seq,version:nextVersion,status:status||task.status,phase:phase||task.phase,source_revision:sourceRevision,progress_log:canonicalProgressLog,progress_log_source:canonicalProgressLog?'canonical':'legacy_fields_only',verified:false,updated_at:at};
  });
 }
 export function getTask(store,workspaceId,{taskId,conversationId=null}={}){
