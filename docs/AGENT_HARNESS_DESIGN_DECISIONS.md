@@ -84,11 +84,11 @@ Measured from the current branch's `schemas/mcp-tools.json`:
 | Remaining standard-profile headroom | 13 |
 | Minimal-profile equivalent after the existing host sanitizer | 5,151 |
 | Compacted standard schema after P1 fields | 5,859 |
-| Headroom below the 6,200-byte P1 gate | 487 |
+| Headroom below the 6,200-byte P1 gate after P1 fields | 341 |
 
 The pretty-printed fixture file is 14,904 bytes; that is not the measured `tools/list` payload and must not be used as the budget number.
 
-**Decision:** Do not add P1 input fields to the public MCP schema until the compact standard profile is merged and remains at **6,200 bytes or less**, leaving at least 300 bytes of headroom. PR #182 was merged. The P1 progress-log and reviewer-role fields now measure **5,859 bytes** (341 bytes of headroom). The regression gate remains <=5,900 bytes so at least 300 bytes remain under the 6,200-byte target. The minimal profile does not waive the standard-profile ceiling. The candidate omits repetitive `maxLength` hints only from the public `pilah_verify` and `pilah_evidence` schemas; the complete private schemas remain the source for strict server-side validation. Any schema compaction must preserve that validation behavior and be covered by generated-schema and standard/minimal parity tests.
+**Decision:** Do not add P1 input fields to the public MCP schema until the compact standard profile is merged and remains at **6,200 bytes or less**, leaving at least 300 bytes of headroom. PR #182 was merged. The P1 progress-log and reviewer-role fields now measure **5,859 bytes** (341 bytes of headroom). The regression gate remains <=5,900 bytes so at least 300 bytes remain under the 6,200-byte target. The minimal profile does not waive the standard-profile ceiling. The public `pilah_verify` and `pilah_evidence` projections omit repetitive `maxLength` hints and nested field-description annotations; the complete private schemas remain the source for strict server-side validation. Any schema compaction must preserve that validation behavior and be covered by generated-schema and standard/minimal parity tests.
 
 Every P1 implementation PR must include a generated `tools/list` byte-budget test. It must fail above 5,900 bytes, preserving at least 300 bytes of headroom under the 6,200-byte target. No raising the 6,500-byte ceiling to make the feature fit.
 
