@@ -13,7 +13,7 @@ Six gates are closed by source-backed decisions (D1, D2, D3, D5, D7, D8). D4 is 
 | D1 — Progress-log contract | Four required single-line strings when supplied; legacy callers remain unchanged and are not auto-mapped | Closed |
 | D2 — Persisted plan | Mandatory for an audit that can return PASS | Closed |
 | D3 — Review/evidence persistence | Keep append-only `task_reviews` plus normalized `task_verification_links`; reuse evidence records | Closed |
-| D4 — MCP schema budget | 6,500-byte ceiling; baseline is 6,487 bytes, so schema growth is blocked until budget-neutral compaction | Constraint set; blocker |
+| D4 — MCP schema budget | Keep the 6,500-byte hard ceiling; target <=6,200 bytes with >=300 bytes headroom | Candidate validated in PR #182; pending merge |
 | D5 — Revision binding | Bind to latest indexed revision; freshness preflight required; audit must not claim it rescanned the entire workspace | Closed with explicit limitation |
 | D6 — Reviewer handoff UX | Validate with two real Antigravity conversations and actual host handoff | Pending live host test |
 | D7 — Evidence policy | Reviewer prose alone can never satisfy a criterion or produce PASS | Closed |
@@ -83,10 +83,12 @@ Measured from the current branch's `schemas/mcp-tools.json`:
 | Existing contract ceiling | 6,500 |
 | Remaining standard-profile headroom | 13 |
 | Minimal-profile equivalent after the existing host sanitizer | 5,151 |
+| Compacted standard candidate in PR #182 | 5,713 |
+| Headroom below the 6,200-byte P1 gate | 487 |
 
 The pretty-printed fixture file is 14,904 bytes; that is not the measured `tools/list` payload and must not be used as the budget number.
 
-**Decision:** Do not add P1 input fields to the public MCP schema until a candidate schema is measured and the standard profile is reduced to **6,200 bytes or less**, leaving at least 300 bytes of headroom. The minimal profile does not waive the standard-profile ceiling. Any schema compaction must preserve server-side validation semantics and be covered by standard/minimal parity tests.
+**Decision:** Do not add P1 input fields to the public MCP schema until the compact standard profile is merged and remains at **6,200 bytes or less**, leaving at least 300 bytes of headroom. PR #182 currently measures **5,713 bytes** (487 bytes of headroom) and passed the full Linux/macOS/Windows Node 22/24/26 CI matrix; it is ready for review but not merged. The minimal profile does not waive the standard-profile ceiling. The candidate omits repetitive `maxLength` hints only from the public `pilah_verify` and `pilah_evidence` schemas; the complete private schemas remain the source for strict server-side validation. Any schema compaction must preserve that validation behavior and be covered by generated-schema and standard/minimal parity tests.
 
 The implementation PR must include a generated `tools/list` byte-budget test. It must fail if the standard profile exceeds 6,200 bytes after P1 additions. No raising the 6,500-byte ceiling to make the feature fit.
 
