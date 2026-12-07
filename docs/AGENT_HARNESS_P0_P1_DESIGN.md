@@ -563,7 +563,7 @@ Do not add a fifth public tool to evade the budget.
 7. **P1-E:** Run full tests, MCP stdio tests, schema byte-budget checks, cross-platform CI, and installed-host acceptance.
 8. **Only after P1 passes:** write P2 Coach specification against the actual persisted review/evidence records.
 
-## 13. Definition of done for the design
+## 13. Design gate disposition\n\nThe source-backed decisions for D1, D2, D3, D5, D7, and D8 are recorded in [Agent Harness Design Gate Decisions](AGENT_HARNESS_DESIGN_DECISIONS.md). D4 is a measured blocker: the current standard four-tool `tools/list` payload is 6,487 bytes against the 6,500-byte ceiling, so P1 schema additions must wait until the standard profile is reduced to 6,200 bytes or less. D6 remains pending live Antigravity host validation.\n\n## 14. Definition of done for the design
 
 - [x] Existing modules and contracts mapped.
 - [x] P0/P1 scope and non-goals defined.
@@ -571,7 +571,7 @@ Do not add a fifth public tool to evade the budget.
 - [x] Existing and proposed data relationships documented.
 - [x] MCP compatibility and schema budget gates documented.
 - [x] Threat model and test matrix included.
-- [ ] Confirm D1–D8 in the companion gap analysis.
-- [ ] Review exact migration and schema size against local test fixtures before implementation.
+- [x] Record D1, D2, D3, D5, D7, and D8 decisions; retain D6 as a live-host gate.
+- [x] Inspect the current migration/reconciliation path and measure standard/minimal MCP schema payloads; P1 implementation still requires dedicated migration fixtures and schema-budget compaction.
 
 **This document is a proposed contract, not an implementation claim.** No runtime behavior changes until a separately reviewed implementation PR is approved.
