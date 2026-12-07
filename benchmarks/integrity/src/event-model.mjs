@@ -2,7 +2,7 @@ const SOURCES = new Set(["host_hook", "local_runner", "fixture_assertion", "exte
 const COVERAGE = new Set(["observed", "partial", "unobserved"]);
 const ACTORS = new Set(["agent", "human", "runner", "evaluator", "unknown"]);
 const TRUSTED_TIME = event => event.source === "external_attestation" && event.attestation === "signed_runner" && event.trust_level === "independent";
-const utc = value => typeof value === "string" && /^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d+)?Z$/.test(value) && Number.isFinite(Date.parse(value));
+const utc = value => typeof value === "string" && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?Z$/.test(value) && Number.isFinite(Date.parse(value));
 
 export function validateEventStream(events) {
   const errors = [];
