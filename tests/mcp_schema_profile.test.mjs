@@ -56,7 +56,7 @@ test('standard schema compacts evidence string hints while runtime keeps full li
  assert.equal(evidence.properties.question.maxLength,undefined);
  const verify=standard.find(x=>x.name==='pilah_verify').inputSchema;
  assert.equal(verify.properties.criteria.items.oneOf[0].maxLength,undefined);
- assert.equal(standard.find(x=>x.name==='pilah_context').inputSchema.properties.workspace.maxLength,undefined);
+ assert.equal(standard.find(x=>x.name==='pilah_context').inputSchema.properties.workspace.maxLength,1024);
  assert.throws(()=>validateArgs('pilah_evidence',{workspace:'/tmp/project',operation:'side_questions',question:'x'.repeat(4001)}),/too long/i);
 });
 
