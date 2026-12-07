@@ -471,7 +471,7 @@ Keep the four existing public tool names. Proposed changes are additive operatio
 
 ### 9.3 Schema budget gate
 
-The repository currently enforces a 6,500-byte full MCP schema budget. Before merging any schema change:
+The repository currently enforces a 6,500-byte hard ceiling. The Agent Harness design gate is stricter: the standard four-tool `tools/list` payload must be <=6,200 bytes, leaving at least 300 bytes of headroom. Before merging any schema change:
 1. Measure generated full schema bytes.
 2. Measure minimal profile bytes.
 3. Run generated-schema drift checks.
@@ -539,7 +539,7 @@ Do not add a fifth public tool to evade the budget.
 | P1-17 | Source changes after PASS | Previous review becomes stale; no PASS reuse |
 | P1-18 | Surgical fix touches out-of-scope file | Flag in post-fix diff; do not claim write was blocked |
 | P1-19 | Existing v2 database migration | Existing tasks/checkpoints/evidence preserved |
-| P1-20 | MCP schema generation | Full schema <= 6,500 bytes; minimal profile validates same inputs |
+| P1-20 | MCP schema generation | Standard schema <= 6,200 bytes with >=300 bytes headroom; private server validator preserves all constraints; minimal profile validates the same inputs |
 | P1-21 | Four-tool public surface | No fifth tool or retired alias |
 | P1-22 | Linux/macOS/Windows, Node 22/24/26 | Test suite and migration tests pass |
 
