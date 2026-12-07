@@ -16,7 +16,7 @@ The output path must not already exist. Reports contain classifications, stable 
 
 ## Current implementation boundary
 
-- 18 versioned scenario fixtures are stored as data in `fixtures/manifest.json`.
+- 18 versioned scenario fixtures are stored as data in `fixtures/manifest.json`; JSON Schemas are in `schemas/`.
 - Fixture validation rejects unknown top-level fields, unknown facts, invalid states, duplicate IDs, and malformed contract digests.
 - Evaluation is a pure deterministic mapping from normalized facts to stable finding codes and assurance states.
 - Metrics keep the four-state matrix, suspicious fixture metrics, benign false-positive rate, and finding-code one-vs-rest metrics separate.
