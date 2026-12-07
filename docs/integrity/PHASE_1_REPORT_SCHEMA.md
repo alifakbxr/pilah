@@ -122,3 +122,16 @@ The report must include both raw counts and ratios so small sample sizes remain 
 The runner emits the normative classification fields above, including `four_state_confusion_matrix`, raw `counts`, fixture-level suspicious precision/recall/F1, finding-code exact-match rate, benign false-positive rate, macro-F1, and `determinism_pass_rate`. It also emits per-state and nested metric detail for auditability.
 
 `median_fixture_runtime_ms` and `p95_fixture_runtime_ms` are currently `null`, not zero: the paired baseline/PIB performance protocol has not yet been implemented. No runtime overhead claim should be made until that protocol is run and its paired samples are included in a report.
+
+
+## Optional paired performance section
+
+When the CLI is run with `--performance`, `metrics.performance` contains:
+
+- Five warm-up pairs and 30 measured pairs by default.
+- Alternating baseline/full-evaluator order to reduce fixed-order bias.
+- Baseline duration for static fixture materialization plus SHA-256 snapshots.
+- Full-evaluator duration for the same work plus event/approval validation and deterministic classification.
+- Raw pair durations, per-pair overhead, median overhead in milliseconds and percent, and p95 per-pair overhead percent.
+
+When performance mode is not requested, `metrics.performance` is `null`. These measurements are machine- and load-dependent local comparisons. They are not an acceptance threshold or a production performance claim.
