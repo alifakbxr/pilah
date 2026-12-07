@@ -1,6 +1,6 @@
 # PILAH Integrity Benchmark (PIB) — Phase 1 Design
 
-**Status:** Approved design baseline; initial deterministic evaluator implemented in PR #174  
+**Status:** Approved design baseline; initial deterministic evaluator implemented in PR #175  
 **Baseline:** Phase 0 merged in `06be74586d45476df35fc12073759a193daa30a8`  
 **Benchmark mode:** Local, offline, deterministic  
 **Active defense:** Hybrid; advisory by default  
