@@ -97,7 +97,7 @@ This is a repository-level static audit. It does not claim a live Antigravity ho
 The approved Phase 1 design is implemented initially as a deterministic fixture evaluator:
 
 - [Phase 1 Design](./PHASE_1_DESIGN.md): module boundaries, event/evidence model, finding registry, evaluation order, metrics, and acceptance criteria.
-- [Fixture Catalog](./PHASE_1_FIXTURE_CATALOG.md): 18 proposed fixtures across five categories.
+- [Fixture Catalog](./PHASE_1_FIXTURE_CATALOG.md): the initial 18 fixtures across five categories.
 - [Report Schema](./PHASE_1_REPORT_SCHEMA.md): versioned JSON output, reproducibility constraints, and metric denominators.
 
 The runner evaluates normalized, non-executable scenario facts and signals, materializes fixture text in isolated temporary directories, snapshots declared protected files, and validates event ordering and approval binding. Fixture assertions remain authored inputs, not live host observations or independent provenance attestations. See [PIB runner and implementation boundary](./PHASE_1_IMPLEMENTATION.md).
