@@ -361,7 +361,7 @@ export class Engine {
       const impact=analyzeImpact(this.store,s.wsId,s.root,{changed:reviewPaths});
       const instructionAudit=inspectInstructionDrift(s.root);
       const riskTests=proposeRiskTests({paths:reviewPaths,compact});
-      return {
+      const packet={
         revision:s.revision,
         operation:'review',
         status:diff.status==='available'?'context_ready':diff.status,
@@ -400,6 +400,8 @@ export class Engine {
           'No confidence score is assigned without a concrete, independently checked finding.'
         ]
       };
+      const reviewContextSha='sha256:'+sha256(JSON.stringify(packet));
+      return {...packet,review_context_sha:reviewContextSha};
     }
     if(operation==='plan'){
       validateChangedPaths(changed);
