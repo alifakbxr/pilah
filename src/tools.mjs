@@ -6,7 +6,7 @@ const paths={type:'array',items:{type:'string',maxLength:500},maxItems:200};
 const BASE_SPECS = [
   {
     name:'context',
-    description:'Project graph.',
+    description:'Graph',
     inputSchema:{
       type:'object',
       additionalProperties:false,
@@ -28,7 +28,7 @@ const BASE_SPECS = [
   },
   {
     name:'impact',
-    description:'Impact candidates.',
+    description:'Impact',
     inputSchema:{type:'object',additionalProperties:false,required:['workspace'],properties:{
       workspace:ws,changed:paths,depth:{type:'integer',minimum:1,maximum:4},summary:{type:'boolean'},
       cursor:{type:'string',maxLength:96},
@@ -36,19 +36,19 @@ const BASE_SPECS = [
   },
   {
     name:'verify',
-    description:'Verification evidence.',
-    inputSchema:{type:'object',additionalProperties:false,required:['workspace','operation'],properties:{workspace:ws,operation:{type:'string',enum:['plan','review','assess','verify_handoff','assess_release','assess_semantic','assess_browser']},changed:paths,worker_name:{type:'string',maxLength:128,},artifact:{type:'string',maxLength:500,},allow_stale:{type:'boolean',description:'stale reports never pass'},persist_plan:{type:'boolean'},plan_id:{type:'string',maxLength:120,},criteria:{type:'array',maxItems:40,items:{oneOf:[string,{type:'object',additionalProperties:false,required:['id'],properties:{id:{type:'string',maxLength:160},description:{type:'string',maxLength:160},given:{type:'string',maxLength:200},when:{type:'string',maxLength:200},then:{type:'string',maxLength:200},evidence_type:{type:'string',enum:['build','unit','integration','browser','visual','hardware','security','independent']},viewport:{type:'string',maxLength:160},ui_state:{type:'string',maxLength:160},reference:{type:'string',maxLength:160},negative:{type:'boolean'},source_revision:{type:'string',maxLength:160},artifact:{type:'string',maxLength:500},test_name:{type:'string',maxLength:160,description:'Exact test name.'},blocked:{type:'boolean'},reason:{type:'string',maxLength:240}}}]}}}}
+    description:'Verify',
+    inputSchema:{type:'object',additionalProperties:false,required:['workspace','operation'],properties:{workspace:ws,operation:{type:'string',enum:['plan','review','assess','verify_handoff','assess_release','assess_semantic','assess_browser']},changed:paths,worker_name:{type:'string',maxLength:128,},artifact:{type:'string',maxLength:500,},allow_stale:{type:'boolean',description:'stale reports never pass'},persist_plan:{type:'boolean'},plan_id:{type:'string',maxLength:120,},task_id:{type:'string',maxLength:64},criteria:{type:'array',maxItems:40,items:{oneOf:[string,{type:'object',additionalProperties:false,required:['id'],properties:{id:{type:'string',maxLength:160},description:{type:'string',maxLength:160},given:{type:'string',maxLength:200},when:{type:'string',maxLength:200},then:{type:'string',maxLength:200},evidence_type:{type:'string',enum:['build','unit','integration','browser','visual','hardware','security','independent']},viewport:{type:'string',maxLength:160},ui_state:{type:'string',maxLength:160},reference:{type:'string',maxLength:160},negative:{type:'boolean'},source_revision:{type:'string',maxLength:160},artifact:{type:'string',maxLength:500},test_name:{type:'string',maxLength:160,description:'Exact test name.'},blocked:{type:'boolean'},reason:{type:'string',maxLength:240}}}]}}}}
   },
   {
     name:'evidence',
-    description:'Task state.',
+    description:'Tasks',
     inputSchema:{
       type:'object',
       additionalProperties:false,
       required:['workspace','operation'],
       properties:{
         workspace:ws,
-        operation:{type:'string',enum:['task_start','task_checkpoint','task_status','task_handoff','task_context_capture','task_context_restore','task_loop_check','list','runs','incidents','record_incident','add_hypothesis','assess_hypothesis','hypotheses','delete_incident','side_questions','record_side_question','artifact_versions','artifact_diff','snapshot_artifact','save_checkpoint','model_recovery','tool_recovery']},
+        operation:{type:'string',enum:['task_start','task_checkpoint','task_status','task_handoff','audit','task_context_capture','task_context_restore','task_loop_check','list','runs','incidents','record_incident','add_hypothesis','assess_hypothesis','hypotheses','delete_incident','side_questions','record_side_question','artifact_versions','artifact_diff','snapshot_artifact','save_checkpoint','model_recovery','tool_recovery']},
         id:identifier,
         limit:{type:'integer',minimum:1,maximum:50},
         title:{type:'string',maxLength:240},
@@ -73,6 +73,25 @@ const BASE_SPECS = [
         parent_conversation_id:{type:'string',maxLength:128},
         role:{type:'string',enum:['worker','reviewer']},
         progress_log:{type:'object',additionalProperties:false,required:['done_so_far','still_broken','next_step','remember_next_time'],properties:{done_so_far:{type:'string',maxLength:240},still_broken:{type:'string',maxLength:240},next_step:{type:'string',maxLength:240},remember_next_time:{type:'string',maxLength:240}}},
+        audit:{type:'object',description:'Structured Checker report bound to a persisted plan and current review packet.',additionalProperties:false,required:['task_version','checkpoint_sequence','source_revision','review_context_sha','criteria'],properties:{
+          task_version:{type:'integer',minimum:1},checkpoint_sequence:{type:'integer',minimum:1},
+          source_revision:{type:'string',maxLength:64},review_context_sha:{type:'string',maxLength:71},
+          criteria:{type:'array',maxItems:40,items:{type:'object',additionalProperties:false,required:['id','status'],properties:{
+            id:{type:'string',maxLength:160},status:{type:'string',enum:['pass','fail','inconclusive']},
+            evidence_refs:{type:'array',maxItems:8,items:{type:'string',maxLength:100}},note:{type:'string',maxLength:240}
+          }}},
+          findings:{type:'array',maxItems:3,items:{type:'object',additionalProperties:false,required:['criterion_id','severity','path','line','failure_mechanism','impact'],properties:{
+            criterion_id:{type:'string',maxLength:160},severity:{type:'string',enum:['critical','high','medium','low']},
+            path:{type:'string',maxLength:500},line:{type:'integer',minimum:1},symbol:{type:'string',maxLength:160},
+            failure_mechanism:{type:'string',maxLength:240},impact:{type:'string',maxLength:240},
+            evidence_refs:{type:'array',maxItems:8,items:{type:'string',maxLength:100}}
+          }}},
+          manual_checks:{type:'array',maxItems:8,items:{type:'string',maxLength:240}},
+          surgical_scope:{type:'object',additionalProperties:false,properties:{
+            files:{type:'array',maxItems:20,items:{type:'string',maxLength:500}},
+            symbols:{type:'array',maxItems:20,items:{type:'string',maxLength:160}}
+          }}
+        }},
         question:{type:'string',maxLength:4000},
         summary:{type:'string',maxLength:4000},
         status:{type:'string',maxLength:40},
@@ -99,15 +118,16 @@ const VALIDATION_TOOLS = BASE_SPECS.map(s => ({name: `pilah_${s.name}`, descript
 // Keep public verify/evidence schemas compact while preserving every
 // server-side constraint. Redundant maxLength and field-description hints are
 // omitted from these two advertised schemas; private validation remains full.
-function omitMaxLength(schema, parentKey='') {
-  if (Array.isArray(schema)) return schema.map(item=>omitMaxLength(item,parentKey));
+function omitPublicHints(schema, parentKey='', toolName='') {
+  if (parentKey==='audit') return {type:'object'};
+  if (Array.isArray(schema)) return schema.map(item=>omitPublicHints(item,parentKey,toolName));
   if (!schema || typeof schema !== 'object') return schema;
   return Object.fromEntries(Object.entries(schema)
-    .filter(([key]) => key !== 'maxLength' && !(key === 'description' && parentKey !== 'allow_stale'))
-    .map(([key,value]) => [key,omitMaxLength(value,key)]));
+    .filter(([key]) => key !== 'maxLength' && !(key === 'maxItems' && toolName==='pilah_verify' && ['criteria','changed'].includes(parentKey)) && !(key === 'description' && parentKey !== 'allow_stale'))
+    .map(([key,value]) => [key,omitPublicHints(value,key,toolName)]));
 }
 export const TOOLS = VALIDATION_TOOLS.map(tool => ['pilah_evidence','pilah_verify'].includes(tool.name)
-  ? {...tool,inputSchema:omitMaxLength(tool.inputSchema)}
+  ? {...tool,inputSchema:omitPublicHints(tool.inputSchema,'',tool.name)}
   : tool);
 export const TOOL_NAMES = new Set(TOOLS.map(x=>x.name));
 

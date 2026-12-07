@@ -3,7 +3,7 @@
   "tools": [
     {
       "name": "pilah_context",
-      "description": "Project graph.",
+      "description": "Graph",
       "inputSchema": {
         "type": "object",
         "additionalProperties": false,
@@ -146,7 +146,7 @@
     },
     {
       "name": "pilah_impact",
-      "description": "Impact candidates.",
+      "description": "Impact",
       "inputSchema": {
         "type": "object",
         "additionalProperties": false,
@@ -183,7 +183,7 @@
     },
     {
       "name": "pilah_verify",
-      "description": "Verification evidence.",
+      "description": "Verify",
       "inputSchema": {
         "type": "object",
         "additionalProperties": false,
@@ -211,8 +211,7 @@
             "type": "array",
             "items": {
               "type": "string"
-            },
-            "maxItems": 200
+            }
           },
           "persist_plan": {
             "type": "boolean"
@@ -220,9 +219,11 @@
           "plan_id": {
             "type": "string"
           },
+          "task_id": {
+            "type": "string"
+          },
           "criteria": {
             "type": "array",
-            "maxItems": 40,
             "items": {
               "oneOf": [
                 {
@@ -307,7 +308,7 @@
     },
     {
       "name": "pilah_evidence",
-      "description": "Task state.",
+      "description": "Tasks",
       "inputSchema": {
         "type": "object",
         "additionalProperties": false,
@@ -326,6 +327,7 @@
               "task_checkpoint",
               "task_status",
               "task_handoff",
+              "audit",
               "task_context_capture",
               "task_context_restore",
               "task_loop_check",
@@ -546,6 +548,9 @@
                 "type": "string"
               }
             }
+          },
+          "audit": {
+            "type": "object"
           }
         }
       }

@@ -11,13 +11,13 @@ Six gates are closed by source-backed decisions (D1, D2, D3, D5, D7, D8). D4 is 
 | Gate | Decision | Status |
 |---|---|---|
 | D1 — Progress-log contract | Four required single-line strings when supplied; legacy callers remain unchanged and are not auto-mapped | Closed |
-| D2 — Persisted plan | Mandatory for an audit that can return PASS | Closed |
+| D2 — Persisted plan | Mandatory and explicitly linked to the same task; unbound/cross-task plans cannot PASS | Closed |
 | D3 — Review/evidence persistence | Keep append-only `task_reviews` plus normalized `task_verification_links`; reuse evidence records | Closed |
-| D4 — MCP schema budget | Keep the 6,500-byte hard ceiling; target <=6,200 bytes with >=300 bytes headroom | Satisfied: P1 public schema 5,900 bytes, 300 bytes headroom |
+| D4 — MCP schema budget | Keep the 6,500-byte hard ceiling; target <=6,200 bytes with >=300 bytes headroom | Satisfied: P1 public schema 5,890 bytes, 310 bytes headroom |
 | D5 — Revision binding | Bind to latest indexed revision; freshness preflight required; audit must not claim it rescanned the entire workspace | Closed with explicit limitation |
 | D6 — Reviewer handoff UX | Validate with two real Antigravity conversations and actual host handoff | Pending live host test |
 | D7 — Evidence policy | Reviewer prose alone can never satisfy a criterion or produce PASS | Closed |
-| D8 — SQLite migration | Schema v3, additive nullable column + new tables, transactional reconciliation, no lossy backfill | Implemented in P1 branch; awaiting CI |
+| D8 — SQLite migration | Schema v3, additive nullable column + new tables, transactional reconciliation, no lossy backfill | Implemented in PR #183; P1 audit adds an idempotent task↔plan relation; existing v3 stores reconcile it additively |
 
 ## D1 — Canonical progress log
 
@@ -79,16 +79,17 @@ Measured from the current branch's `schemas/mcp-tools.json`:
 
 | Measurement | Serialized bytes |
 |---|---:|
-| Standard four-tool `tools/list` array (`JSON.stringify(tools)`) | 6,487 |
+| Original standard four-tool profile before compaction | 6,487 |
 | Existing contract ceiling | 6,500 |
 | Remaining standard-profile headroom | 13 |
 | Minimal-profile equivalent after the existing host sanitizer | 5,151 |
-| Compacted standard schema after P1 fields | 5,900 |
-| Headroom below the 6,200-byte P1 gate after P1 fields | 341 |
+| Standard schema after progress log and reviewer role (PR #183) | 5,900 |
+| Standard schema with structured audit (PR #184) | 5,890 |
+| Headroom below the 6,200-byte P1 gate after audit | 309 |
 
 The pretty-printed fixture file is 14,904 bytes; that is not the measured `tools/list` payload and must not be used as the budget number.
 
-**Decision:** Do not add P1 input fields to the public MCP schema until the compact standard profile is merged and remains at **6,200 bytes or less**, leaving at least 300 bytes of headroom. PR #182 was merged. The P1 progress-log and reviewer-role fields now measure **5,900 bytes** (300 bytes of headroom). The regression gate remains <=5,900 bytes so at least 300 bytes remain under the 6,200-byte target. The minimal profile does not waive the standard-profile ceiling. The public `pilah_verify` and `pilah_evidence` projections omit repetitive `maxLength` hints and nested field-description annotations; the complete private schemas remain the source for strict server-side validation. Any schema compaction must preserve that validation behavior and be covered by generated-schema and standard/minimal parity tests.
+**Decision:** Do not add P1 input fields to the public MCP schema until the compact standard profile is merged and remains at **6,200 bytes or less**, leaving at least 300 bytes of headroom. PR #182 was merged. The P1 progress-log and reviewer-role fields now measure **5,900 bytes** (300 bytes of headroom) before audit input. P1 audit keeps the standard profile at **5,890 bytes** (310 bytes of headroom). The regression gate remains <=5,900 bytes so at least 300 bytes remain under the 6,200-byte target. The public `pilah_verify` and `pilah_evidence` projections omit repetitive string `maxLength` and nested field-description hints, while the standard `pilah_context` and `pilah_impact` schemas retain constraints so the minimal profile remains smaller. The Checker audit is advertised as a compact object envelope. Private server schemas retain every original bound and enforce the complete nested audit contract. The minimal profile does not waive the standard-profile ceiling. Any schema compaction must preserve that validation behavior and be covered by generated-schema and standard/minimal parity tests.
 
 Every P1 implementation PR must include a generated `tools/list` byte-budget test. It must fail above 5,900 bytes, preserving at least 300 bytes of headroom under the 6,200-byte target. No raising the 6,500-byte ceiling to make the feature fit.
 
@@ -115,13 +116,13 @@ Record host version, plugin version, conversation linkage outcome, and sanitized
 
 ## D7 — Criterion evidence policy
 
-Reviewer prose is never sufficient evidence for PASS, regardless of criterion type.
+Reviewer prose is never sufficient evidence for PASS, regardless of criterion type. Audit references must resolve to existing evidence in the same workspace and the named criterion.
 
-- `build`, `unit`, `integration`: require matching machine evidence from the existing `assess` path, bound to the frozen plan and same revision. Checker notes may explain the evidence but cannot replace it.
+- `build`, `unit`, `integration`: require matching machine evidence from the existing `assess` path. The evidence metadata must carry the same `plan_id`; its persisted run must contain the exact frozen criterion IDs and named result; the evidence record, run and intact report artifact must match the current revision. Checker notes cannot replace this chain.
 - `browser`, `visual`, `hardware`, `security`, `independent`: require the appropriate independent/type-specific evidence. Local named tests and reviewer assertions cannot independently attest these types, consistent with `localEvidencePolicy()`.
 - Manual checks are recorded as explicit human/reviewer claims with provenance and timestamp. They may supplement a report but cannot satisfy a criterion's evidence requirement or turn INCONCLUSIVE into PASS.
 
-A criterion with no valid evidence is INCONCLUSIVE unless valid evidence establishes FAIL. The aggregate audit can PASS only when every frozen criterion has sufficient, valid evidence and all revision/workspace bindings match.
+The plan descriptions must exactly match the ordered acceptance criteria frozen in the task's initial checkpoint. The audit request pins task version, checkpoint sequence, source revision and review-context SHA. A missing/mismatched active reviewer link forces INCONCLUSIVE; a linked reviewer remains unauthenticated trace metadata. A criterion with no valid evidence is INCONCLUSIVE unless a concrete, located finding establishes FAIL. The aggregate audit can PASS only when every frozen criterion has sufficient, valid evidence and all revision/workspace bindings match.
 
 ## D8 — SQLite migration and rollback
 

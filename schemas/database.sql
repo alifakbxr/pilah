@@ -228,3 +228,69 @@ CREATE TABLE IF NOT EXISTS task_verification_links (
 );
 CREATE INDEX IF NOT EXISTS task_verification_links_checkpoint
   ON task_verification_links(task_id,checkpoint_sequence);
+
+
+-- Enforce same-task/checkpoint/workspace relationships even if a future
+-- application path bypasses the audit helper.
+CREATE TRIGGER IF NOT EXISTS task_reviews_guard_insert
+BEFORE INSERT ON task_reviews
+WHEN NOT EXISTS (
+  SELECT 1
+  FROM tasks t
+  JOIN task_checkpoints c ON c.task_id=t.id AND c.sequence=NEW.checkpoint_sequence
+  JOIN acceptance_plans p ON p.id=NEW.plan_id
+  WHERE t.id=NEW.task_id
+    AND t.workspace_id=NEW.workspace_id
+    AND p.workspace_id=NEW.workspace_id
+)
+BEGIN
+  SELECT RAISE(ABORT,'task review must bind an existing task checkpoint and workspace acceptance plan');
+END;
+
+CREATE TRIGGER IF NOT EXISTS task_verification_links_guard_insert
+BEFORE INSERT ON task_verification_links
+WHEN NOT EXISTS (
+  SELECT 1
+  FROM tasks t
+  JOIN task_checkpoints c ON c.task_id=t.id AND c.sequence=NEW.checkpoint_sequence
+  JOIN acceptance_plans p ON p.id=NEW.plan_id
+  JOIN runs r ON r.id=NEW.run_id
+  WHERE t.id=NEW.task_id
+    AND t.workspace_id=NEW.workspace_id
+    AND p.workspace_id=NEW.workspace_id
+    AND r.workspace_id=NEW.workspace_id
+    AND p.revision_id=NEW.source_revision
+    AND r.revision_id=NEW.source_revision
+    AND c.source_revision=NEW.source_revision
+)
+BEGIN
+  SELECT RAISE(ABORT,'task verification link must bind same-workspace task, checkpoint, plan and run revision');
+END;
+
+
+-- Explicit task ownership for acceptance plans used by structured Checker audits.
+CREATE TABLE IF NOT EXISTS task_acceptance_plans (
+  plan_id TEXT PRIMARY KEY,
+  task_id TEXT NOT NULL,
+  workspace_id TEXT NOT NULL,
+  linked_at TEXT NOT NULL,
+  FOREIGN KEY(plan_id) REFERENCES acceptance_plans(id) ON DELETE CASCADE,
+  FOREIGN KEY(task_id) REFERENCES tasks(id) ON DELETE CASCADE,
+  FOREIGN KEY(workspace_id) REFERENCES workspaces(id) ON DELETE CASCADE,
+  UNIQUE(task_id,plan_id)
+);
+CREATE INDEX IF NOT EXISTS task_acceptance_plans_task ON task_acceptance_plans(task_id,linked_at DESC);
+
+CREATE TRIGGER IF NOT EXISTS task_acceptance_plans_guard_insert
+BEFORE INSERT ON task_acceptance_plans
+WHEN NOT EXISTS (
+  SELECT 1
+  FROM tasks t
+  JOIN acceptance_plans p ON p.id=NEW.plan_id
+  WHERE t.id=NEW.task_id
+    AND t.workspace_id=NEW.workspace_id
+    AND p.workspace_id=NEW.workspace_id
+)
+BEGIN
+  SELECT RAISE(ABORT,'task acceptance plan must bind a same-workspace task and plan');
+END;

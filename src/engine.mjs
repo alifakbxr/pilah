@@ -16,6 +16,7 @@ import {assessRelease} from '../scripts/evaluate-acceptance.mjs';
 import {adviseOrchestration} from './orchestration-advisor.mjs';
 import {saveRecoveryCheckpoint,recoveryStatus} from './model-recovery.mjs';
 import {startTask,checkpointTask,getTask,linkTaskAgent} from './task-continuity.mjs';
+import {auditTaskReview,validateTaskPlanScope} from './task-audit.mjs';
 import {captureTaskContext,restoreTaskContext} from './task-context.mjs';
 import {analyzeTaskActivity} from './task-activity.mjs';
 import {inspectInstructionDrift,collectInstructionLearnings} from './instruction-drift.mjs';
@@ -26,6 +27,54 @@ import {readContextSlices} from './context-slices.mjs';
 import {proposeRiskTests} from './risk-guidance.mjs';
 import {classifyNativeToolFailure} from './native-tool-recovery.mjs';
 import {recordRcaIncident,addRcaHypothesis,assessRcaHypothesis,listRcaIncidents,listRcaHypotheses,deleteRcaIncident} from './rca.mjs';
+
+function buildReviewPacket(store,s,changed=[],compact=false){
+  validateChangedPaths(changed);
+  const diff=collectReviewDiff(s.root);
+  const reviewPaths=changed.length?changed:diff.changed_files||[];
+  const impact=analyzeImpact(store,s.wsId,s.root,{changed:reviewPaths});
+  const instructionAudit=inspectInstructionDrift(s.root);
+  const riskTests=proposeRiskTests({paths:reviewPaths,compact});
+  return {
+    revision:s.revision,
+    operation:'review',
+    status:diff.status==='available'?'context_ready':diff.status,
+    verdict:'not_assessed',
+    changed_files:reviewPaths,
+    diff,
+    impact:{
+      risk:impact.risk,
+      signals:impact.signals,
+      affected:impact.affected.slice(0,12).map(({kind,path,label,basis})=>({kind,path,label,basis})),
+      related_tests:impact.related_tests.slice(0,12),
+      coverage:impact.coverage,
+      uncertainty:impact.uncertainty
+    },
+    instruction_review:{
+      status:instructionAudit.status,
+      quality_summary:instructionAudit.quality_summary,
+      possible_conflicts:instructionAudit.possible_conflicts,
+      proposed_updates:instructionAudit.proposed_updates.slice(0,12),
+      heuristic:true
+    },
+    risk_test_suggestions:riskTests,
+    review_checklist:[
+      'Inspect each changed line for behavior, error handling and unintended side effects.',
+      'Check authorization, tenant boundaries, secrets and data invariants where applicable.',
+      'Compare changed code with the current project instructions and nearby working patterns.',
+      'Trace important callers and consumers; treat static graph relations as candidates.',
+      'Confirm regression tests cover both success and negative paths.',
+      'Report only actionable findings with a changed location, failure mechanism and supporting evidence.'
+    ],
+    execution:{read_only:true,read_only_git_diff:true,project_commands_executed:false,files_modified:false,automatic_workers_launched:false},
+    limitations:[
+      'This is a review context packet, not an automated correctness verdict or a model-generated finding list.',
+      'Tracked git diff only; untracked files are not included unless explicitly inspected by the host.',
+      'Static impact, instruction quality and risk test suggestions remain heuristic.',
+      'No confidence score is assigned without a concrete, independently checked finding.'
+    ]
+  };
+}
 
 export class Engine {
   constructor({store}={}) {this.store=store||new Store();this.owned=!store;}
@@ -350,56 +399,13 @@ export class Engine {
     this.store.recordTelemetry(s.wsId,{toolName:'pilah_impact',action:'impact',rawScopeTokens:estimateTokens(rawScopeBytes),responseTokens:estimateTokens(JSON.stringify(payload)),scanStats:s.scan_stats});
     return payload;
   }
-  verify({workspace,operation='plan',criteria=[],changed=[],worker_name,artifact,allow_stale,persist_plan=false,plan_id=null}={}){
+  verify({workspace,operation='plan',criteria=[],changed=[],worker_name,artifact,allow_stale,persist_plan=false,plan_id=null,task_id=null}={}){
     const compact=getCompactMode();
     const s=this.sync(workspace,{verifyIntegrity:true});
     if(!s.source_integrity_complete&&operation!=='plan')throw new Error('Source integrity incomplete; verification cannot make a freshness claim');
     if(operation==='review'){
-      validateChangedPaths(changed);
-      const diff=collectReviewDiff(s.root);
-      const reviewPaths=changed.length?changed:diff.changed_files||[];
-      const impact=analyzeImpact(this.store,s.wsId,s.root,{changed:reviewPaths});
-      const instructionAudit=inspectInstructionDrift(s.root);
-      const riskTests=proposeRiskTests({paths:reviewPaths,compact});
-      return {
-        revision:s.revision,
-        operation:'review',
-        status:diff.status==='available'?'context_ready':diff.status,
-        verdict:'not_assessed',
-        changed_files:reviewPaths,
-        diff,
-        impact:{
-          risk:impact.risk,
-          signals:impact.signals,
-          affected:impact.affected.slice(0,12).map(({kind,path,label,basis})=>({kind,path,label,basis})),
-          related_tests:impact.related_tests.slice(0,12),
-          coverage:impact.coverage,
-          uncertainty:impact.uncertainty
-        },
-        instruction_review:{
-          status:instructionAudit.status,
-          quality_summary:instructionAudit.quality_summary,
-          possible_conflicts:instructionAudit.possible_conflicts,
-          proposed_updates:instructionAudit.proposed_updates.slice(0,12),
-          heuristic:true
-        },
-        risk_test_suggestions:riskTests,
-        review_checklist:[
-          'Inspect each changed line for behavior, error handling and unintended side effects.',
-          'Check authorization, tenant boundaries, secrets and data invariants where applicable.',
-          'Compare changed code with the current project instructions and nearby working patterns.',
-          'Trace important callers and consumers; treat static graph relations as candidates.',
-          'Confirm regression tests cover both success and negative paths.',
-          'Report only actionable findings with a changed location, failure mechanism and supporting evidence.'
-        ],
-        execution:{read_only:true,read_only_git_diff:true,project_commands_executed:false,files_modified:false,automatic_workers_launched:false},
-        limitations:[
-          'This is a review context packet, not an automated correctness verdict or a model-generated finding list.',
-          'Tracked git diff only; untracked files are not included unless explicitly inspected by the host.',
-          'Static impact, instruction quality and risk test suggestions remain heuristic.',
-          'No confidence score is assigned without a concrete, independently checked finding.'
-        ]
-      };
+      const packet=buildReviewPacket(this.store,s,changed,compact);
+      return {...packet,review_context_sha:'sha256:'+sha256(JSON.stringify(packet))};
     }
     if(operation==='plan'){
       validateChangedPaths(changed);
@@ -410,6 +416,8 @@ export class Engine {
         if(!saved||sha256(saved.criteria_json)!==saved.manifest_sha)throw new Error('Unknown or invalid prior acceptance plan');
         plannedCriteria=JSON.parse(saved.criteria_json);
         if(!Array.isArray(plannedCriteria)||plannedCriteria.length===0||plannedCriteria.length>40)throw new Error('Invalid prior plan');
+        const priorBinding=this.store.get('SELECT task_id FROM task_acceptance_plans WHERE plan_id=? AND workspace_id=?',plan_id,s.wsId);
+        if(priorBinding&&priorBinding.task_id!==task_id)throw new Error('Reissued acceptance plan must retain its original task binding');
         if(plannedCriteria.some(c=>c.source_revision && c.source_revision!==s.revision))
           throw new Error('The prior plan pins a different source_revision; create a new reviewed plan with an explicit updated revision');
       }
@@ -426,10 +434,17 @@ export class Engine {
       // user-authored requirements and are therefore private local content.
       if(persist_plan===true){
         if(plan.criteria.length===0)throw new Error('Cannot persist an empty acceptance plan');
+        const binding=task_id?validateTaskPlanScope(this.store,s.wsId,task_id,plan.criteria):null;
+        if(plan_id!==null&&task_id){
+          const previous=this.store.get('SELECT task_id FROM task_acceptance_plans WHERE plan_id=? AND workspace_id=?',plan_id,s.wsId);
+          if(previous&&previous.task_id!==task_id)throw new Error('Reissued acceptance plan task binding mismatch');
+        }
         const id=uniqueId('apl');
         const manifest=JSON.stringify(plan.criteria);
         this.store.run('INSERT INTO acceptance_plans(id,workspace_id,revision_id,manifest_sha,criteria_json,created_at) VALUES(?,?,?,?,?,?)',
           id,s.wsId,s.revision,sha256(manifest),manifest,new Date().toISOString());
+        if(binding)this.store.run('INSERT INTO task_acceptance_plans(plan_id,task_id,workspace_id,linked_at) VALUES(?,?,?,?)',
+          id,binding.task_id,s.wsId,new Date().toISOString());
         this.store.run('DELETE FROM acceptance_plans WHERE workspace_id=? AND id NOT IN (SELECT id FROM acceptance_plans WHERE workspace_id=? ORDER BY created_at DESC LIMIT 30)',s.wsId,s.wsId);
         plan.plan_id=id;plan.scope_bound=true;plan.scope_persisted=true;
       }else{plan.plan_id=null;plan.scope_bound=false;plan.scope_persisted=false;}
@@ -537,15 +552,24 @@ export class Engine {
     }catch{}
     return process.env.ANTIGRAVITY_CONVERSATION_ID||'default';
   }
-  evidence({workspace,operation='list',id,limit=20,title,root_cause='',paths=[],criteria=[],evidence_ids=[],hypothesis,experiment,incident_id,conversation_id,parent_conversation_id,role,progress_log,question,summary,status,artifact_name,artifact_path,v1,v2,task_summary,completed,next_steps,decisions,pending_tests,tool_family='other',error_hint='',error_class,retry_count=0,persist_rca=false,confirm_deletion=false,hypothesis_id,parent_hypothesis_id=null,predicted_observation,disconfirming_test,expected_criterion_id,plan_id=null,experiment_outcome,observation}={}){
+  evidence({workspace,operation='list',id,limit=20,title,root_cause='',paths=[],criteria=[],evidence_ids=[],hypothesis,experiment,incident_id,conversation_id,parent_conversation_id,role,progress_log,audit,question,summary,status,artifact_name,artifact_path,v1,v2,task_summary,completed,next_steps,decisions,pending_tests,tool_family='other',error_hint='',error_class,retry_count=0,persist_rca=false,confirm_deletion=false,hypothesis_id,parent_hypothesis_id=null,predicted_observation,disconfirming_test,expected_criterion_id,plan_id=null,experiment_outcome,observation}={}){
     const compact=getCompactMode();
     const isReadOnly=operation==='tool_recovery'||operation==='model_recovery'||operation==='task_start'||operation==='task_checkpoint'||operation==='task_status'||operation==='task_handoff'||operation==='task_context_restore'||operation==='task_loop_check'||operation==='list'||operation==='runs'||operation==='incidents'||operation==='hypotheses'||operation==='side_questions'||operation==='side-questions'||operation==='artifact_versions'||operation==='artifact-versions'||operation==='artifact_diff'||operation==='artifact-diff';
     // Freshness is a security-relevant claim: never reuse cached revision metadata
     // when presenting test evidence or historical run freshness.
-    const needsLiveRevision=['list','runs','model_recovery','save_checkpoint','incidents','record_incident','add_hypothesis','assess_hypothesis','hypotheses','task_context_capture'].includes(operation);
+    const needsLiveRevision=['list','runs','model_recovery','save_checkpoint','incidents','record_incident','add_hypothesis','assess_hypothesis','hypotheses','task_context_capture','audit'].includes(operation);
     const s=needsLiveRevision?this.sync(workspace,{verifyIntegrity:true}):(isReadOnly?this.resolveMeta(workspace):this.sync(workspace));
     if(needsLiveRevision&&s.source_integrity_complete===false)throw new Error('Source integrity incomplete; evidence freshness cannot be verified');
     const wsId=s.wsId;
+    if(operation==='audit'){
+      const packet=buildReviewPacket(this.store,s,[],compact);
+      const reviewContextSha='sha256:'+sha256(JSON.stringify(packet));
+      const result=auditTaskReview(this.store,wsId,s.root,s.revision,{
+        taskId:id,planId:plan_id,audit,reviewContextSha,reviewPacketRevision:packet.revision,
+        activeConversationId:this.#resolveActiveConversationId()
+      });
+      return {...result,...(compact?{compact:true}:{})};
+    }
     if(operation==='task_context_capture')return captureTaskContext(this.store,wsId,s.root,{taskId:id,expectedVersion:v1,sourceRevision:s.revision,paths});
     if(operation==='task_context_restore')return restoreTaskContext(this.store,wsId,s.root,{taskId:id,currentRevision:s.revision});
     if(operation==='task_loop_check')return analyzeTaskActivity(this.store,wsId,{taskId:id});
