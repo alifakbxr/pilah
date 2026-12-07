@@ -1,7 +1,7 @@
 # Agent Harness Upgrade — P0/P1 Technical Design
 
-**Status:** P0 merged; P1 implementation in progress (SQLite v3, canonical progress log, reviewer handoff and revision-bound structured audit)  
-**Baseline:** `@aliip/pilah@1.3.0`, `main` at `855f6a20dbb62b0294045e0b0506814a800912bd`  
+**Status:** P0 and P1 implementation merged; D6 live Antigravity host acceptance remains pending  
+**Baseline:** `@aliip/pilah@1.3.0`, `main` at `8edd19dce389b24c135d7e950ad20f733b513e05`  
 **Companion:** [Architecture Gap Analysis](AGENT_HARNESS_GAP_ANALYSIS.md)
 
 ## 1. Goals and non-goals
@@ -309,7 +309,7 @@ erDiagram
   TASK_REVIEWS }o--|| ACCEPTANCE_PLANS : evaluates
 ```
 
-Proposed additions (names are design candidates, not implemented schema):
+Implemented additions (canonical names in the merged schema):
 
 **A. `task_checkpoints.progress_log_json`**
 - Nullable JSON text.
@@ -336,7 +336,7 @@ Proposed additions (names are design candidates, not implemented schema):
 - Validate workspace equality in application code because existing plan/run records are workspace-scoped.
 - Do not copy evidence payloads; use existing evidence IDs and run criteria JSON.
 
-The pre-P1 schema was version 2. P1 upgrades it additively to version 3. The implementation must inspect the actual migration/reconciliation path before selecting the next schema version. Do not assume adding a column to the DDL alone upgrades existing user databases.
+The pre-P1 schema was version 2. P1 upgrades it additively to version 3. The merged implementation reconciles the additive DDL against existing databases and validates migration behavior with populated-v2, empty-v2, and v3-reopen fixtures. Do not infer that a successful migration test proves the live user's database has already been upgraded; that occurs when the updated plugin opens it.
 
 ### 6.3 Derived state, not duplicated status
 
@@ -578,6 +578,9 @@ The source-backed decisions for D1, D2, D3, D5, D7, and D8 are recorded in [Agen
 - [x] MCP compatibility and schema budget gates documented.
 - [x] Threat model and test matrix included.
 - [x] Record D1, D2, D3, D5, D7, and D8 decisions; retain D6 as a live-host gate.
-- [x] Inspect the current migration/reconciliation path and measure standard/minimal MCP schema payloads; P1 implementation still requires dedicated migration fixtures and schema-budget compaction.
+- [x] Implement additive SQLite v3 migration, migration fixtures, canonical progress log, reviewer handoff, task-bound acceptance plans, revision-bound structured audit, and schema-budget regression coverage.
+- [x] Complete cross-platform CI for the implementation PRs; PR #184 passed 9/9 Node 22/24/26.13.1 × Ubuntu/macOS/Windows jobs, and the merge commit passed the 3/3 Node 24 main-push jobs.
 
-**This document is a proposed contract, not an implementation claim.** No runtime behavior changes until a separately reviewed implementation PR is approved.
+**Implementation record:** PRs [#180](https://github.com/alifakbxr/pilah/pull/180), [#181](https://github.com/alifakbxr/pilah/pull/181), [#182](https://github.com/alifakbxr/pilah/pull/182), [#183](https://github.com/alifakbxr/pilah/pull/183), and [#184](https://github.com/alifakbxr/pilah/pull/184) are merged. The PR #184 validation run reported 574 tests passed and 0 failed. D6 is intentionally not marked complete until the live host scenarios in [HOST_VALIDATION.md](HOST_VALIDATION.md) are run.
+
+**Implementation status:** This design is now implemented in `main` through PRs #180–#184. The document remains the normative design rationale and acceptance matrix; it is no longer a proposal-only record. D6 is the remaining external host-acceptance gate.

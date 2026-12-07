@@ -1,8 +1,8 @@
 # Agent Harness Upgrade — Architecture Gap Analysis
 
-**Status:** Research/design baseline; no runtime changes  
+**Status:** P0/P1 implementation merged; D6 live Antigravity host acceptance remains pending  
 **Target:** PILAH 1.3.x, P0–P1  
-**Audited ref:** `main` at `855f6a20dbb62b0294045e0b0506814a800912bd`  
+**Implementation baseline:** `main` at `8edd19dce389b24c135d7e950ad20f733b513e05`  
 **Audit date:** 7 December 2026
 
 ## 1. Executive assessment
@@ -190,4 +190,4 @@ P0 should not add a new runtime, new database tables, or automatic workers.
 
 D1, D2, D3, D5, D7, and D8 now have explicit source-backed decisions. D4 has been measured and is a hard blocker for public schema expansion: the standard four-tool `tools/list` payload is 6,487 bytes against a 6,500-byte ceiling, leaving only 13 bytes. Reduce it to 6,200 bytes or less before adding P1 input fields. D6 remains pending live Antigravity host acceptance and cannot be closed by CI.
 
-See [Agent Harness Design Gate Decisions](AGENT_HARNESS_DESIGN_DECISIONS.md) for exact contracts, schema measurements, migration behavior, evidence policy, and the required D6 host test.
+P0 and P1 are implemented and merged in [PRs #180–#184](https://github.com/alifakbxr/pilah/pulls?q=is%3Apr+is%3Amerged+180%2C181%2C182%2C183%2C184). The standard public MCP schema is 5,890 bytes (310 bytes below the 6,200-byte gate); the P1 audit migration, task-plan ownership relation, evidence binding, and regression coverage are in `main`. D6 remains pending live Antigravity host acceptance and cannot be closed by CI. See [Agent Harness Design Gate Decisions](AGENT_HARNESS_DESIGN_DECISIONS.md) and [Host Validation](HOST_VALIDATION.md).

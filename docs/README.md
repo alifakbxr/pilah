@@ -36,9 +36,9 @@ Official repository: [alifakbxr/pilah](https://github.com/alifakbxr/pilah). Stab
 
 ### Agent Harness — P0/P1 design
 
-- [Agent Harness Gap Analysis](AGENT_HARNESS_GAP_ANALYSIS.md): Source-backed capability map, implementation gaps, dependencies, non-goals, and unresolved design gates.
+- [Agent Harness Gap Analysis](AGENT_HARNESS_GAP_ANALYSIS.md): Source-backed capability map, implemented P0/P1 scope, remaining host-validation gate, dependencies, and non-goals.
 - [Agent Harness Design Gate Decisions](AGENT_HARNESS_DESIGN_DECISIONS.md): Resolved D1–D8 decisions, measured MCP schema headroom, evidence policy, SQLite v3 migration contract, and remaining live-host gate.
-- [Agent Harness P0/P1 Technical Design](AGENT_HARNESS_P0_P1_DESIGN.md): Proposed context tiers, Maker–Checker flow, progress-log contract, structured audit, persistence model, threat model, and acceptance matrix. Design only; not implemented.
+- [Agent Harness P0/P1 Technical Design](AGENT_HARNESS_P0_P1_DESIGN.md): Implemented context tiers, Maker–Checker workflow contract, progress log, structured audit, persistence model, threat model, acceptance matrix, and D6 host-validation boundary.
 
 ---
 

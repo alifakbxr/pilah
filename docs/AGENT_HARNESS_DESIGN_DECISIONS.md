@@ -1,7 +1,7 @@
 # Agent Harness P0/P1 — Design Gate Decisions
 
-**Status:** Design decisions recorded; implementation not authorized by this document alone.  
-**Baseline:** PILAH 1.3.0, branch `docs/agent-harness-p0-p1-design`.  
+**Status:** D1–D8 decisions recorded; P0/P1 implementation merged; D6 live host acceptance pending.  
+**Baseline:** PILAH 1.3.0, `main` at `8edd19dce389b24c135d7e950ad20f733b513e05`.  
 **Scope:** Resolve the D1–D8 gates listed in the Gap Analysis and P0/P1 Technical Design.
 
 ## Executive decision
@@ -149,4 +149,4 @@ Required fixtures: a populated v2 database, a v2 database with no task rows, a p
 6. Standard/minimal schema parity, 6,200-byte budget, MCP stdio, cross-platform and security tests.
 7. Live Antigravity D6 acceptance before declaring P1 host-ready.
 
-**No runtime code is changed by this decision record.**
+**Implementation status:** P0/P1 runtime changes are merged through PRs #180–#184. This decision record documents the governing contracts; D6 remains an external Antigravity host-acceptance gate.

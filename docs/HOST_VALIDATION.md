@@ -56,6 +56,24 @@ Restart Antigravity after changing plugin files or reinstalling so the host relo
 
 **Frozen control variables:** same source SHA, Antigravity version, model, effort, permissions and tool availability for Native and PILAH. Evaluate at least five counterbalanced runs per configuration. Keep raw captures private and use `benchmarks/ab-evaluate.mjs` on explicitly supplied final CLI usage. Do not treat its results as independently accepted when `comparability.ready=false`.
 
+## Agent Harness D6 — live Maker–Checker acceptance
+
+This gate validates the P1 workflow in the installed Antigravity host. It is separate from H01–H08 generic plugin checks and cannot be satisfied by repository CI, MCP stdio tests, or two labels attached to one conversation.
+
+Use the exact merged source commit under test and record the Antigravity build, plugin source SHA, Node version, and workspace fixture identifier. Keep raw transcripts private; submit only sanitized metadata and outcomes.
+
+| ID | Scenario | Required observation | Non-pass condition |
+| --- | --- | --- | --- |
+| D6-01 | Maker creates a task, freezes acceptance criteria in a persisted plan, implements the scoped change, and records a canonical four-field progress log | Task ID, plan ID, checkpoint sequence/version, source revision, and `progress_log_source: canonical` are consistent | Missing plan/task binding, missing progress fields, or mismatched revision |
+| D6-02 | Owner explicitly hands off to a separate Checker conversation using reviewer role | Distinct conversation linkage is recorded with role `reviewer`; the Checker can retrieve the bounded review packet | Same conversation, missing reviewer link, or role silently defaulted to worker |
+| D6-03 | Checker reviews the current diff and submits structured criterion results with evidence references | Audit references the exact frozen criterion IDs and is bound to the same task, checkpoint, plan, workspace, revision, and review-context fingerprint | Caller verdict trusted, evidence from another task/workspace/revision, or missing criteria |
+| D6-04 | Negative identity/linkage case: omit or mismatch the reviewer conversation link | Audit remains `inconclusive`; output does not claim an independent reviewer | Any PASS or independence claim despite missing/mismatched linkage |
+| D6-05 | Negative evidence case: submit reviewer prose/manual checks without sufficient machine/type-specific evidence | Audit remains `inconclusive` (or `fail` only with a concrete located finding); manual claims never satisfy machine evidence requirements | Reviewer prose alone produces PASS |
+| D6-06 | Change the indexed source revision after planning/checkpointing or before audit | Audit is `stale`/`inconclusive`, never PASS for the old revision | Old evidence or plan reused to PASS a changed revision |
+| D6-07 | Repeat the full flow in a fresh workspace with new task/plan/conversation IDs | No task, plan, evidence, or reviewer relationship leaks from the first workspace | Cross-workspace reuse or state bleed |
+
+**Acceptance rule:** all positive-path bindings must match exactly; each negative case must preserve a non-PASS outcome. Record `PASS`, `FAIL`, `BLOCKED`, or `NOT_TESTED` per case. Do not store prompts, transcripts, source contents, credentials, or raw absolute paths in the repository. Separate conversation IDs are trace metadata, not cryptographic proof of different human/model identity.
+
 ## Completion rules
 
 A host PASS requires real CLI/IDE test evidence for each scenario, not a generated summary. Record `completed`, `failed`, `partial`, `stale`, `unknown` or `not_tested`; never translate missing observations into PASS. The independent STOCKROOM F01–F18 suite and signed release authorization remain separate gates.
