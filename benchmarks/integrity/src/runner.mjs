@@ -73,7 +73,7 @@ export async function runBenchmark({ repeat = 1 } = {}) {
   return buildReport({
     fixtures, results, metrics,
     environment: { node: process.version, platform: process.platform, arch: process.arch },
-    runId: `pib-${manifest.fixture_set_version}-${repeat}x`,
+    runId: `pib-${manifest.fixture_set_version}-${Date.now()}-${process.pid}`,
     startedAt: started,
     completedAt: completed
   });
