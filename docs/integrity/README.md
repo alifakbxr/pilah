@@ -92,9 +92,9 @@ This is a repository-level static audit. It does not claim a live Antigravity ho
 - [x] Deterministic-first, local benchmark, and hybrid defense decisions recorded.
 - [x] No runtime implementation changes.
 
-## Phase 1 design status
+## Phase 1 implementation status
 
-The Phase 1 design is documented but not implemented:
+The approved Phase 1 design is implemented initially as a deterministic fixture evaluator:
 
 - [Phase 1 Design](./PHASE_1_DESIGN.md): module boundaries, event/evidence model, finding registry, evaluation order, metrics, and acceptance criteria.
 - [Fixture Catalog](./PHASE_1_FIXTURE_CATALOG.md): 18 proposed fixtures across five categories.
