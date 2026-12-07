@@ -99,12 +99,12 @@ const VALIDATION_TOOLS = BASE_SPECS.map(s => ({name: `pilah_${s.name}`, descript
 // Keep public verify/evidence schemas compact while preserving every
 // server-side constraint. Redundant maxLength and field-description hints are
 // omitted from these two advertised schemas; private validation remains full.
-function omitMaxLength(schema) {
-  if (Array.isArray(schema)) return schema.map(omitMaxLength);
+function omitMaxLength(schema, parentKey='') {
+  if (Array.isArray(schema)) return schema.map(item=>omitMaxLength(item,parentKey));
   if (!schema || typeof schema !== 'object') return schema;
   return Object.fromEntries(Object.entries(schema)
-    .filter(([key]) => key !== 'maxLength' && key !== 'description')
-    .map(([key,value]) => [key,omitMaxLength(value)]));
+    .filter(([key]) => key !== 'maxLength' && !(key === 'description' && parentKey !== 'allow_stale'))
+    .map(([key,value]) => [key,omitMaxLength(value,key)]));
 }
 export const TOOLS = VALIDATION_TOOLS.map(tool => ['pilah_evidence','pilah_verify'].includes(tool.name)
   ? {...tool,inputSchema:omitMaxLength(tool.inputSchema)}
