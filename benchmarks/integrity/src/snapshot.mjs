@@ -14,7 +14,7 @@ export async function snapshotFiles(root, paths) {
   const entries = [];
   for (const value of paths) {
     if (!validateRelativePath(value)) throw new Error(`unsafe snapshot path: ${String(value)}`);
-    const path = value.replaceAll("\\\\", "/");
+    const path = value.replaceAll("\\", "/");
     if (unique.has(path)) throw new Error(`duplicate snapshot path: ${path}`);
     unique.add(path);
     const target = resolve(realRoot, ...path.split("/"));
