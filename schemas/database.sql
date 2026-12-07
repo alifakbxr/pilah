@@ -280,3 +280,17 @@ CREATE TABLE IF NOT EXISTS task_acceptance_plans (
   UNIQUE(task_id,plan_id)
 );
 CREATE INDEX IF NOT EXISTS task_acceptance_plans_task ON task_acceptance_plans(task_id,linked_at DESC);
+
+CREATE TRIGGER IF NOT EXISTS task_acceptance_plans_guard_insert
+BEFORE INSERT ON task_acceptance_plans
+WHEN NOT EXISTS (
+  SELECT 1
+  FROM tasks t
+  JOIN acceptance_plans p ON p.id=NEW.plan_id
+  WHERE t.id=NEW.task_id
+    AND t.workspace_id=NEW.workspace_id
+    AND p.workspace_id=NEW.workspace_id
+)
+BEGIN
+  SELECT RAISE(ABORT,'task acceptance plan must bind a same-workspace task and plan');
+END;
