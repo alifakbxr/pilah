@@ -40,7 +40,7 @@ Use a frozen task with deterministic interruption points:
 - after a simulated agent/session handoff;
 - after a captured dependency changes.
 
-Each run must produce the same required artifact and pass the same independent acceptance checks. Do not tell one variant the expected implementation or acceptance answer that the other does not receive. For handoff trials, make the receiving conversation genuinely distinct and link it using the explicit task ID; do not fake continuity by reusing one conversation.
+Each run must produce the same required artifact and pass the same independent acceptance checks. Do not tell one variant the expected implementation or acceptance answer that the other does not receive. For handoff trials, make the receiving conversation genuinely distinct and link it using the explicit task ID; do not fabricate continuity by reusing one conversation.
 
 ### Capture
 

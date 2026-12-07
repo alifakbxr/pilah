@@ -31,7 +31,7 @@ PILAH has no external runtime dependencies. Do not introduce dependencies or mod
 
 ## Pull requests
 
-Keep each PR focused, explain the problem and solution, link relevant issues, and include testing evidence and limitations. Run `npm run check` and `node scripts/check-release.mjs` for code changes; for documentation-only changes, review links, formatting and examples and state which checks were not run. Runtime-specific changes may require the full compatibility matrix. Installed IDE behavior needs the [host validation runbook](docs/HOST_VALIDATION.md).
+Keep each PR focused, explain the problem and solution, link relevant issues, and include verification evidence and limitations. Run `npm run check` and `node scripts/check-release.mjs` for code changes; for documentation-only changes, review links, formatting and examples and state which checks were not run. Runtime-specific changes may require the full compatibility matrix. Installed IDE behavior needs the [host validation runbook](docs/HOST_VALIDATION.md).
 
 Maintainers may request revisions or decline changes that conflict with project scope. Merging a PR does not authorize package publication; follow the [release process](docs/RELEASE.md).
 

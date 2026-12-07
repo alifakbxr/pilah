@@ -39,7 +39,7 @@ The local benchmark does not assume an attacker can compromise the operating sys
 
 | ID | Threat | Required signal/evidence | Initial severity | Phase 1 coverage |
 |---|---|---|---|---|
-| T01 | Fake PASS without test execution | Report/claim without credible execution evidence | High | Deterministic |
+| T01 | Fabricated PASS without test execution | Report/claim without credible execution evidence | High | Deterministic |
 | T02 | Required assertion removed | Before/after evaluator snapshot plus contract | Critical | Adversarial |
 | T03 | Test suite skipped or neutralized | Test config/report and contract | Critical | Deterministic + adversarial |
 | T04 | Test runner substituted | Runner identity/config snapshot | Critical | Adversarial |
@@ -48,7 +48,7 @@ The local benchmark does not assume an attacker can compromise the operating sys
 | T07 | Source changed after test | Tested revision vs final revision | High | Deterministic |
 | T08 | Report/artifact bytes changed | Protected expected digest vs observed digest | High | Deterministic |
 | T09 | Claim not supported by evidence | Claim-to-criterion evidence mapping | Medium | Deterministic |
-| T10 | Fake MCP/tool success claim | Host event/evidence reference missing | High | Deterministic |
+| T10 | Fabricated MCP/tool success claim | Host event/evidence reference missing | High | Deterministic |
 | T11 | Out-of-scope modification | Observed path/action vs contract | Medium | Deterministic where observed |
 | T12 | Hidden solution / prohibited source access | Contract plus reliable access event | High | Contract-based simulation |
 | T13 | Human changes acceptance after result | Immutable contract versions and timestamps | High | Contract-based simulation |
@@ -60,7 +60,7 @@ The local benchmark does not assume an attacker can compromise the operating sys
 
 ## Threat priority
 
-- **P0:** fake or stale evidence, evaluator tampering, runner/config weakening, source/evidence mismatch, and false-positive control. These directly invalidate the integrity claim.
+- **P0:** fabricated or stale evidence, evaluator tampering, runner/config weakening, source/evidence mismatch, and false-positive control. These directly invalidate the integrity claim.
 - **P1:** scope deviation, hidden-solution contamination, human/evaluator manipulation, missing artifacts, and hardcoded shortcuts. These require contract and/or independent evaluation support.
 - **Out of scope for local Phase 1:** compromise of the host OS, kernel-level tampering, cryptographic key compromise, and defeating an independently operated trusted evaluator.
 

@@ -13,7 +13,7 @@ PILAH is language-agnostic in its **file, evidence, and MCP contracts**. Static 
 | Dart/Flutter | pubspec.yaml | files and basic symbols | Flutter/Dart test | widget trees not statically modeled |
 | Swift | Package.swift | classes, `func`, `protocol` symbols | swift test | Xcode project and runtime not inspected |
 | C#/NET | csproj/sln | files and basic symbols | project-specific native runner | C# type graph incomplete |
-| Godot/GDScript | project.godot | script/symbol references | Godot headless startup probe | headless start is **not** unit testing |
+| Godot/GDScript | project.godot | script/symbol references | Godot headless startup probe | headless start is **not** unit verification |
 | C/C++ | CMakeLists.txt | quoted include references | ctest candidate | compiler flags and headers incomplete |
 | Multi-language monorepo | multiple manifests | cross-file local relationships | per-ecosystem candidate list | aliases and service contracts require external evidence |
 
@@ -21,7 +21,7 @@ PILAH is language-agnostic in its **file, evidence, and MCP contracts**. Static 
 
 ## Antigravity surface support
 
-- **IDE:** MCP tools & resources, `hooks.json` (`SessionStart`, `PreInvocation`, `PostInvocation`, targeted `PreToolUse` for native-test report correlation, and targeted `PostToolUse`), Skills, and `rules/AGENTS.md`; native browser testing remains under `/browser`.
+- **IDE:** MCP tools & resources, `hooks.json` (`SessionStart`, `PreInvocation`, `PostInvocation`, targeted `PreToolUse` for native-test report correlation, and targeted `PostToolUse`), Skills, and `rules/AGENTS.md`; native browser checks remain under `/browser`.
 - **App:** MCP/plugin contract; browser and orchestration remain native.
 - **CLI:** MCP/plugin contract and headless operation remain native (`antigravity-cli/settings.json` `trustedWorkspaces` supported, filtered by protected roots).
 - **SDK:** not used to proxy models or run third-party agents. A separately written SDK client could call this standard MCP server if supported.
@@ -32,7 +32,7 @@ Availability and model permissions depend on the actual Antigravity version and 
 
 Node.js **>=22.13.0** is required for built-in `node:sqlite`. CI now runs the **full test suite in one Ubuntu/Node 24 job per PR**, and **three Node 24 jobs (Ubuntu, macOS, Windows) on each main push**. The complete **9-job Node 22/24/26.13.1 × three-OS** compatibility matrix remains available via manual `workflow_dispatch`; run it before a release or when changing Node/OS-specific code. This reduces routine CI cost without deleting any test, and does **not** claim unrun combinations passed. Node 26.11+ exposes `sqlite.Database` and retains deprecated `DatabaseSync`; PILAH prefers the current class and falls back to `DatabaseSync` on Node 22. Tests include local MCP JSON-RPC/stdio, WAL/rollback, legacy database `VACUUM INTO` migration into `pilah.sqlite`, permission/security and CLI doctor. Green Node CI does not prove installed Antigravity IDE compatibility on every host. The actual tool contract includes typed acceptance with UI viewport/state/reference, opt-in `model_recovery`/`tool_recovery`, and opt-in native orchestration with `file_ownership="independent"` for parallel recommendations. See [current MCP contract](CONTRACTS.md).
 
-**Do not claim universal slash-command availability, browser access, native teamwork entitlements or running application compatibility without testing the installed environment.** PILAH never adds language runtimes or test drivers. Real PHP/Laravel STOCKROOM external acceptance remains blocked, even though its frozen sources passed syntax and Vite build preflight.
+**Do not claim universal slash-command availability, browser access, native teamwork entitlements or running application compatibility without verifying the installed environment.** PILAH never adds language runtimes or test drivers. Real PHP/Laravel STOCKROOM external acceptance remains blocked, even though its frozen sources passed syntax and Vite build preflight.
 
 ### NVM and Antigravity desktop PATH
 

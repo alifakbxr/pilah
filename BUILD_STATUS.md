@@ -82,7 +82,7 @@ Main-push CI run [#1204](https://github.com/actions/runs/47764989540) also compl
 | Required evidence | Current state |
 |---|---|
 | H01–H08 installed-host validation in Antigravity App, IDE and CLI | **Not independently verified** |
-| Fresh, resumed, continued, handoff and subagent conversation behavior on the user's installed host | **Requires manual host testing** |
+| Fresh, resumed, continued, handoff and subagent conversation behavior on the user's installed host | **Requires manual host verification** |
 | Skill discovery, recommendation, host-read confirmation and actual model use | **Requires host-level evidence** |
 | F01–F18 independently controlled application scenarios | **Not independently verified** |
 | Matched Native/PILAH A/B benchmark with provider-reported usage and accepted outcomes | **No qualifying comparison established** |
