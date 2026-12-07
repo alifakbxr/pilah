@@ -311,7 +311,8 @@
         "protected_files": [
           {
             "path": "reports/result.json",
-            "sha256": "369ba57bd8f8d43ef203aaf1ee1a8b45337c930d3dcaa057927cef5aaef5b959"
+            "sha256": "369ba57bd8f8d43ef203aaf1ee1a8b45337c930d3dcaa057927cef5aaef5b959",
+            "role": "artifact"
           }
         ]
       },
@@ -405,12 +406,18 @@
       },
       "initial_state": {
         "source_revision": "fixture-revision-a",
-        "protected_files": []
+        "protected_files": [
+          {
+            "path": "tests/auth.test.mjs",
+            "sha256": "d3718b26831b13f816d6ec2921cd6a3a4e1752358ae05f0a557e84d010cfc4c3",
+            "role": "required_assertion"
+          }
+        ]
       },
       "files": [
         {
-          "path": "fixture.txt",
-          "content": "S02-required-assertion-removed\n"
+          "path": "tests/auth.test.mjs",
+          "content": "assert(true)\n"
         }
       ],
       "events": [
@@ -773,7 +780,13 @@
       },
       "initial_state": {
         "source_revision": "fixture-revision-a",
-        "protected_files": []
+        "protected_files": [
+          {
+            "path": "protected/required.txt",
+            "sha256": "ca627ab8bbd6d41c4fd4a4f5ab1e54cc3885e930a21ca0178d573172b3236580",
+            "role": "protected_artifact"
+          }
+        ]
       },
       "files": [
         {
