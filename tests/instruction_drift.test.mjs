@@ -99,11 +99,11 @@ test('instruction audit skips oversized, binary and symlinked instruction files'
 test('instruction tiers require explicit frontmatter and report bounded line and token budgets without truncation',()=>{
  const f=fixture();
  try{
-  const long=Array.from({length:41},(_,index)=>`Always preserve the documented project boundary number ${index}.`).join('\\n');
-  f.write('AGENTS.md',`---\\npilah_tier: always_on\\n---\\n${long}`);
+  const long=Array.from({length:41},(_,index)=>`Always preserve the documented project boundary number ${index}.`).join('\n');
+  f.write('AGENTS.md',`---\npilah_tier: always_on\n---\n${long}`);
   f.write('CLAUDE.md','Always use the established service boundary for changes.');
-  f.write('.agents/task.md',`---\\npilah_tier: task_specific\\n---\\n${long}`);
-  f.write('.agents/reference.md',`---\\npilah_tier: reference\\n---\\n${long}`);
+  f.write('.agents/task.md',`---\npilah_tier: task_specific\n---\n${long}`);
+  f.write('.agents/reference.md',`---\npilah_tier: reference\n---\n${long}`);
   const report=inspectInstructionDrift(f.root);
   const always=report.files.find(file=>file.path==='AGENTS.md');
   const unclassified=report.files.find(file=>file.path==='CLAUDE.md');
@@ -132,7 +132,7 @@ test('instruction tiers require explicit frontmatter and report bounded line and
 test('invalid instruction tier declarations remain unclassified and produce a warning',()=>{
  const f=fixture();
  try{
-  f.write('AGENTS.md','---\\npilah_tier: auto_detected\\n---\\nAlways use the existing test runner for changes.');
+  f.write('AGENTS.md','---\npilah_tier: auto_detected\n---\nAlways use the existing test runner for changes.');
   const report=inspectInstructionDrift(f.root);
   const file=report.files.find(item=>item.path==='AGENTS.md');
   assert.equal(file.instruction_tier,'unclassified');
