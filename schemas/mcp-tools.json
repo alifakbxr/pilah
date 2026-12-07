@@ -27,8 +27,7 @@
               "tokens",
               "skeleton",
               "orchestration"
-            ],
-            "default": "inspect"
+            ]
           },
           "task": {
             "type": "object",
@@ -54,15 +53,13 @@
                     "/boost",
                     "@subagent"
                   ]
-                },
-                "maxItems": 4
+                }
               },
               "workstreams": {
                 "type": "array",
                 "items": {
                   "type": "string"
-                },
-                "maxItems": 30
+                }
               },
               "dependencies": {
                 "type": "string",
@@ -73,9 +70,7 @@
                 ]
               },
               "milestones": {
-                "type": "integer",
-                "minimum": 0,
-                "maximum": 100
+                "type": "integer"
               },
               "long_horizon": {
                 "type": "boolean"
@@ -100,13 +95,10 @@
             "type": "array",
             "items": {
               "type": "string"
-            },
-            "maxItems": 6
+            }
           },
           "limit": {
-            "type": "integer",
-            "minimum": 1,
-            "maximum": 40
+            "type": "integer"
           },
           "history_scope": {
             "type": "string",
@@ -116,9 +108,7 @@
             ]
           },
           "history_limit": {
-            "type": "integer",
-            "minimum": 1,
-            "maximum": 10
+            "type": "integer"
           },
           "file": {
             "type": "string"
@@ -127,13 +117,10 @@
             "type": "array",
             "items": {
               "type": "string"
-            },
-            "maxItems": 20
+            }
           },
           "budget_tokens": {
-            "type": "integer",
-            "minimum": 250,
-            "maximum": 8000
+            "type": "integer"
           }
         }
       }
@@ -155,13 +142,10 @@
             "type": "array",
             "items": {
               "type": "string"
-            },
-            "maxItems": 200
+            }
           },
           "depth": {
-            "type": "integer",
-            "minimum": 1,
-            "maximum": 4
+            "type": "integer"
           },
           "summary": {
             "type": "boolean"
@@ -202,8 +186,7 @@
             "type": "array",
             "items": {
               "type": "string"
-            },
-            "maxItems": 200
+            }
           },
           "persist_plan": {
             "type": "boolean"
@@ -213,7 +196,6 @@
           },
           "criteria": {
             "type": "array",
-            "maxItems": 40,
             "items": {
               "oneOf": [
                 {
@@ -343,9 +325,7 @@
             "type": "string"
           },
           "limit": {
-            "type": "integer",
-            "minimum": 1,
-            "maximum": 50
+            "type": "integer"
           },
           "title": {
             "type": "string"
@@ -357,22 +337,19 @@
             "type": "array",
             "items": {
               "type": "string"
-            },
-            "maxItems": 200
+            }
           },
           "criteria": {
             "type": "array",
             "items": {
               "type": "string"
-            },
-            "maxItems": 40
+            }
           },
           "evidence_ids": {
             "type": "array",
             "items": {
               "type": "string"
-            },
-            "maxItems": 20
+            }
           },
           "hypothesis": {
             "type": "string"
@@ -438,14 +415,12 @@
           },
           "completed": {
             "type": "array",
-            "maxItems": 8,
             "items": {
               "type": "string"
             }
           },
           "next_steps": {
             "type": "array",
-            "maxItems": 8,
             "items": {
               "type": "string"
             }
@@ -457,23 +432,19 @@
             "type": "string"
           },
           "v1": {
-            "type": "integer",
-            "minimum": 0
+            "type": "integer"
           },
           "v2": {
-            "type": "integer",
-            "minimum": 1
+            "type": "integer"
           },
           "decisions": {
             "type": "array",
-            "maxItems": 8,
             "items": {
               "type": "string"
             }
           },
           "pending_tests": {
             "type": "array",
-            "maxItems": 8,
             "items": {
               "type": "string"
             }
@@ -504,9 +475,7 @@
             ]
           },
           "retry_count": {
-            "type": "integer",
-            "minimum": 0,
-            "maximum": 20
+            "type": "integer"
           },
           "role": {
             "type": "string",
@@ -541,22 +510,12 @@
           },
           "audit": {
             "type": "object",
-            "additionalProperties": false,
-            "required": [
-              "task_version",
-              "checkpoint_sequence",
-              "source_revision",
-              "review_context_sha",
-              "criteria"
-            ],
             "properties": {
               "task_version": {
-                "type": "integer",
-                "minimum": 1
+                "type": "integer"
               },
               "checkpoint_sequence": {
-                "type": "integer",
-                "minimum": 1
+                "type": "integer"
               },
               "source_revision": {
                 "type": "string"
@@ -566,118 +525,24 @@
               },
               "criteria": {
                 "type": "array",
-                "maxItems": 40,
                 "items": {
-                  "type": "object",
-                  "additionalProperties": false,
-                  "required": [
-                    "id",
-                    "status"
-                  ],
-                  "properties": {
-                    "id": {
-                      "type": "string"
-                    },
-                    "status": {
-                      "type": "string",
-                      "enum": [
-                        "pass",
-                        "fail",
-                        "inconclusive"
-                      ]
-                    },
-                    "evidence_refs": {
-                      "type": "array",
-                      "maxItems": 8,
-                      "items": {
-                        "type": "string"
-                      }
-                    },
-                    "note": {
-                      "type": "string"
-                    }
-                  }
+                  "type": "object"
                 }
               },
               "findings": {
                 "type": "array",
-                "maxItems": 3,
                 "items": {
-                  "type": "object",
-                  "additionalProperties": false,
-                  "required": [
-                    "criterion_id",
-                    "severity",
-                    "path",
-                    "line",
-                    "failure_mechanism",
-                    "impact"
-                  ],
-                  "properties": {
-                    "criterion_id": {
-                      "type": "string"
-                    },
-                    "severity": {
-                      "type": "string",
-                      "enum": [
-                        "critical",
-                        "high",
-                        "medium",
-                        "low"
-                      ]
-                    },
-                    "path": {
-                      "type": "string"
-                    },
-                    "line": {
-                      "type": "integer",
-                      "minimum": 1
-                    },
-                    "symbol": {
-                      "type": "string"
-                    },
-                    "failure_mechanism": {
-                      "type": "string"
-                    },
-                    "impact": {
-                      "type": "string"
-                    },
-                    "evidence_refs": {
-                      "type": "array",
-                      "maxItems": 8,
-                      "items": {
-                        "type": "string"
-                      }
-                    }
-                  }
+                  "type": "object"
                 }
               },
               "manual_checks": {
                 "type": "array",
-                "maxItems": 8,
                 "items": {
                   "type": "string"
                 }
               },
               "surgical_scope": {
-                "type": "object",
-                "additionalProperties": false,
-                "properties": {
-                  "files": {
-                    "type": "array",
-                    "maxItems": 20,
-                    "items": {
-                      "type": "string"
-                    }
-                  },
-                  "symbols": {
-                    "type": "array",
-                    "maxItems": 20,
-                    "items": {
-                      "type": "string"
-                    }
-                  }
-                }
+                "type": "object"
               }
             }
           }
