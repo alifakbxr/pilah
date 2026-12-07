@@ -315,7 +315,7 @@ test('task continuity through real MCP stdio: schema, explicit handoff, durable 
    id:started.body.task_id,v1:1,completed:['Stale write']});
   assert.equal(conflict.isError,true);
   const invalidSchema=await io.call('pilah_evidence',{workspace:io.work,operation:'task_handoff',
-   id:started.body.task_id,conversation_id:'mcp-fourth-session-2026',role:'worker'});
+   id:started.body.task_id,conversation_id:'mcp-fourth-session-2026',role:'owner'});
   assert.equal(invalidSchema.isError,true);
  }finally{await io.close()}
 });
