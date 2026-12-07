@@ -118,16 +118,16 @@ const VALIDATION_TOOLS = BASE_SPECS.map(s => ({name: `pilah_${s.name}`, descript
 // Keep public verify/evidence schemas compact while preserving every
 // server-side constraint. Redundant maxLength and field-description hints are
 // omitted from these two advertised schemas; private validation remains full.
-function omitPublicHints(schema, parentKey='') {
+function omitPublicHints(schema, parentKey='', toolName='') {
   if (parentKey==='audit') return {type:'object'};
-  if (Array.isArray(schema)) return schema.map(item=>omitPublicHints(item,parentKey));
+  if (Array.isArray(schema)) return schema.map(item=>omitPublicHints(item,parentKey,toolName));
   if (!schema || typeof schema !== 'object') return schema;
   return Object.fromEntries(Object.entries(schema)
-    .filter(([key]) => key !== 'maxLength' && !(key === 'maxItems' && ['criteria','changed'].includes(parentKey)) && !(key === 'description' && parentKey !== 'allow_stale'))
-    .map(([key,value]) => [key,omitPublicHints(value,key)]));
+    .filter(([key]) => key !== 'maxLength' && !(key === 'maxItems' && toolName==='pilah_verify' && ['criteria','changed'].includes(parentKey)) && !(key === 'description' && parentKey !== 'allow_stale'))
+    .map(([key,value]) => [key,omitPublicHints(value,key,toolName)]));
 }
 export const TOOLS = VALIDATION_TOOLS.map(tool => ['pilah_evidence','pilah_verify'].includes(tool.name)
-  ? {...tool,inputSchema:omitPublicHints(tool.inputSchema)}
+  ? {...tool,inputSchema:omitPublicHints(tool.inputSchema,'',tool.name)}
   : tool);
 export const TOOL_NAMES = new Set(TOOLS.map(x=>x.name));
 
