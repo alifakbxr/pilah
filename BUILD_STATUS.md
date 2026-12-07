@@ -2,10 +2,10 @@
 
 **7 December 2026 — source baseline v1.3.0 (source-only).**
 
-**Agent Harness P0/P1:** PRs [#180–#184](https://github.com/alifakbxr/pilah/pulls?q=is%3Apr+is%3Amerged+180%2C181%2C182%2C183%2C184) are merged. PR #184 passed 9/9 Node 22/24/26.13.1 × Ubuntu/macOS/Windows jobs (574 tests passed, 0 failed); merge commit `8edd19dce389b24c135d7e950ad20f733b513e05` passed the 3/3 Node 24 main-push jobs. The remaining Agent Harness gate is D6 live Maker–Checker acceptance, not source implementation. No open PRs or repository issues remained at the 7 December audit.
+**Agent Harness P0/P1:** Runtime implementation PRs [#180–#184](https://github.com/alifakbxr/pilah/pulls?q=is%3Apr+is%3Amerged+180%2C181%2C182%2C183%2C184) are merged; PR [#185](https://github.com/alifakbxr/pilah/pull/185) completed the status and acceptance documentation. PR #184 passed 9/9 Node 22/24/26.13.1 × Ubuntu/macOS/Windows jobs (574 tests passed, 0 failed); merge commit `8edd19dce389b24c135d7e950ad20f733b513e05` passed the 3/3 Node 24 main-push jobs. The subsequent documentation merge `30bec56e4c0a77a5ffaeaa87122ef68218452741` also passed post-merge CI run [#1192](https://github.com/alifakbxr/pilah/actions/runs/47759984517), 3/3 Node 24 OS jobs. The remaining Agent Harness gate is D6 live Maker–Checker acceptance, not source implementation. No open PRs or repository issues remained at the 7 December audit.
 
 
-**Source implementation merge:** PR [#154](https://github.com/alifakbxr/pilah/pull/154) merged as `faa941ddbc3b1062fcf965a7b20ee6b04bb184b2`. **Version/release metadata merge:** PR [#155](https://github.com/alifakbxr/pilah/pull/155) merged as `af7fdb512d7054f5a3bfdab7c84cacc162c78981`. Follow-up maintenance PR [#162](https://github.com/alifakbxr/pilah/pull/162) corrected schema-v2 compatibility and included Continue Chat heartbeat coverage; PR [#166](https://github.com/alifakbxr/pilah/pull/166) completed reset coverage for legacy predecessor settings and workspace grants. `main` remains source version 1.3.0; latest documented main commit: `8edd19dce389b24c135d7e950ad20f733b513e05`.
+**Source implementation merge:** PR [#154](https://github.com/alifakbxr/pilah/pull/154) merged as `faa941ddbc3b1062fcf965a7b20ee6b04bb184b2`. **Version/release metadata merge:** PR [#155](https://github.com/alifakbxr/pilah/pull/155) merged as `af7fdb512d7054f5a3bfdab7c84cacc162c78981`. Follow-up maintenance PR [#162](https://github.com/alifakbxr/pilah/pull/162) corrected schema-v2 compatibility and included Continue Chat heartbeat coverage; PR [#166](https://github.com/alifakbxr/pilah/pull/166) completed reset coverage for legacy predecessor settings and workspace grants. `main` remains source version 1.3.0; latest verified `main` commit: `30bec56e4c0a77a5ffaeaa87122ef68218452741`.
 
 **Automated CI:** the merged implementation passed the full **9/9** matrix across Ubuntu, macOS and Windows on Node 22, 24 and 26.13.1 ([run #917](https://github.com/alifakbxr/pilah/actions/runs/47314379483)). Ubuntu / Node 22 reported **497 tests passed, 0 failed**. Every matrix job completed successfully, including syntax validation, tests, skill-routing benchmark, context-retrieval benchmark, release-contract/schema checks and package tarball inspection.
 
@@ -62,7 +62,7 @@ The mode is stored in `~/.config/pilah/settings.json`. The supported read comman
 
 | Required evidence | Current state |
 |---|---|
-| H01–H07 installed-host validation in Antigravity App, IDE and CLI | **Not independently verified** |
+| H01–H08 installed-host validation in Antigravity App, IDE and CLI | **Not independently verified** |
 | Fresh, resumed, continued, handoff and subagent conversation behavior on the user's installed host | **Requires manual host testing** |
 | Skill discovery, recommendation, host-read confirmation and actual model use | **Requires host-level evidence** |
 | F01–F18 independently controlled application scenarios | **Not independently verified** |
