@@ -1,6 +1,6 @@
 # Agent Harness Upgrade — P0/P1 Technical Design
 
-**Status:** Proposed design; implementation not started  
+**Status:** P0 merged; P1 implementation in progress (SQLite v3 foundation and canonical progress log)  
 **Baseline:** `@aliip/pilah@1.3.0`, `main` at `855f6a20dbb62b0294045e0b0506814a800912bd`  
 **Companion:** [Architecture Gap Analysis](AGENT_HARNESS_GAP_ANALYSIS.md)
 
@@ -335,7 +335,7 @@ Proposed additions (names are design candidates, not implemented schema):
 - Validate workspace equality in application code because existing plan/run records are workspace-scoped.
 - Do not copy evidence payloads; use existing evidence IDs and run criteria JSON.
 
-The schema currently labels itself version 2. The implementation must inspect the actual migration/reconciliation path before selecting the next schema version. Do not assume adding a column to the DDL alone upgrades existing user databases.
+The pre-P1 schema was version 2. P1 upgrades it additively to version 3. The implementation must inspect the actual migration/reconciliation path before selecting the next schema version. Do not assume adding a column to the DDL alone upgrades existing user databases.
 
 ### 6.3 Derived state, not duplicated status
 
