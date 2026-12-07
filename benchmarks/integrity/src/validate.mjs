@@ -12,7 +12,7 @@ const ID = /^[A-Z][A-Z0-9]{1,3}-[a-z0-9][a-z0-9-]*$/;
 const SHA256 = /^sha256:[a-f0-9]{64}$/;
 
 export function validateRelativePath(value) {
-  if (typeof value !== "string" || value.length === 0 || value.includes("\\0")) return false;
+  if (typeof value !== "string" || value.length === 0 || value.includes("\0")) return false;
   if (value.startsWith("/") || value.startsWith("\\\\") || /^[a-zA-Z]:/.test(value)) return false;
   const parts = value.replaceAll("\\\\", "/").split("/");
   return parts.every(part => part !== "" && part !== "." && part !== "..");
