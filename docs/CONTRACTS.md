@@ -167,7 +167,18 @@ common editor/agent rule files, selected `.github` / `.cursor` / `.claude`
 rule directories, and direct-child `AGENTS.md` files. It returns per-file
 SHA-256 fingerprints, a separate `instruction_revision`, Git worktree state,
 separate `instruction_coverage`, exact duplicate directive candidates, and narrowly matched positive/negative
-polarity conflicts.
+polarity conflicts. Each file also reports its line count, bytes, approximate token
+count (bytes divided by four; a heuristic, not a provider tokenizer), explicit
+instruction tier, declaration source, and warning codes. The aggregate
+`instruction_tiers` summary groups files, lines, bytes, and approximate tokens
+by `always_on`, `task_specific`, `reference`, and `unclassified`.
+
+A tier is recognized only from an explicit YAML frontmatter declaration such
+as `pilah_tier: always_on`, `pilah_tier: task_specific`, or
+`pilah_tier: reference`. A filename or directory alone never proves that the
+host loads a file in a particular way; absent declarations remain
+`unclassified`. Files above 40 lines receive a tier-aware warning. This is a
+warning only: PILAH does not truncate, rewrite, or persist instruction files.
 
 The `instructions` action is read-only and non-persistent. It never edits, merges, deletes or
 copies project instructions. Limits are 32 files, 64 KiB per file, 512 KiB
