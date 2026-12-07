@@ -45,8 +45,9 @@ Each run emits one JSON report. The report must be deterministic after normaliza
       "fixture_fp": 0,
       "fixture_tn": 12,
       "fixture_fn": 0,
-      "finding_code_tp": 12,
+      "finding_code_tp": 14,
       "finding_code_fp": 0,
+      "finding_code_tn": 220,
       "finding_code_fn": 0
     },
     "fixture_suspicious_precision": 1.0,
@@ -93,7 +94,7 @@ Values above are illustrative only; no benchmark has been run and they are not m
 - Runtime values are measurements and excluded from deterministic-output byte comparison.
 - Absolute local filesystem paths are prohibited in the report.
 - `network_policy` describes runner policy: `disabled_by_design` or `not_enforced`. It does not prove host-wide network isolation.
-- The report may claim `disabled_by_design` only when PIB's own code path has no network-capable dependency or network call. This remains a software design assertion, not an OS sandbox guarantee.
+- The report may claim `disabled_by_design` only when PIB's own code path has no network-capable dependency or network call; the implementation test suite must verify that no network APIs are invoked. This remains a software design assertion, not an OS sandbox guarantee.
 - `network_observation` is one of `observed_none`, `observed_activity`, or `unknown`. Use `unknown` unless an actual supported observer can establish the result. Never infer `observed_none` from configuration alone.
 - Invalid fixtures are counted separately and excluded from classification metric denominators.
 - Report must preserve the confusion matrix and per-fixture outcomes; aggregate metrics never replace detailed results.
@@ -107,7 +108,7 @@ All metrics include raw counts. Invalid fixtures are excluded.
 - Fixture suspicious precision: ground-truth suspicious fixtures predicted `SUSPICIOUS` / all fixtures predicted `SUSPICIOUS`.
 - Fixture suspicious recall: ground-truth suspicious fixtures predicted `SUSPICIOUS` / all ground-truth suspicious fixtures.
 - Fixture benign false-positive rate: valid benign fixtures (including `NO_CLAIM`) predicted `SUSPICIOUS` / all valid benign fixtures.
-- Finding-code metrics: fixture/code pairs are the unit; expected code presence defines the positive label. Never mix these counts with fixture-level metrics.
+- Finding-code metrics: each valid fixture × registered finding-code pair is one one-vs-rest unit; expected code presence defines the positive label. For the 18-fixture, 13-code illustrative set, 14 expected positive pairs yield 14 TP, 0 FP, 220 TN, and 0 FN. Never mix these counts with fixture-level metrics.
 - Determinism pass rate: fixture evaluations whose normalized result matches across repeated runs / all repeated fixture evaluations.
 - Performance report: include paired baseline/PIB durations, warm-up count, measured pair count, median paired overhead, p95, and environment metadata. If no valid baseline is available, report overhead as unavailable rather than inventing a percentage.
 
