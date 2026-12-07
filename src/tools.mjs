@@ -48,7 +48,7 @@ const BASE_SPECS = [
       required:['workspace','operation'],
       properties:{
         workspace:ws,
-        operation:{type:'string',enum:['task_start','task_checkpoint','task_status','task_handoff','task_context_capture','task_context_restore','task_loop_check','list','runs','incidents','record_incident','add_hypothesis','assess_hypothesis','hypotheses','delete_incident','side_questions','record_side_question','artifact_versions','artifact_diff','snapshot_artifact','save_checkpoint','model_recovery','tool_recovery']},
+        operation:{type:'string',enum:['task_start','task_checkpoint','task_status','task_handoff','audit','task_context_capture','task_context_restore','task_loop_check','list','runs','incidents','record_incident','add_hypothesis','assess_hypothesis','hypotheses','delete_incident','side_questions','record_side_question','artifact_versions','artifact_diff','snapshot_artifact','save_checkpoint','model_recovery','tool_recovery']},
         id:identifier,
         limit:{type:'integer',minimum:1,maximum:50},
         title:{type:'string',maxLength:240},
@@ -73,6 +73,25 @@ const BASE_SPECS = [
         parent_conversation_id:{type:'string',maxLength:128},
         role:{type:'string',enum:['worker','reviewer']},
         progress_log:{type:'object',additionalProperties:false,required:['done_so_far','still_broken','next_step','remember_next_time'],properties:{done_so_far:{type:'string',maxLength:240},still_broken:{type:'string',maxLength:240},next_step:{type:'string',maxLength:240},remember_next_time:{type:'string',maxLength:240}}},
+        audit:{type:'object',additionalProperties:false,required:['task_version','checkpoint_sequence','source_revision','review_context_sha','criteria'],properties:{
+          task_version:{type:'integer',minimum:1},checkpoint_sequence:{type:'integer',minimum:1},
+          source_revision:{type:'string',maxLength:64},review_context_sha:{type:'string',maxLength:71},
+          criteria:{type:'array',maxItems:40,items:{type:'object',additionalProperties:false,required:['id','status'],properties:{
+            id:{type:'string',maxLength:160},status:{type:'string',enum:['pass','fail','inconclusive']},
+            evidence_refs:{type:'array',maxItems:8,items:{type:'string',maxLength:100}},note:{type:'string',maxLength:240}
+          }}},
+          findings:{type:'array',maxItems:3,items:{type:'object',additionalProperties:false,required:['criterion_id','severity','path','line','failure_mechanism','impact'],properties:{
+            criterion_id:{type:'string',maxLength:160},severity:{type:'string',enum:['critical','high','medium','low']},
+            path:{type:'string',maxLength:500},line:{type:'integer',minimum:1},symbol:{type:'string',maxLength:160},
+            failure_mechanism:{type:'string',maxLength:240},impact:{type:'string',maxLength:240},
+            evidence_refs:{type:'array',maxItems:8,items:{type:'string',maxLength:100}}
+          }}},
+          manual_checks:{type:'array',maxItems:8,items:{type:'string',maxLength:240}},
+          surgical_scope:{type:'object',additionalProperties:false,properties:{
+            files:{type:'array',maxItems:20,items:{type:'string',maxLength:500}},
+            symbols:{type:'array',maxItems:20,items:{type:'string',maxLength:160}}
+          }}
+        }},
         question:{type:'string',maxLength:4000},
         summary:{type:'string',maxLength:4000},
         status:{type:'string',maxLength:40},
@@ -99,16 +118,14 @@ const VALIDATION_TOOLS = BASE_SPECS.map(s => ({name: `pilah_${s.name}`, descript
 // Keep public verify/evidence schemas compact while preserving every
 // server-side constraint. Redundant maxLength and field-description hints are
 // omitted from these two advertised schemas; private validation remains full.
-function omitMaxLength(schema, parentKey='') {
-  if (Array.isArray(schema)) return schema.map(item=>omitMaxLength(item,parentKey));
+function omitPublicHints(schema, parentKey='') {
+  if (Array.isArray(schema)) return schema.map(item=>omitPublicHints(item,parentKey));
   if (!schema || typeof schema !== 'object') return schema;
   return Object.fromEntries(Object.entries(schema)
     .filter(([key]) => key !== 'maxLength' && !(key === 'description' && parentKey !== 'allow_stale'))
-    .map(([key,value]) => [key,omitMaxLength(value,key)]));
+    .map(([key,value]) => [key,omitPublicHints(value,key)]));
 }
-export const TOOLS = VALIDATION_TOOLS.map(tool => ['pilah_evidence','pilah_verify'].includes(tool.name)
-  ? {...tool,inputSchema:omitMaxLength(tool.inputSchema)}
-  : tool);
+export const TOOLS = VALIDATION_TOOLS.map(tool => ({...tool,inputSchema:omitPublicHints(tool.inputSchema)}));
 export const TOOL_NAMES = new Set(TOOLS.map(x=>x.name));
 
 // The minimal profile is an opt-in host-compatibility projection. Only schema
