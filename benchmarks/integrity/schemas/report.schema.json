@@ -199,7 +199,8 @@
           "expected_state",
           "actual_state",
           "expected_findings",
-          "actual_findings"
+          "actual_findings",
+          "match"
         ],
         "properties": {
           "fixture_id": {
@@ -240,6 +241,9 @@
             "items": {
               "type": "string"
             }
+          },
+          "match": {
+            "type": "boolean"
           }
         },
         "additionalProperties": true
