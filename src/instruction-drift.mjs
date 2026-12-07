@@ -51,9 +51,9 @@ function parseDirectives(text,rel,remaining=MAX_DIRECTIVES){
  return out;
 }
 function classifyInstructionTier(content){
- const frontmatter=/^---\\r?\\n([\\s\\S]*?)\\r?\\n---(?:\\r?\\n|$)/.exec(content.slice(0,4096));
+ const frontmatter=/^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/.exec(content.slice(0,4096));
  if(!frontmatter)return {tier:'unclassified',source:'not_declared',invalid:false};
- const declaration=/^pilah_tier\\s*:\\s*([A-Za-z_-]+)\\s*$/mi.exec(frontmatter[1]);
+ const declaration=/^pilah_tier\s*:\s*([A-Za-z_-]+)\s*$/mi.exec(frontmatter[1]);
  if(!declaration)return {tier:'unclassified',source:'not_declared',invalid:false};
  const value=declaration[1].toLowerCase();
  if(!INSTRUCTION_TIERS.has(value))return {tier:'unclassified',source:'invalid_declaration',invalid:true};
@@ -107,7 +107,7 @@ export function inspectInstructionDrift(root){
    if(totalBytes+stat.size>MAX_TOTAL_BYTES)continue;
    if(bytes.includes(0))continue;
    const content=bytes.toString('utf8');
-   const lines=content.split(/\\r?\\n/).length;
+   const lines=content.split(/\r?\n/).length;
    const tier=classifyInstructionTier(content);
    const approxTokens=Math.ceil(bytes.length/4);
    const warnings=[];
