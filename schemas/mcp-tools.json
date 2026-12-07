@@ -242,8 +242,7 @@
                       "type": "string"
                     },
                     "test_name": {
-                      "type": "string",
-                      "description": "Exact test name."
+                      "type": "string"
                     },
                     "blocked": {
                       "type": "boolean"
@@ -287,9 +286,6 @@
                     },
                     "source_revision": {
                       "type": "string"
-                    },
-                    "description": {
-                      "type": "string"
                     }
                   }
                 }
@@ -303,8 +299,7 @@
             "type": "string"
           },
           "allow_stale": {
-            "type": "boolean",
-            "description": "stale reports never pass."
+            "type": "boolean"
           }
         }
       }
@@ -414,8 +409,7 @@
             "type": "string"
           },
           "expected_criterion_id": {
-            "type": "string",
-            "description": "Named test; not causal proof."
+            "type": "string"
           },
           "plan_id": {
             "type": "string"
@@ -426,8 +420,7 @@
               "supports",
               "refutes",
               "inconclusive"
-            ],
-            "description": "Agent report, not proof."
+            ]
           },
           "observation": {
             "type": "string"
