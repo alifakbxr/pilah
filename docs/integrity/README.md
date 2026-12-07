@@ -2,7 +2,7 @@
 
 **Phase 0 status:** Complete and merged  
 **Phase 0 merge commit:** `06be74586d45476df35fc12073759a193daa30a8`  
-**Phase 1 status:** Initial deterministic benchmark implementation available on the Phase 1 implementation PR  
+**Phase 1 status:** Deterministic benchmark implementation merged to `main` (PR #178)  
 **Benchmark mode:** Local, offline, deterministic  
 **Active defense:** Hybrid; advisory by default  
 **Scope:** Agent integrity and human/evaluation integrity
