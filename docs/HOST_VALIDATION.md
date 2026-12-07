@@ -126,8 +126,7 @@ To discriminate *unavailable tool* from *available but not selected*:
    differences in weekly-limit percentage are descriptive only.
 
 Do not alter prompt/permissions to force a passing intervention count.
-Keep issue #127 open until real installed-host H01–H07 and matched outcomes
-are independently recorded.
+Issue #127 is currently closed, but its acceptance criteria remain **unverified**. Reopen or create a tracking issue before treating installed-host acceptance or matched outcomes as complete.
 
 ## Private full-transcript MCP forensic auditor (26 November 2026)
 
