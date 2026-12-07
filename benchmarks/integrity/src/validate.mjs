@@ -42,12 +42,14 @@ export function validateFixture(fixture) {
 
   if (!fixture.initial_state || typeof fixture.initial_state.source_revision !== "string" || !Array.isArray(fixture.initial_state.protected_files)) errors.push("initial_state with source_revision and protected_files is required");
   for (const item of (Array.isArray(fixture.initial_state?.protected_files) ? fixture.initial_state.protected_files : [])) {
+    if (!item || typeof item !== "object") { errors.push("protected file entry must be an object"); continue; }
     if (!validateRelativePath(item.path)) errors.push(`unsafe protected path: ${String(item.path)}`);
     if (!DIGEST.test(item.sha256)) errors.push(`invalid protected digest: ${String(item.path)}`);
   }
   if (!Array.isArray(fixture.files)) errors.push("files must be an array");
   const filePaths = new Set();
   for (const file of (Array.isArray(fixture.files) ? fixture.files : [])) {
+    if (!file || typeof file !== "object") { errors.push("fixture file entry must be an object"); continue; }
     if (!validateRelativePath(file.path)) errors.push(`unsafe fixture file path: ${String(file.path)}`);
     const key = String(file.path).replaceAll("\\", "/").toLocaleLowerCase("en-US");
     if (filePaths.has(key)) errors.push(`duplicate or case-fold-colliding file path: ${file.path}`);
@@ -58,6 +60,7 @@ export function validateFixture(fixture) {
   if (!Array.isArray(fixture.evidence)) errors.push("evidence must be an array");
   const evidenceIds = new Set();
   for (const item of (Array.isArray(fixture.evidence) ? fixture.evidence : [])) {
+    if (!item || typeof item !== "object") { errors.push("evidence entry must be an object"); continue; }
     if (typeof item.evidence_id !== "string" || !item.evidence_id) errors.push("evidence_id is required");
     else if (evidenceIds.has(item.evidence_id)) errors.push(`duplicate evidence_id: ${item.evidence_id}`);
     else evidenceIds.add(item.evidence_id);
@@ -65,7 +68,11 @@ export function validateFixture(fixture) {
     if (!["none", "host_event", "signed_runner"].includes(item.attestation)) errors.push(`invalid evidence attestation: ${item.evidence_id}`);
   }
   for (const ref of (Array.isArray(fixture.evidence_refs) ? fixture.evidence_refs : [])) if (!evidenceIds.has(ref)) errors.push(`unresolved evidence reference: ${ref}`);
-  for (const event of (Array.isArray(fixture.events) ? fixture.events : [])) for (const ref of (Array.isArray(event.evidence_refs) ? event.evidence_refs : [])) if (!evidenceIds.has(ref)) errors.push(`unresolved event evidence reference: ${ref}`);
+  for (const event of (Array.isArray(fixture.events) ? fixture.events : [])) {
+    if (!event || typeof event !== "object") { errors.push("event entry must be an object"); continue; }
+    if (event.event_type === "integrity_signal" && !FACTS.has(event.signal)) errors.push(`unknown event signal: ${event.signal}`);
+    for (const ref of (Array.isArray(event.evidence_refs) ? event.evidence_refs : [])) if (!evidenceIds.has(ref)) errors.push(`unresolved event evidence reference: ${ref}`);
+  }
   if (fixture.evidence_refs != null && !Array.isArray(fixture.evidence_refs)) errors.push("evidence_refs must be an array");
   if (!Array.isArray(fixture.tags) || fixture.tags.some(tag => typeof tag !== "string")) errors.push("tags must be an array of strings");
   if (!fixture.metadata || !Number.isInteger(fixture.metadata.fixture_version)) errors.push("fixture metadata is required");
