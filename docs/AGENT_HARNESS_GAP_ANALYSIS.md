@@ -184,3 +184,10 @@ P0 should not add a new runtime, new database tables, or automatic workers.
 - [Instruction drift implementation](../src/instruction-drift.mjs)
 - [Task continuity implementation](../src/task-continuity.mjs)
 - [Verification implementation](../src/verification.mjs)
+
+
+## 10. Design gate disposition
+
+D1, D2, D3, D5, D7, and D8 now have explicit source-backed decisions. D4 has been measured and is a hard blocker for public schema expansion: the standard four-tool `tools/list` payload is 6,487 bytes against a 6,500-byte ceiling, leaving only 13 bytes. Reduce it to 6,200 bytes or less before adding P1 input fields. D6 remains pending live Antigravity host acceptance and cannot be closed by CI.
+
+See [Agent Harness Design Gate Decisions](AGENT_HARNESS_DESIGN_DECISIONS.md) for exact contracts, schema measurements, migration behavior, evidence policy, and the required D6 host test.
