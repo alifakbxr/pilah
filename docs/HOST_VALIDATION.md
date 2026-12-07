@@ -52,6 +52,7 @@ Restart Antigravity after changing plugin files or reinstalling so the host relo
 | H05 | A stale or missing native test report → handoff remains `stale`/`unknown`/`partial` | Original report, run provenance and non-PASS outcome |
 | H06 | A real UI or stateful bug → native terminal/browser test runs, PILAH does not claim independent proof | Test report, actual interactions, source revision and unmet assertions |
 | H07 | Always-On enabled → SessionStart policy appears; high-confidence Skill guidance is eligible only in an authorized workspace; Continue Chat refreshes the same session heartbeat | Sanitized hook observations, dashboard timestamp before/after continuation, and actual prompt/tool trace |
+| H08 | Start a new conversation, continue it, use a safe file-read tool, then run a harmless command → the ledger records supported lifecycle and tool events | Refreshed dashboard snapshot shows SessionStart, PreInvocation, PostInvocation, PostToolUse and supported PreToolUse events; inspect `~/.config/pilah/data/hook-events/` locally to confirm metadata-only records and no prompt, args, source contents or workspace paths |
 
 **Frozen control variables:** same source SHA, Antigravity version, model, effort, permissions and tool availability for Native and PILAH. Evaluate at least five counterbalanced runs per configuration. Keep raw captures private and use `benchmarks/ab-evaluate.mjs` on explicitly supplied final CLI usage. Do not treat its results as independently accepted when `comparability.ready=false`.
 
@@ -59,7 +60,7 @@ Restart Antigravity after changing plugin files or reinstalling so the host relo
 
 A host PASS requires real CLI/IDE test evidence for each scenario, not a generated summary. Record `completed`, `failed`, `partial`, `stale`, `unknown` or `not_tested`; never translate missing observations into PASS. The independent STOCKROOM F01–F18 suite and signed release authorization remain separate gates.
 
-**Current status (6 December 2026):** clean GitHub reinstall, plugin enabled state, strict CLI validation, 516 local tests, and the four-tool MCP stdio contract are confirmed. H01–H07 live App/IDE/CLI acceptance remains **not independently verified**. Do not publish or claim measured token savings.
+**Current status (7 December 2026):** repository CI validates source behavior and the hook-ledger regression tests, but this does not establish delivery from an installed Antigravity process. H01–H08 live App/IDE/CLI acceptance remains **not independently verified** until an operator captures the required host evidence. Do not publish or claim measured token savings.
 
 ## Antigravity IDE 2.8.0 extension cases (operator-run; not CI proof)
 
