@@ -30,11 +30,14 @@ function validateProgressLog(value){
  }
  return result;
 }
+function renderProgressLog(value){
+ return value?PROGRESS_LOG_KEYS.map(key=>key+': '+value[key]).join('\\n'):null;
+}
 function parse(row){
  if(!row)return null;
  const progressLog=row.progress_log_json?JSON.parse(row.progress_log_json):null;
  return {...row,completed:JSON.parse(row.completed_json),pending:JSON.parse(row.pending_json),decisions:JSON.parse(row.decisions_json),acceptance_criteria:JSON.parse(row.acceptance_json),
-  progress_log:progressLog,progress_log_source:progressLog?'canonical':'legacy_fields_only',
+  progress_log:progressLog,progress_log_summary:renderProgressLog(progressLog),progress_log_source:progressLog?'canonical':'legacy_fields_only',
   progress_log_json:undefined,completed_json:undefined,pending_json:undefined,decisions_json:undefined,acceptance_json:undefined};
 }
 export function startTask(store,workspaceId,{goal,conversationId=null,phase='planning',acceptanceCriteria=[]}={}){
@@ -80,7 +83,7 @@ export function checkpointTask(store,workspaceId,{taskId,expectedVersion,sourceR
   store.run('UPDATE tasks SET version=?,phase=?,status=?,updated_at=? WHERE id=? AND workspace_id=? AND version=?',
    nextVersion,phase||task.phase,status||task.status,at,taskId,workspaceId,expectedVersion);
   store.run('DELETE FROM task_checkpoints WHERE task_id=? AND sequence NOT IN (SELECT sequence FROM task_checkpoints WHERE task_id=? ORDER BY sequence DESC LIMIT 20)',taskId,taskId);
-  return {task_id:taskId,sequence:seq,version:nextVersion,status:status||task.status,phase:phase||task.phase,source_revision:sourceRevision,progress_log:canonicalProgressLog,progress_log_source:canonicalProgressLog?'canonical':'legacy_fields_only',verified:false,updated_at:at};
+  return {task_id:taskId,sequence:seq,version:nextVersion,status:status||task.status,phase:phase||task.phase,source_revision:sourceRevision,progress_log:canonicalProgressLog,progress_log_summary:renderProgressLog(canonicalProgressLog),progress_log_source:canonicalProgressLog?'canonical':'legacy_fields_only',verified:false,updated_at:at};
  });
 }
 export function getTask(store,workspaceId,{taskId,conversationId=null}={}){
