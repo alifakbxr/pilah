@@ -35,7 +35,7 @@ export function validateApprovals(events, { contractDigest } = {}) {
   const stream = validateEventStream(events);
   const issues = [];
   if (stream.errors.length) return { state: "UNVERIFIED", issues: stream.errors.map(reason => ({ state: "UNVERIFIED", reason })), temporal_consistent: false };
-  if (!stream.temporal_consistent) issues.push({ state: "UNVERIFIED", reason: "trusted_occurred_at_conflicts_with_sequence" });
+  if (!stream.temporal_consistent) return { state: "UNVERIFIED", issues: [{ state: "UNVERIFIED", reason: "trusted_occurred_at_conflicts_with_sequence" }], temporal_consistent: false };
   const approvals = new Map(), consumed = new Set();
   for (const event of stream.ordered) {
     if (event.event_type === "approval_granted") {
