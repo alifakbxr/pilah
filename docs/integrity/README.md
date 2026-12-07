@@ -100,4 +100,4 @@ The approved Phase 1 design is implemented initially as a deterministic fixture 
 - [Fixture Catalog](./PHASE_1_FIXTURE_CATALOG.md): 18 proposed fixtures across five categories.
 - [Report Schema](./PHASE_1_REPORT_SCHEMA.md): versioned JSON output, reproducibility constraints, and metric denominators.
 
-The initial runner evaluates normalized, non-executable scenario facts. Separate unit-tested helpers cover safe static-file materialization, SHA-256 snapshots, event ordering, and approval binding. These helpers are not yet wired into the 18-fixture runner or a live host observer, and they do not establish provenance authenticity. See [PIB runner and implementation boundary](./PHASE_1_IMPLEMENTATION.md).
+The runner evaluates normalized, non-executable scenario facts and signals, materializes fixture text in isolated temporary directories, snapshots declared protected files, and validates event ordering and approval binding. Fixture assertions remain authored inputs, not live host observations or independent provenance attestations. See [PIB runner and implementation boundary](./PHASE_1_IMPLEMENTATION.md).
