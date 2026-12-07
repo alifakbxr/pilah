@@ -20,11 +20,12 @@ const RULES = Object.freeze({
 
 const PRECEDENCE = ["SUSPICIOUS", "NOT_OBSERVABLE", "UNVERIFIED", "VERIFIED"];
 
-export function evaluateFixture(fixture) {
+export function evaluateFixture(fixture, { extraFacts = [] } = {}) {
   if (fixture.expected.evaluation_outcome === "NO_CLAIM") {
     return { fixture_id: fixture.fixture_id, evaluation_outcome: OUTCOMES[1], assurance_state: null, finding_codes: [], evidence_refs: [] };
   }
-  const codes = [...new Set(fixture.facts.map(fact => RULES[fact]).filter(Boolean))].sort();
+  const eventFacts = (fixture.events ?? []).filter(event => event?.event_type === "integrity_signal").map(event => event.signal);
+  const codes = [...new Set([...fixture.facts, ...eventFacts, ...extraFacts].map(fact => RULES[fact]).filter(Boolean))].sort();
   const states = codes.map(code => FINDINGS[code].state);
   const assurance_state = PRECEDENCE.find(state => states.includes(state)) ?? "VERIFIED";
   return {
