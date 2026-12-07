@@ -211,8 +211,7 @@
             "type": "array",
             "items": {
               "type": "string"
-            },
-            "maxItems": 200
+            }
           },
           "persist_plan": {
             "type": "boolean"
@@ -220,9 +219,11 @@
           "plan_id": {
             "type": "string"
           },
+          "task_id": {
+            "type": "string"
+          },
           "criteria": {
             "type": "array",
-            "maxItems": 40,
             "items": {
               "oneOf": [
                 {
