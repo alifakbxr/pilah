@@ -1,6 +1,6 @@
 # PIB Phase 1 Benchmark Report Contract
 
-**Status:** Proposed schema contract; no runtime report writer exists yet.
+**Status:** Versioned report contract; the Phase 1 runner emits the v1 classification and metric fields. Performance timing remains unmeasured.
 
 ## Report requirements
 
@@ -116,3 +116,9 @@ All metrics include raw counts. Invalid fixtures are excluded.
 Undefined ratios serialize as `null` when their denominator is zero.
 
 The report must include both raw counts and ratios so small sample sizes remain visible. For suspicious precision/recall, count fixtures, not individual emitted finding records. Per-code metrics use fixture/code pairs and are reported separately.
+
+## Initial runner implementation notes
+
+The runner emits the normative classification fields above, including `four_state_confusion_matrix`, raw `counts`, fixture-level suspicious precision/recall/F1, finding-code exact-match rate, benign false-positive rate, macro-F1, and `determinism_pass_rate`. It also emits per-state and nested metric detail for auditability.
+
+`median_fixture_runtime_ms` and `p95_fixture_runtime_ms` are currently `null`, not zero: the paired baseline/PIB performance protocol has not yet been implemented. No runtime overhead claim should be made until that protocol is run and its paired samples are included in a report.
