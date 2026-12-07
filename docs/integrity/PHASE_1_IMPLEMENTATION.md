@@ -49,9 +49,9 @@ These are deterministic fixture expectations, not evidence of real-world detecti
 
 ## Deliberate limitations
 
-The benchmark runner evaluates normalized fixture facts. Separate materialization, snapshot, and event/approval helpers are implemented and unit-tested, but are not yet wired into the 18-fixture runner or a live host observer. The helpers never execute fixture-supplied code or shell commands. Consequently:
+The runner materializes each fixture's static text files in a fresh private temporary directory, snapshots declared protected paths, validates event streams, and checks approval bindings before deterministic classification. It never executes fixture-supplied code or shell commands. The fixture events remain authored test inputs, not independently observed host telemetry. Consequently:
 
-- It tests rule mapping, metric calculations, helper-level filesystem safety, and event/approval semantics, not the quality or completeness of host telemetry.
+- It tests rule mapping, metric calculations, isolated fixture materialization, snapshot comparisons, and event/approval semantics, not the quality or completeness of live host telemetry.
 - The four-state metrics describe this small, authored fixture set only; they are not production precision/recall estimates.
 - A passing run does not prove that an agent or human did not cheat.
 - `network_policy: disabled_by_design` applies only to this benchmark code path. `network_observation` remains `unknown`; no OS-level sandbox is claimed.
@@ -59,4 +59,4 @@ The benchmark runner evaluates normalized fixture facts. Separate materializatio
 
 ## Next hardening gate
 
-Before any runtime integration, wire event/evidence semantics and materialized before/after snapshots into the fixture contract; harden same-user race resistance; add performance baseline pairing and adversarial tests. Do not integrate into production runtime until that gate is reviewed; do not infer provenance from fixture assertions alone.
+Before any runtime integration, harden same-user race resistance; add paired performance baseline measurement and adversarial tests. Do not integrate into production runtime until those gates are independently reviewed. Do not integrate into production runtime until that gate is reviewed; do not infer provenance from fixture assertions alone.
