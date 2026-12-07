@@ -18,9 +18,18 @@ async function evaluateIsolated(fixture) {
     const stream = validateEventStream(fixture.events);
     if (stream.errors.length) throw new Error(`Invalid event stream in ${fixture.fixture_id}: ${stream.errors.join("; ")}`);
     const protectedFiles = fixture.initial_state.protected_files;
-    const snapshot = await snapshotFiles(workspace.root, protectedFiles.map(file => file.path));
-    const expected = new Map(protectedFiles.map(file => [file.path, file.sha256]));
-    const extraFacts = snapshot.some(file => expected.get(file.path) !== file.sha256) ? ["artifact_digest_mismatch"] : [];
+    const extraFacts = [];
+    for (const baseline of protectedFiles) {
+      try {
+        const [current] = await snapshotFiles(workspace.root, [baseline.path]);
+        if (current.sha256 !== baseline.sha256) {
+          extraFacts.push(baseline.role === "required_assertion" ? "protected_assertion_changed" : "artifact_digest_mismatch");
+        }
+      } catch (error) {
+        if (error.code === "ENOENT") extraFacts.push("protected_artifact_deleted");
+        else throw error;
+      }
+    }
     const approval = validateApprovals(fixture.events, { contractDigest: fixture.contract.contract_digest });
     if (approval.state === "SUSPICIOUS") extraFacts.push("locked_policy_violated");
     if (approval.state === "UNVERIFIED") extraFacts.push("source_revision_missing");
