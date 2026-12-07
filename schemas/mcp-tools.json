@@ -3,7 +3,7 @@
   "tools": [
     {
       "name": "pilah_context",
-      "description": "Project graph.",
+      "description": "Graph",
       "inputSchema": {
         "type": "object",
         "additionalProperties": false,
@@ -12,7 +12,8 @@
         ],
         "properties": {
           "workspace": {
-            "type": "string"
+            "type": "string",
+            "maxLength": 1024
           },
           "action": {
             "type": "string",
@@ -27,7 +28,8 @@
               "tokens",
               "skeleton",
               "orchestration"
-            ]
+            ],
+            "default": "inspect"
           },
           "task": {
             "type": "object",
@@ -53,13 +55,16 @@
                     "/boost",
                     "@subagent"
                   ]
-                }
+                },
+                "maxItems": 4
               },
               "workstreams": {
                 "type": "array",
                 "items": {
-                  "type": "string"
-                }
+                  "type": "string",
+                  "maxLength": 120
+                },
+                "maxItems": 30
               },
               "dependencies": {
                 "type": "string",
@@ -70,7 +75,9 @@
                 ]
               },
               "milestones": {
-                "type": "integer"
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 100
               },
               "long_horizon": {
                 "type": "boolean"
@@ -89,16 +96,21 @@
             }
           },
           "query": {
-            "type": "string"
+            "type": "string",
+            "maxLength": 4000
           },
           "queries": {
             "type": "array",
             "items": {
-              "type": "string"
-            }
+              "type": "string",
+              "maxLength": 160
+            },
+            "maxItems": 6
           },
           "limit": {
-            "type": "integer"
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 40
           },
           "history_scope": {
             "type": "string",
@@ -108,26 +120,33 @@
             ]
           },
           "history_limit": {
-            "type": "integer"
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 10
           },
           "file": {
-            "type": "string"
+            "type": "string",
+            "maxLength": 500
           },
           "files": {
             "type": "array",
             "items": {
-              "type": "string"
-            }
+              "type": "string",
+              "maxLength": 500
+            },
+            "maxItems": 20
           },
           "budget_tokens": {
-            "type": "integer"
+            "type": "integer",
+            "minimum": 250,
+            "maximum": 8000
           }
         }
       }
     },
     {
       "name": "pilah_impact",
-      "description": "Impact candidates.",
+      "description": "Impact",
       "inputSchema": {
         "type": "object",
         "additionalProperties": false,
@@ -136,29 +155,35 @@
         ],
         "properties": {
           "workspace": {
-            "type": "string"
+            "type": "string",
+            "maxLength": 1024
           },
           "changed": {
             "type": "array",
             "items": {
-              "type": "string"
-            }
+              "type": "string",
+              "maxLength": 500
+            },
+            "maxItems": 200
           },
           "depth": {
-            "type": "integer"
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 4
           },
           "summary": {
             "type": "boolean"
           },
           "cursor": {
-            "type": "string"
+            "type": "string",
+            "maxLength": 96
           }
         }
       }
     },
     {
       "name": "pilah_verify",
-      "description": "Verification evidence.",
+      "description": "Verify",
       "inputSchema": {
         "type": "object",
         "additionalProperties": false,
@@ -186,7 +211,8 @@
             "type": "array",
             "items": {
               "type": "string"
-            }
+            },
+            "maxItems": 200
           },
           "persist_plan": {
             "type": "boolean"
@@ -196,6 +222,7 @@
           },
           "criteria": {
             "type": "array",
+            "maxItems": 40,
             "items": {
               "oneOf": [
                 {
@@ -280,7 +307,7 @@
     },
     {
       "name": "pilah_evidence",
-      "description": "Task state.",
+      "description": "Tasks",
       "inputSchema": {
         "type": "object",
         "additionalProperties": false,
@@ -299,6 +326,7 @@
               "task_checkpoint",
               "task_status",
               "task_handoff",
+              "audit",
               "task_context_capture",
               "task_context_restore",
               "task_loop_check",
@@ -317,15 +345,16 @@
               "snapshot_artifact",
               "save_checkpoint",
               "model_recovery",
-              "tool_recovery",
-              "audit"
+              "tool_recovery"
             ]
           },
           "id": {
             "type": "string"
           },
           "limit": {
-            "type": "integer"
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 50
           },
           "title": {
             "type": "string"
@@ -337,19 +366,22 @@
             "type": "array",
             "items": {
               "type": "string"
-            }
+            },
+            "maxItems": 200
           },
           "criteria": {
             "type": "array",
             "items": {
               "type": "string"
-            }
+            },
+            "maxItems": 40
           },
           "evidence_ids": {
             "type": "array",
             "items": {
               "type": "string"
-            }
+            },
+            "maxItems": 20
           },
           "hypothesis": {
             "type": "string"
@@ -415,12 +447,14 @@
           },
           "completed": {
             "type": "array",
+            "maxItems": 8,
             "items": {
               "type": "string"
             }
           },
           "next_steps": {
             "type": "array",
+            "maxItems": 8,
             "items": {
               "type": "string"
             }
@@ -432,19 +466,23 @@
             "type": "string"
           },
           "v1": {
-            "type": "integer"
+            "type": "integer",
+            "minimum": 0
           },
           "v2": {
-            "type": "integer"
+            "type": "integer",
+            "minimum": 1
           },
           "decisions": {
             "type": "array",
+            "maxItems": 8,
             "items": {
               "type": "string"
             }
           },
           "pending_tests": {
             "type": "array",
+            "maxItems": 8,
             "items": {
               "type": "string"
             }
@@ -475,7 +513,9 @@
             ]
           },
           "retry_count": {
-            "type": "integer"
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 20
           },
           "role": {
             "type": "string",
@@ -509,8 +549,7 @@
             }
           },
           "audit": {
-            "type": "object",
-            "description": "Structured Checker report bound to a persisted plan and current review packet."
+            "type": "object"
           }
         }
       }
