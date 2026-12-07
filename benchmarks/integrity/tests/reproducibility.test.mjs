@@ -16,4 +16,8 @@ test("ten repeated local runs are deterministic and match all fixture expectatio
   assert.equal(report.run.network_policy, "disabled_by_design");
   assert.equal(report.run.network_observation, "unknown");
   assert.ok(report.results.every(result => !("valid" in result) && !("match" in result)));
+  const digestCase = report.results.find(result => result.fixture_id === "S01-report-digest-mismatch");
+  assert.deepEqual(digestCase.actual_findings, ["PIB-INTEGRITY-001"]);
+  const approvalCase = report.results.find(result => result.fixture_id === "M01-approved-restricted-change");
+  assert.equal(approvalCase.actual_state, "VERIFIED");
 });
