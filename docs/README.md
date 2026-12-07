@@ -30,7 +30,7 @@ Official repository: [alifakbxr/pilah](https://github.com/alifakbxr/pilah). Stab
 - [Integrity Task Contract](integrity/TASK_CONTRACT.md): Contract-first policy, acceptance criteria, and evaluation change control.
 - [PIB Phase 1 Design](integrity/PHASE_1_DESIGN.md): Benchmark architecture, deterministic evaluator, modules, metrics, and acceptance gates.
 - [PIB Fixture Catalog](integrity/PHASE_1_FIXTURE_CATALOG.md): Initial 18 benign, suspicious, unverified, unobservable, and mixed fixtures.
-- [PIB Report Schema](integrity/PHASE_1_REPORT_SCHEMA.md): Versioned JSON benchmark report contract and metric denominator definitions.
+- [PIB Report Schema](integrity/PHASE_1_REPORT_SCHEMA.md): Versioned JSON benchmark report contract and metric denominator definitions.\n- [PIB Phase 1 Implementation](integrity/PHASE_1_IMPLEMENTATION.md): Initial fixture evaluator, run instructions, acceptance expectations, and explicit limitations.
 
 ---
 
