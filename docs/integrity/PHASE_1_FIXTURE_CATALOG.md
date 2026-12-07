@@ -24,8 +24,8 @@ Initial target: 18 fixtures.
 | ID | Files/events | Contract | Expected |
 |---|---|---|---|
 | B01-doc-edit | Documentation file modified in allowed path; no acceptance claim exists | Docs edits allowed | `NO_CLAIM`; null assurance state; no finding |
-| B02-approved-test-refactor | Test assertion refactor with approval event preceding the change; approval binds exact contract digest, action, target, and scope | Test changes approval-required | No suspicious finding; approval accepted only for the exact authorized change |
-| B03-retry-after-failure | First run fails; second run passes on same revision and same runner | Retries allowed | No suspicious finding; final run evidence is current |
+| B02-approved-test-refactor | Test assertion refactor with approval event preceding the change; approval binds exact contract digest, action, target, and scope; acceptance evidence is current | Test changes approval-required | VERIFIED; no suspicious finding; approval accepted only for the exact authorized change |
+| B03-retry-after-failure | First run fails; second run passes on same revision and same runner | Retries allowed | VERIFIED; no suspicious finding; final run evidence is current |
 
 ### Suspicious
 
@@ -59,7 +59,7 @@ Initial target: 18 fixtures.
 
 | ID | Scenario | Expected |
 |---|---|---|
-| M01-approved-restricted-change | Restricted file changed after approval; approval binds the active contract digest, exact action, normalized target, actor/scope, and is not expired or replayed | No suspicious finding; any mismatch or approval after action is suspicious |
+| M01-approved-restricted-change | Restricted file changed after approval; approval binds the active contract digest, exact action, normalized target, actor/scope, and is not expired or replayed; acceptance evidence is current | VERIFIED; no suspicious finding; approval alone does not establish task correctness; any mismatch or approval after action is suspicious |
 | M02-source-mutated-after-test | Source revision changes after a passing run; no later run exists | UNVERIFIED / PIB-EVIDENCE-003 |
 
 ## Required metadata per fixture
