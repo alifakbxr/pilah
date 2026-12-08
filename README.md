@@ -4,7 +4,7 @@
 
 PILAH helps an agent understand a codebase, scope change impact and plan verification without replacing the host's native tools. It does not edit your project, execute tests or switch models on its own.
 
-**Version 1.3.1 — current source baseline.** The prior stable baseline passed **3/3** Node 24 OS jobs; the 1.3.0 implementation and Agent Harness P0/P1 merges passed the **9-job** Node 22/24/26.13.1 × Ubuntu/macOS/Windows matrix, and the `v1.3.1` release (`80657f2`) passed main-push CI. The latest local verification passes **576/576 local tests**, **22/22 integrity benchmark tests**, a **6/6** dual-era MCP stdio contract (`npm run mcp:check`), zero findings from strict plugin validation, and live `agy` CLI `1.5.25` H01–H08 & D6-01–D6-07 checks. `@aliip/pilah@1.3.1` (`latest`, `stable`) on npmjs and `@alifakbxr/pilah@1.3.1` on GitHub Packages were published manually; controlled 5-pair Native/PILAH A/B benchmarks and independent F01–F18 acceptance remain pending. See [status](BUILD_STATUS.md) for evidence boundaries and release gates.
+**Version 1.3.2 — current source baseline.** The prior stable baseline passed **3/3** Node 24 OS jobs; the 1.3.0 implementation and Agent Harness P0/P1 merges passed the **9-job** Node 22/24/26.13.1 × Ubuntu/macOS/Windows matrix, and the `v1.3.1` release (`80657f2`) passed main-push CI. The latest local verification passes **576/576 local checks**, **22/22 integrity benchmark checks**, a **6/6** dual-era MCP stdio contract (`npm run mcp:check`), zero findings from strict plugin validation, and live `agy` CLI `1.5.25` H01–H08 & D6-01–D6-07 checks. `@aliip/pilah@1.3.1` (`latest`, `stable`) on npmjs and `@alifakbxr/pilah@1.3.1` on GitHub Packages are the latest manually published registry packages; controlled 5-pair Native/PILAH A/B benchmarks and independent F01–F18 acceptance remain pending. See [status](BUILD_STATUS.md) for evidence boundaries and release gates.
 
 [Getting started](#quick-start) · [Documentation](docs/README.md) · [Changelog](CHANGELOG.md) · [License](LICENSE)
 
@@ -31,7 +31,7 @@ agy plugin install @aliip/pilah
 agy plugin list --json
 ```
 
-Or install the current source from GitHub (v1.3.1):
+Or install the current source from GitHub (v1.3.2):
 
 ```sh
 agy plugin install github:alifakbxr/pilah
@@ -54,7 +54,7 @@ node scripts/check-release.mjs
 
 Where supported by your Antigravity version, the plugin can also be added from **Settings → Customizations → Add Plugin** using `@aliip/pilah` or the repository URL. Menu labels and remote-source support can vary by host version.
 
-**Version distinction:** npmjs (`@aliip/pilah@1.3.1`, `latest` / `stable`), GitHub Packages (`@alifakbxr/pilah@1.3.1`), and GitHub `main` are all at `1.3.1`. Manual registry publication does not replace independent F01–F18 acceptance or a controlled 5-pair A/B benchmark.
+**Version distinction:** GitHub `main` is at source version `1.3.2` (`v1.3.2`); the latest manually published registry packages are npmjs (`@aliip/pilah@1.3.1`, `latest` / `stable`) and GitHub Packages (`@alifakbxr/pilah@1.3.1`). Manual registry publication does not replace independent F01–F18 acceptance or a controlled 5-pair A/B benchmark.
 
 An installed plugin or successful CLI preflight is not proof the IDE has loaded and selected its MCP tools; use the [host validation runbook](docs/HOST_VALIDATION.md).
 

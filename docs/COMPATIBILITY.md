@@ -28,7 +28,7 @@ PILAH is language-agnostic in its **file, evidence, and MCP contracts**. Static 
 
 Availability and model permissions depend on the actual Antigravity version and account; PILAH never assumes universal `/swarm` or `/teamwork` in IDE.
 
-## Runtime and evidence compatibility (PILAH 1.3.1)
+## Runtime and evidence compatibility (PILAH 1.3.2)
 
 Node.js **>=22.13.0** is required for built-in `node:sqlite`. CI now runs the **full test suite in one Ubuntu/Node 24 job per PR**, and **three Node 24 jobs (Ubuntu, macOS, Windows) on each main push**. The complete **9-job Node 22/24/26.13.1 × three-OS** compatibility matrix remains available via manual `workflow_dispatch`; run it before a release or when changing Node/OS-specific code. This reduces routine CI cost without deleting any test, and does **not** claim unrun combinations passed. Node 26.11+ exposes `sqlite.Database` and retains deprecated `DatabaseSync`; PILAH prefers the current class and falls back to `DatabaseSync` on Node 22. Tests include local MCP JSON-RPC/stdio, WAL/rollback, legacy database `VACUUM INTO` migration into `pilah.sqlite`, permission/security and CLI doctor. Green Node CI does not prove installed Antigravity IDE compatibility on every host. The actual tool contract includes typed acceptance with UI viewport/state/reference, opt-in `model_recovery`/`tool_recovery`, and opt-in native orchestration with `file_ownership="independent"` for parallel recommendations. See [current MCP contract](CONTRACTS.md).
 
@@ -56,7 +56,7 @@ Run `npm run mcp:check` from the source checkout to test the local JSON-RPC hand
 
 ### Skill inclusion versus plugin MCP availability
 
-The v1.3.1 source builds on the v1.3.0 resumed-task-aware Skill guidance, bounded recommendation deduplication, and privacy-safe hook status with deduplicated `read_file` hooks, dashboard P0/P1 upgrades, and modularized path guards. See [Agent Skills discovery](SKILL_DISCOVERY.md) for the documented App/CLI/IDE path matrix, deduplication rules and activation limitations.
+The v1.3.2 source builds on v1.3.1 (resumed-task-aware Skill guidance, bounded recommendation deduplication, deduplicated `read_file` hooks, dashboard P0/P1 upgrades, and modularized path guards) by adding interactive `PreInvocation` loop advisories, a 5-stage Hook Pipeline UI with filter pills and plain-language descriptions, and the `pilah hooks` CLI inspector. See [Agent Skills discovery](SKILL_DISCOVERY.md) for the documented App/CLI/IDE path matrix, deduplication rules and activation limitations.
 
 An enabled plugin and four green MCP tools do not imply the PILAH skill metadata is in the **current** agent context. Antigravity may exclude skills through a global `~/.gemini/config/skills.json`, workspace `.agents/skills.json`, or subagent context filtering. Run `node scripts/pilah.mjs doctor` to inspect the **global manifest only** (`skill_discovery`), then check `/skills` in the actual IDE/CLI session and `agy plugin validate --strict`. `/skills reload` refreshes CLI discovery without invoking an PILAH MCP tool. Do not automatically remove exclusions or duplicate the skill in a second location. An `Excluded` indicator is not by itself proof of an MCP server outage or evidence that the model would choose PILAH when included.
 

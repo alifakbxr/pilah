@@ -2,6 +2,18 @@
 
 All notable PILAH source changes are documented here. Versions in this file describe source manifests; a version bump or Git merge alone does **not** establish a published package, installed-host validation, or independent release approval.
 
+## [1.3.2] - 2026-12-08
+
+### Improved
+
+- **Clearer `SessionStart` Always-On banner (`scripts/hook.mjs`):** Reformatted `ALWAYS_ON_POLICY` into a concise bulleted banner (`[PILAH Always-On] Active.`) explaining when to stay native-first, when to run a scoped `pilah_context` call, and active guardrails while remaining within the 350-character budget.
+- **Interactive `PreInvocation` Skill & Loop advisories (`src/skill-guidance.mjs`):**
+  - Updated Skill recommendation banners (`[PILAH PreInvocation] Matched guides for this step`) with workspace and active task phase context.
+  - Wired `analyzeTaskActivity()` into `PreInvocation` so `always-on` sessions surface deduplicated `[PILAH Loop Advisory]` hints when an explicitly linked task hits repeated file reads, repeated edits, repeated failing commands, repeated errors, or high activity without a checkpoint.
+- **Interactive Hook Pipeline & Filter UI in Dashboard (`src/mcp-app.mjs`):** Added a 5-stage visual Hook Pipeline Strip (`SessionStart` → `PreInvocation` → `PreToolUse` → `PostToolUse` → `PostInvocation`) with live counts, interactive filter pills (`All`, `SessionStart`, `PreInvocation`, `Tool Hooks`, `PostInvocation`), and a plain-language **"What PILAH did"** column in *Recent hook observations*.
+- **Live Hook Inspector CLI (`scripts/pilah.mjs`):** Added `pilah hooks [--limit 15]` (and updated CLI help) to inspect active mode, skill guidance status, stage counts, and human-readable recent hook events.
+- **Documentation & release consistency:** Aligned release metadata, CLI help output, and documentation terminology across the repository.
+
 ## [1.3.1] - 2026-12-07
 
 ### Fixed & Improved
