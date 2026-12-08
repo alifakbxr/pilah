@@ -234,6 +234,32 @@ export class Store {
     });
     return revision;
   }
+  persistIncrementalSnapshot(wsId,snapshot,git,env,changedFiles,changedPaths,deltaNodes,deltaEdges){
+    let revision;
+    this.transaction(()=>{
+      revision=this.insertRevision(wsId,snapshot,git,env);
+      const upsertFile=this.db.prepare('INSERT INTO files(workspace_id,path,content_sha,language,bytes,revision_id,mtime_ms,ctime_ms) VALUES(?,?,?,?,?,?,?,?) ON CONFLICT(workspace_id,path) DO UPDATE SET content_sha=excluded.content_sha,language=excluded.language,bytes=excluded.bytes,revision_id=excluded.revision_id,mtime_ms=excluded.mtime_ms,ctime_ms=excluded.ctime_ms');
+      const delNodes=this.db.prepare('DELETE FROM nodes WHERE workspace_id=? AND file_path=?');
+      const delEdges=this.db.prepare('DELETE FROM edges WHERE workspace_id=? AND source_file=?');
+      const upsertNode=this.db.prepare('INSERT INTO nodes(workspace_id,id,kind,label,file_path,line,basis,revision_id) VALUES(?,?,?,?,?,?,?,?) ON CONFLICT(workspace_id,id) DO UPDATE SET kind=excluded.kind,label=excluded.label,file_path=excluded.file_path,line=excluded.line,basis=excluded.basis,revision_id=excluded.revision_id');
+      const insEdge=this.db.prepare('INSERT OR IGNORE INTO edges(workspace_id,id,source,target,kind,basis,state,source_file,revision_id) VALUES(?,?,?,?,?,?,?,?,?)');
+      for(const x of changedFiles){
+        upsertFile.run(wsId,x.path,x.hash,x.language,x.bytes,revision,x.mtime_ms??null,x.ctime_ms??null);
+      }
+      for(const p of changedPaths){
+        delNodes.run(wsId,p);
+        delEdges.run(wsId,p);
+      }
+      for(const x of deltaNodes){
+        upsertNode.run(wsId,x.id,x.kind,x.label,x.path||null,x.line||null,x.basis||'source',revision);
+      }
+      for(const x of deltaEdges){
+        insEdge.run(wsId,x.id,x.from,x.to,x.kind,x.basis||'source',x.state||'observed',x.file||null,revision);
+      }
+      this.run('UPDATE workspaces SET indexed_revision_id=? WHERE id=?',revision,wsId);
+    });
+    return revision;
+  }
   // Local privacy control: only rows associated with an explicitly authorized
   // workspace. Unscoped historical notes and project artifacts on disk remain untouched.
   workspaceDataCounts(workspace){

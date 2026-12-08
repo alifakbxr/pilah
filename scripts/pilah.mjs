@@ -19,6 +19,8 @@ import {routeWorkflow} from '../src/workflow-router.mjs';
 import {checkHost} from './host-check.mjs';
 import {readHookObservations} from '../src/hook-ledger.mjs';
 import {readSkillGuidanceStatus} from '../src/hook-status.mjs';
+import {filterToolOutput} from '../src/output-filter.mjs';
+import {assessTaskIntegrity} from '../src/integrity-verifier.mjs';
 
 // Treat active session metadata as untrusted local input: no symlinks,
 // oversized data or non-object payloads. This may describe a *different*
@@ -38,6 +40,8 @@ if(!cmd||['help','--help','-h'].includes(cmd)){
   console.log(`PILAH CLI - Project Intelligence, Logic, Analysis & Handoffs\n
 Commands:\n  doctor [--public]          inspect runtime, workspace trust and mode (redacted sharing option)
   hooks [--limit 15]         show live hook pipeline summary and recent metadata-only events
+  filter [--kind auto|git_status|git_diff|test_output|build_log|search_output|generic] [--max-lines 80] [--json] compress verbose stdin/file tool output while preserving errors
+  integrity <workspace> <task_id> [--complexity low|medium|high] run 4-layer deterministic & behavioral task integrity assessment
   host-check                 explicitly validate CLI and plugin listing; NOT live IDE acceptance
   mode [always-on|on-demand|status] get or set active PILAH mode (default: on-demand)
   toggle                     switch between always-on and on-demand
@@ -70,6 +74,40 @@ try{
   if(cmd==='export-redacted'){
     if(argv.length)throw Error('Usage: pilah export-redacted');
     print(exportRedacted());
+  }
+  else if(cmd==='filter'){
+    let kind='auto',maxLines=80,maxChars=6000,asJson=false,filePath=null;
+    for(let i=0;i<argv.length;i++){
+      if(argv[i]==='--kind'&&argv[i+1])kind=argv[++i];
+      else if(argv[i].startsWith('--kind='))kind=argv[i].slice(7);
+      else if(argv[i]==='--max-lines'&&argv[i+1])maxLines=Number(argv[++i]);
+      else if(argv[i].startsWith('--max-lines='))maxLines=Number(argv[i].slice(12));
+      else if(argv[i]==='--max-chars'&&argv[i+1])maxChars=Number(argv[++i]);
+      else if(argv[i].startsWith('--max-chars='))maxChars=Number(argv[i].slice(12));
+      else if(argv[i]==='--json')asJson=true;
+      else if(!argv[i].startsWith('-')&&!filePath)filePath=argv[i];
+    }
+    const raw=filePath?fs.readFileSync(filePath,'utf8'):fs.readFileSync(0,'utf8');
+    const filtered=filterToolOutput(raw,{kind,maxLines,maxChars});
+    if(asJson)print(filtered);
+    else process.stdout.write(filtered.output+'\n');
+  }
+  else if(cmd==='integrity'){
+    let complexity='medium';
+    const pos=[];
+    for(let i=0;i<argv.length;i++){
+      if(argv[i]==='--complexity'&&argv[i+1])complexity=argv[++i];
+      else if(argv[i].startsWith('--complexity='))complexity=argv[i].slice(13);
+      else if(!argv[i].startsWith('-'))pos.push(argv[i]);
+    }
+    const [ws,taskId]=pos;
+    if(!ws||!taskId)throw new Error('Usage: pilah integrity <workspace> <task_id> [--complexity low|medium|high]');
+    const engine=new Engine();
+    try{
+      const root=requireAuthorizedWorkspace(ws);
+      const wsId=engine.store.register(root);
+      print(assessTaskIntegrity(engine.store,wsId,{taskId,complexity}));
+    }finally{engine.close();}
   }
   else if(cmd==='hooks'){
     const limitIdx=argv.indexOf('--limit');

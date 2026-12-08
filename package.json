@@ -48,6 +48,7 @@
     "mcp:check": "node scripts/mcp-check.mjs",
     "syntax": "node scripts/check-syntax.mjs",
     "benchmark:context": "node benchmarks/context-retrieval.mjs",
+    "benchmark:harness": "node benchmarks/harness-bench.mjs",
     "benchmark:integrity": "node benchmarks/integrity/run.mjs"
   }
 }

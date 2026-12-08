@@ -263,6 +263,82 @@ function resolveImport(rel,imp,known,language,aliases){
   return candidates.find(s=>known.has(s))||null;
 }
 function featureOf(rel){let n=path.basename(rel).replace(/\.(test|spec|unit|integration)\b/ig,'').replace(/(_test|_spec|Test)\b/g,'').replace(/\.[^.]+$/,'');return n.toLowerCase().replace(/(controller|service|component|handler|model|repository|screen|page|view|store|routes|route)$/,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||'root'}
+export const isAliasConfigPath=rel=>/(^|\/)(?:composer|tsconfig|jsconfig)\.json$/.test(String(rel||''));
+export const isManifestPath=rel=>manifestName.test(path.basename(String(rel||'')));
+export function extractFileGraphDelta(index,changedPaths){
+  const changedSet=new Set(changedPaths);
+  const files=index.files;
+  const known=new Set(files.map(f=>f.path));
+  const nonTestByFeature=new Map();
+  for(const f of files){
+    if(manifestName.test(path.basename(f.path))||isTestFile(f.path))continue;
+    const feature=featureOf(f.path);
+    if(!nonTestByFeature.has(feature))nonTestByFeature.set(feature,[]);
+    nonTestByFeature.get(feature).push(f);
+  }
+  const configured=localConfigAliases(files);
+  const nodes=[],edges=[],featIds=new Set();
+  const addEdge=(from,to,kind,basis='source',state='observed',file=null)=>{const id=sha256(from+'|'+to+'|'+kind).slice(0,36);edges.push({id,from,to,kind,basis,state,file})};
+  for(const f of files){
+    if(!changedSet.has(f.path))continue;
+    const fid='file:'+f.path;const isTest=isTestFile(f.path);
+    nodes.push({id:fid,kind:isTest?'test':'file',label:f.path,path:f.path,basis:'source'});
+    if(manifestName.test(path.basename(f.path)))continue;
+    const feature=featureOf(f.path);const ftid='feature:'+feature;
+    if(!featIds.has(ftid)){featIds.add(ftid);nodes.push({id:ftid,kind:'feature',label:feature,basis:'derived'})}
+    addEdge(fid,ftid,'CONTRIBUTES_TO','filename-derived','derived',f.path);
+    const ext=path.extname(f.path);
+    for(const sym of extractSymbols(f.text,ext)){const sid='symbol:'+f.path+':'+sym.name+':'+sym.line;nodes.push({id:sid,kind:'symbol',label:sym.name,path:f.path,line:sym.line,basis:'source'});addEdge(fid,sid,'DECLARES','source','observed',f.path)}
+    for(const imp of importsFrom(f.text,f.language,ext)){const target=resolveImport(f.path,imp,known,f.language,configured);if(target)addEdge(fid,'file:'+target,'IMPORTS','static-import','observed',f.path)}
+    if(isTest){
+      const targets=nonTestByFeature.get(feature)||[];
+      for(const target of targets.slice(0,12))addEdge(fid,'file:'+target.path,'MAY_TEST','naming-heuristic','derived',f.path);
+    }
+  }
+  return {nodes,edges:[...new Map(edges.map(x=>[x.id,x])).values()]};
+}
+export function patchGraph(index,existingNodes,existingEdges,changedPaths){
+  const changedSet=new Set(changedPaths);
+  const files=index.files;
+  const known=new Set(files.map(f=>f.path));
+  const nonTestByFeature=new Map();
+  for(const f of files){
+    if(manifestName.test(path.basename(f.path))||isTestFile(f.path))continue;
+    const feature=featureOf(f.path);
+    if(!nonTestByFeature.has(feature))nonTestByFeature.set(feature,[]);
+    nonTestByFeature.get(feature).push(f);
+  }
+  const configured=localConfigAliases(files);
+  const nodes=[];
+  for(const n of existingNodes){
+    if(n.file_path&&changedSet.has(n.file_path))continue;
+    nodes.push({id:n.id,kind:n.kind,label:n.label,path:n.file_path||undefined,line:n.line||undefined,basis:n.basis||'source'});
+  }
+  const edges=[];
+  for(const e of existingEdges){
+    if(e.source_file&&changedSet.has(e.source_file))continue;
+    edges.push({id:e.id,from:e.source,to:e.target,kind:e.kind,basis:e.basis||'source',state:e.state||'observed',file:e.source_file||null});
+  }
+  const featIds=new Set(nodes.filter(n=>n.kind==='feature').map(n=>n.id));
+  const addEdge=(from,to,kind,basis='source',state='observed',file=null)=>{const id=sha256(from+'|'+to+'|'+kind).slice(0,36);edges.push({id,from,to,kind,basis,state,file})};
+  for(const f of files){
+    if(!changedSet.has(f.path))continue;
+    const fid='file:'+f.path;const isTest=isTestFile(f.path);
+    nodes.push({id:fid,kind:isTest?'test':'file',label:f.path,path:f.path,basis:'source'});
+    if(manifestName.test(path.basename(f.path)))continue;
+    const feature=featureOf(f.path);const ftid='feature:'+feature;
+    if(!featIds.has(ftid)){featIds.add(ftid);nodes.push({id:ftid,kind:'feature',label:feature,basis:'derived'})}
+    addEdge(fid,ftid,'CONTRIBUTES_TO','filename-derived','derived',f.path);
+    const ext=path.extname(f.path);
+    for(const sym of extractSymbols(f.text,ext)){const sid='symbol:'+f.path+':'+sym.name+':'+sym.line;nodes.push({id:sid,kind:'symbol',label:sym.name,path:f.path,line:sym.line,basis:'source'});addEdge(fid,sid,'DECLARES','source','observed',f.path)}
+    for(const imp of importsFrom(f.text,f.language,ext)){const target=resolveImport(f.path,imp,known,f.language,configured);if(target)addEdge(fid,'file:'+target,'IMPORTS','static-import','observed',f.path)}
+    if(isTest){
+      const targets=nonTestByFeature.get(feature)||[];
+      for(const target of targets.slice(0,12))addEdge(fid,'file:'+target.path,'MAY_TEST','naming-heuristic','derived',f.path);
+    }
+  }
+  return {nodes,edges:[...new Map(edges.map(x=>[x.id,x])).values()]};
+}
 export function createGraph(index){
   let files=index.files,nodes=[],edges=[],byPath=new Map(files.map(f=>[f.path,f])),featIds=new Map();const known=new Set(byPath.keys());
   const nonTestByFeature=new Map(),configured=localConfigAliases(files);

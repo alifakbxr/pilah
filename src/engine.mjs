@@ -3,7 +3,7 @@ import path from 'node:path';
 import os from 'node:os';
 import {Store,uniqueId} from './storage.mjs';
 import {requireAuthorizedWorkspace,sha256,cleanError,safeFile,getCompactMode,getHomeDir,isSamePath,isSameOrDescendantPath,readSafeJsonFile} from './security.mjs';
-import {discover,createGraph,snapshotOf,gitHead,discoverTestCommands} from './scanner.mjs';
+import {discover,createGraph,extractFileGraphDelta,isAliasConfigPath,isManifestPath,snapshotOf,gitHead,discoverTestCommands} from './scanner.mjs';
 import {contextQuery,batchContextQuery,analyzeImpact,shortGraphSummary,validateChangedPaths} from './graph.mjs';
 import {planVerification,assessVerification,listEvidence,freshness,verifyHandoff} from './verification.mjs';
 import {estimateTokens,getSessionTokenUsage,analyzeWorkspaceTokens,skeletonizeCode} from './tokens.mjs';
@@ -18,6 +18,8 @@ import {saveRecoveryCheckpoint,recoveryStatus} from './model-recovery.mjs';
 import {startTask,checkpointTask,getTask,linkTaskAgent} from './task-continuity.mjs';
 import {auditTaskReview,validateTaskPlanScope} from './task-audit.mjs';
 import {captureTaskContext,restoreTaskContext} from './task-context.mjs';
+import {selectAdaptiveStrategy} from './adaptive-strategy.mjs';
+import {assessTaskIntegrity} from './integrity-verifier.mjs';
 import {analyzeTaskActivity} from './task-activity.mjs';
 import {inspectInstructionDrift,collectInstructionLearnings} from './instruction-drift.mjs';
 import {planContext} from './context-planner.mjs';
@@ -93,16 +95,36 @@ export class Engine {
     });
     const rebuildIndex=!current||current.snapshot_sha!==snapshot||
       workspaceState?.indexed_revision_id!==current.id||!cacheMatchesIndex;
-    let revision;
+    let revision, incrementalRebuild=false, parsedFiles=0;
     if(rebuildIndex){
-      for(const f of index.files){
-        if(f.text===null){
-          try{f.text=fs.readFileSync(safeFile(root,f.path),'utf8')}catch{f.text=''}
+      const sameFileSet=Boolean(current&&workspaceState?.indexed_revision_id===current.id&&cachedFiles.size===index.files.length&&index.files.every(f=>cachedFiles.has(f.path)));
+      const changedFiles=sameFileSet?index.files.filter(f=>{const c=cachedFiles.get(f.path);return !c||c.hash!==f.hash||c.bytes!==f.bytes;}):[];
+      const canPatch=this.store.persistIndex===Store.prototype.persistIndex&&sameFileSet&&changedFiles.length>0&&changedFiles.length<=Math.max(25,Math.floor(index.files.length*0.25))&&changedFiles.every(f=>!isAliasConfigPath(f.path)&&!isManifestPath(f.path));
+      if(canPatch){
+        const changedPaths=changedFiles.map(f=>f.path);
+        for(const f of changedFiles){
+          if(f.text===null){try{f.text=fs.readFileSync(safeFile(root,f.path),'utf8')}catch{f.text=''}}
         }
+        // Load tiny local alias configs (tsconfig/jsconfig/composer) if present and not yet read.
+        for(const f of index.files){
+          if(f.text===null&&isAliasConfigPath(f.path)){try{f.text=fs.readFileSync(safeFile(root,f.path),'utf8')}catch{f.text=''}}
+        }
+        const delta=extractFileGraphDelta(index,changedPaths);
+        revision=this.store.persistIncrementalSnapshot(wsId,snapshot,git,{os:os.platform(),arch:os.arch(),node:process.versions.node},
+          changedFiles.map(({text,...rest})=>rest),changedPaths,delta.nodes,delta.edges);
+        incrementalRebuild=true;
+        parsedFiles=changedFiles.length;
+      }else{
+        for(const f of index.files){
+          if(f.text===null){
+            try{f.text=fs.readFileSync(safeFile(root,f.path),'utf8')}catch{f.text=''}
+          }
+        }
+        const graph=createGraph(index);
+        revision=this.store.persistSnapshot(wsId,snapshot,git,{os:os.platform(),arch:os.arch(),node:process.versions.node},
+          index.files.map(({text,...rest})=>rest),graph.nodes,graph.edges);
+        parsedFiles=index.files.length;
       }
-      const graph=createGraph(index);
-      revision=this.store.persistSnapshot(wsId,snapshot,git,{os:os.platform(),arch:os.arch(),node:process.versions.node},
-        index.files.map(({text,...rest})=>rest),graph.nodes,graph.edges);
     }else{
       revision=current.id;
       // A content-identical edit updates ctime but not the source revision.
@@ -121,7 +143,7 @@ export class Engine {
         });
       }
     }
-    return {root,wsId,revision,index,git,snapshot,skipped:index.skipped,scan_stats:{...index.scan_stats,sync_duration_ms:Math.round((performance.now()-scanStarted)*100)/100},source_integrity_complete:index.integrityComplete!==false};
+    return {root,wsId,revision,index,git,snapshot,skipped:index.skipped,scan_stats:{...index.scan_stats,incremental_rebuild:incrementalRebuild,parsed_files:parsedFiles,sync_duration_ms:Math.round((performance.now()-scanStarted)*100)/100},source_integrity_complete:index.integrityComplete!==false};
   }
   resolveMeta(workspace){
     const root=requireAuthorizedWorkspace(workspace),wsId=this.store.register(root);
@@ -142,7 +164,15 @@ export class Engine {
       const s=this.sync(workspace,{verifyIntegrity:true});
       const planned=planContext(this.store,s.wsId,{task:query,seedFiles:files,budgetTokens:budget_tokens,compact});
       const workflow=planTaskWorkflow({task:query,scope_known:files.length>0});
-      return {workspace_id:s.wsId,revision:s.revision,git_head:s.git,read_only:true,...planned,workflow};
+      const adaptive_strategy=selectAdaptiveStrategy({
+        task:query,
+        repoFiles:s.index?.files?.length||0,
+        affectedFiles:planned.selected_files?.length||files.length,
+        complexity:workflow.complexity,
+        risk:workflow.risk,
+        scopeKnown:files.length>0
+      });
+      return {workspace_id:s.wsId,revision:s.revision,git_head:s.git,read_only:true,...planned,workflow,adaptive_strategy};
     }
     if(action==='tokens'&&history_scope==='all'){
       // This must be an explicit tokens action. Do not walk private transcripts
@@ -572,7 +602,11 @@ export class Engine {
     }
     if(operation==='task_context_capture')return captureTaskContext(this.store,wsId,s.root,{taskId:id,expectedVersion:v1,sourceRevision:s.revision,paths});
     if(operation==='task_context_restore')return restoreTaskContext(this.store,wsId,s.root,{taskId:id,currentRevision:s.revision});
-    if(operation==='task_loop_check')return analyzeTaskActivity(this.store,wsId,{taskId:id});
+    if(operation==='task_loop_check'){
+      const activity=analyzeTaskActivity(this.store,wsId,{taskId:id});
+      const integrity_assessment=assessTaskIntegrity(this.store,wsId,{taskId:id});
+      return {...activity,integrity_assessment};
+    }
     if(operation==='task_start')return startTask(this.store,wsId,{goal:task_summary,conversationId:conversation_id||null,phase:['planning','research','implementation','verification','handoff'].includes(status)?status:'planning',acceptanceCriteria:criteria.slice(0,12)});
     if(operation==='task_checkpoint')return checkpointTask(this.store,wsId,{taskId:id,expectedVersion:v1,sourceRevision:s.revision,phase:['planning','research','implementation','verification','handoff'].includes(status)?status:undefined,completed,pending:pending_tests,decisions,nextAction:next_steps?.[0],status:['in_progress','blocked','completed','cancelled'].includes(status)?status:undefined,progressLog:progress_log});
     if(operation==='task_status')return getTask(this.store,wsId,{taskId:id,conversationId:conversation_id||null});
