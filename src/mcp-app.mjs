@@ -18,7 +18,7 @@ export function getMcpAppHtml(snapshot=null){
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline';">
 <title>PILAH Dashboard</title>
 <style>
-:root{color-scheme:light dark;--bg:#f7f8fa;--panel:#fff;--panel2:#f1f3f5;--line:#e3e6eb;--ink:#17191d;--muted:#68707c;--accent:#315fce;--green:#16835d;--amber:#a66b12;--red:#c23e43;--shadow:0 1px 2px #1111;font:13px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+:root{color-scheme:light dark;--bg:#f7f8fa;--panel:#fff;--panel2:#f1f3f5;--line:#e3e6eb;--ink:#17191d;--muted:#68707c;--accent:#315fce;--green:#16835d;--amber:#a66b12;--red:#c23e43;--shadow:0 1px 2px #1111;font:13px/1.5 var(--agy-font-sans,var(--font-sans,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif))}
 @media(prefers-color-scheme:dark){:root{--bg:#111318;--panel:#191c23;--panel2:#20242c;--line:#303540;--ink:#edf0f5;--muted:#9ba3b1;--accent:#8caeff;--green:#5ac49a;--amber:#e5b65c;--red:#f17b80;--shadow:none}}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink)}button,input,select{font:inherit}button{color:inherit}:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .shell{min-height:100vh;display:grid;grid-template-columns:218px minmax(0,1fr)}

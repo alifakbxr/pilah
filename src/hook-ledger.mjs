@@ -3,7 +3,7 @@ import path from 'node:path';
 import {randomUUID,createHash} from 'node:crypto';
 import {sanitizeConversationId} from './tokens.mjs';
 
-const ALLOWED_EVENTS=new Set(['SessionStart','PreInvocation','PostInvocation','PreToolUse','PostToolUse']);
+const ALLOWED_EVENTS=new Set(['SessionStart','PreInvocation','PostInvocation','PreToolUse','PostToolUse','Stop']);
 const MAX_EVENTS=200;
 const MAX_AGE_MS=7*24*60*60*1000;
 
@@ -32,7 +32,7 @@ export function recordHookObservation(payload,{baseDir,event}={}){
     event:hookEvent,
     conversation_hash:conversationId?createHash('sha256').update(conversationId).digest('hex'):null,
     tool_name:toolName,
-    outcome:payload?.error?'error':hookEvent==='PreInvocation'?'started':hookEvent==='PostInvocation'?'completed':'observed'
+    outcome:payload?.error?'error':hookEvent==='PreInvocation'?'started':hookEvent==='PostInvocation'?'completed':hookEvent==='Stop'?'stopped':'observed'
   };
   const file=path.join(dir,Date.now()+'-'+row.id+'.json');
   const flags=fs.constants.O_WRONLY|fs.constants.O_CREAT|fs.constants.O_EXCL|(fs.constants.O_NOFOLLOW||0);

@@ -143,6 +143,7 @@ function getRoots({host,home,workspace}){
   addRoot(roots,path.join(home,'.gemini','skills'),'cli-only');
  }
  addRoot(roots,path.join(config,'skills'),'global');
+ addRoot(roots,path.join(home,'.agents','skills'),'user-agents');
  if(host==='ide')addRoot(roots,path.join(home,'.gemini','antigravity','skills'),'legacy-ide');
  pluginContainers.push({path:path.join(config,'plugins'),source:'plugin',boundary:config});
  const personalSkillManifest=path.join(config,'skills.json');
@@ -151,7 +152,7 @@ function getRoots({host,home,workspace}){
 function scanAll({host,home,workspace,cache}){
  const config=getRoots({host,home,workspace});
  const state={manifests:0,entries:0,excludes:[]},pluginState={manifests:0,entries:0,excludes:[]};
- const priority={'cli-only':0,'personal-workspace':1,'personal-plugin':1,workspace:2,'workspace-manifest':2,'workspace-plugin':2,global:3,'global-manifest':3,'legacy-ide':4,plugin:5};
+ const priority={'cli-only':0,'personal-workspace':1,'personal-plugin':1,workspace:2,'workspace-manifest':2,'workspace-plugin':2,global:3,'global-manifest':3,'user-agents':4,'legacy-ide':4,plugin:5};
  const rootCandidates=[],manifestCandidates=[],pluginCandidates=[],pluginManifestCandidates=[];
  const roots=[...config.roots].sort((a,b)=>(priority[a.source]??5)-(priority[b.source]??5));
  for(const root of roots){

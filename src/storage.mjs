@@ -315,7 +315,7 @@ export class Store {
     const name=String(skillName||'').trim();
     if(!name||name.length>128||name.includes('\r')||name.includes('\n')||name.includes('\0'))
       throw new Error('Invalid Skill name');
-    const allowedSources=new Set(['workspace','personal-workspace','workspace-manifest','workspace-plugin','personal-plugin','global','global-manifest','cli-only','legacy-ide','plugin-cli','plugin','manifest','unknown']);
+    const allowedSources=new Set(['workspace','personal-workspace','workspace-manifest','workspace-plugin','personal-plugin','global','global-manifest','user-agents','cli-only','legacy-ide','plugin-cli','plugin','manifest','unknown']);
     if(!allowedSources.has(source))throw new Error('Invalid Skill source');
     const normalized=name.toLowerCase();
     const now=new Date().toISOString();

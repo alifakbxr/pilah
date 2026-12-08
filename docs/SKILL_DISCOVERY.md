@@ -7,6 +7,7 @@ PILAH maintains a bounded, read-only metadata inventory aligned with Antigravity
 - Workspace .agents/skills/<skill>/SKILL.md and aliases .agent/, _agents/, and _agent/.
 - Workspace customization folders from the current directory up to the detected repository root. Without a repository marker, only the current workspace folder is scanned.
 - Personal ~/.gemini/config/skills/ and ~/.gemini/config/skills.json manifest.
+- User-global cross-tool ~/.agents/skills/ (with ~/.gemini/config/skills/ and CLI-only roots taking precedence on name collisions).
 - Repository personal customization folders configured through .gemini/config.json and personal_customization_dir.
 - IDE legacy ~/.gemini/antigravity/skills/.
 - CLI-only ~/.gemini/antigravity-cli/skills/ and ~/.gemini/skills/, which take precedence over all other local sources and are not hidden by manifest exclusions.

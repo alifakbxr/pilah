@@ -134,7 +134,8 @@ function recordActiveSession(payload, baseDir) {
   const providedWorkspaces=Array.isArray(payload?.workspacePaths)
     ? payload.workspacePaths.filter(w => typeof w === 'string' && w.length<=1024 && path.isAbsolute(w)).slice(0,32)
     : [];
-  const workspacePaths=providedWorkspaces.length?providedWorkspaces:(continuing&&Array.isArray(prev.workspacePaths)?prev.workspacePaths:[]);
+  const cwdFallback=(!providedWorkspaces.length&&typeof payload?.cwd==='string'&&payload.cwd.length<=1024&&path.isAbsolute(payload.cwd))?[payload.cwd]:[];
+  const workspacePaths=providedWorkspaces.length?providedWorkspaces:(cwdFallback.length?cwdFallback:(continuing&&Array.isArray(prev.workspacePaths)?prev.workspacePaths:[]));
   const providedCwd=typeof payload?.cwd === 'string' && payload.cwd.length<=1024 && path.isAbsolute(payload.cwd) ? payload.cwd : null;
   const cwd=providedCwd||(continuing&&typeof prev.cwd==='string'?prev.cwd:null);
   const prevWs = Array.isArray(prev.workspacePaths) ? prev.workspacePaths.join('|') : '';
@@ -415,6 +416,9 @@ export function handleHookEvent(payload, { baseDir = dataDir() } = {}) {
     return {decision:'allow'}; // Defer to native Antigravity permission policy.
   } else if (event === 'PostToolUse') {
     recordCommandRun(payload, baseDir);
+    return {};
+  } else if (event === 'Stop') {
+    recordActiveSession(payload, baseDir);
     return {};
   }
 
