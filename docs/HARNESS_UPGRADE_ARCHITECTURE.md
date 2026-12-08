@@ -11,17 +11,16 @@
   4. **Fragmented behavioral integrity reporting:** `src/task-activity.mjs` emits raw loop warnings without a 4-layer aggregator separating deterministic facts, rolling behavioral drift, optional local AI analysis boundaries, and provenance-backed verdicts (`VERIFIED`, `NEEDS_REVIEW`, `INCOMPLETE`, `BLOCKED`, `FAILED`).
   5. **No formal optional extension host:** Optional capabilities (custom filters, integrity analyzers, harness adapters) lack a versioned, permission-scoped, error-isolated lifecycle contract.
 
-## 2. Reference Architecture Synthesis
+## 2. Architectural Design Principles & Trade-offs
 
-| Reference | Pattern Adopted in PILAH | What Is Deliberately Avoided |
+| Capability Area | PILAH Native Design | Deliberately Avoided |
 | --- | --- | --- |
-| **Antigravity Plugin & Skill Ecosystem** | Dynamic multi-root Skill discovery, frontmatter metadata caching, progressive disclosure | Hardcoded skill catalogs or dumping full skill directories into context |
-| **`INK-Q/agy-fast`** | Head-tail output folding, compact bounded context budgets, multi-file slice batching | Invasive host overrides or unverified vendor performance claims |
-| **`rtk-ai/rtk`** | Deterministic sub-10ms command-aware output filtering (`git`, build, check logs, search) preserving errors/stack traces | External Rust binary dependency or destructive loss of failure diagnostics |
-| **`obra/superpowers`** | Progressive 3-level disclosure, phase-gated workflows, explicit verification discipline | Forcing heavy multi-stage ceremonies on simple single-file edits |
-| **`letta-ai/letta`** | Layered persistent memory (session, task, project, repository graph, workflow checkpoints) in SQLite | Heavy external memory servers or unbounded raw transcript persistence |
-| **`deepseek-ai/deepseek-harness` (Cordis)** | Reversible-effect extension host (`register`/`dispose`), strict capability & permission boundaries, error isolation | Rewriting core runtime into a heavy plugin kernel or breaking native Antigravity flow |
-| **Binoculars (`arXiv:2401.12070`) & AI detection literature** | Process-evidence-first verification; optional local-only model adapter strictly advisory, never sole blocker | Probabilistic AI-authorship accusations or false-positive blocking |
+| **Dynamic Skill Discovery** | Multi-root Skill discovery, frontmatter metadata caching, progressive disclosure | Hardcoded skill catalogs or dumping full skill directories into context |
+| **Bounded Output & Context** | Deterministic sub-10ms command-aware output filtering (`git`, build, check logs, search) with head-tail folding preserving errors and stack traces | External binary dependencies, invasive host overrides, or loss of failure diagnostics |
+| **Adaptive Workflow Discipline** | Progressive disclosure, phase-gated workflows, explicit verification gates adapted to task complexity and risk | Forcing heavy multi-stage ceremonies on simple single-file edits |
+| **Layered Persistent Memory** | Session, task, project, repository graph, and workflow checkpoints persisted locally in SQLite | Heavy external memory servers or unbounded raw transcript persistence |
+| **Reversible Extension Host** | Lightweight reversible registration (`register`/`dispose`), strict capability and permission allowlists, full error isolation | Rewriting core runtime into a heavy plugin kernel or disrupting native Antigravity flow |
+| **Process-Evidence Integrity** | Deterministic execution telemetry and complexity-calibrated behavioral indicators; optional local-only model adapter strictly advisory, never sole blocker | Probabilistic authorship accusations or false-positive blocking |
 
 ## 3. Target Next-Generation Architecture
 
