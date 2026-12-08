@@ -35,13 +35,14 @@ main{min-width:0;padding:28px clamp(18px,4vw,52px) 48px;max-width:1600px;width:1
 .table-wrap{overflow:auto}table{width:100%;border-collapse:collapse;font-size:11px}th{text-align:left;color:var(--muted);font-weight:600;padding:8px;border-bottom:1px solid var(--line);white-space:nowrap}td{padding:9px 8px;border-bottom:1px solid var(--line);vertical-align:top}tr:last-child td{border:0}
 .tag{display:inline-flex;border:1px solid var(--line);border-radius:5px;padding:2px 6px;color:var(--muted);font-size:10px;white-space:nowrap}.tag.good{color:var(--green);border-color:color-mix(in srgb,var(--green) 35%,var(--line))}.tag.warn{color:var(--amber)}.refresh{cursor:pointer;background:var(--panel);color:var(--ink);font:inherit}.refresh:hover{border-color:var(--accent)}
 .toolbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.toolbar select,.toolbar input{border:1px solid var(--line);background:var(--panel);border-radius:7px;padding:7px 9px;color:var(--ink)}.toolbar input{min-width:180px}
+.pipeline{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin-bottom:10px}.pipe-step{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px;min-width:0}.pipe-step.fired{border-color:color-mix(in srgb,var(--green) 45%,var(--line))}.pipe-step strong{display:block;font-size:11px}.pipe-step small{display:block;color:var(--muted);font-size:10px;margin-top:3px}.pipe-count{float:right;font-size:10px;color:var(--green);font-weight:700}.filter-pills{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}.pill{border:1px solid var(--line);background:var(--panel);color:var(--muted);border-radius:999px;padding:4px 10px;font-size:11px;cursor:pointer}.pill[aria-pressed=true]{background:var(--accent);color:#fff;border-color:var(--accent)}
 .graph-layout{display:grid;grid-template-columns:minmax(0,1fr) 260px;gap:12px}.graph-stage{background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow-x:hidden;overflow-y:auto;min-height:470px;max-height:540px}.graph-stage svg{width:100%;display:block}.edge{stroke:var(--muted);stroke-opacity:.32;stroke-width:1.1}.edge.derived{stroke-dasharray:4 4;stroke:var(--amber);stroke-opacity:.75}.node{cursor:pointer}.node circle{stroke-width:1.5;fill:var(--panel)}.node text{font-size:10px;fill:var(--ink);pointer-events:none}.node.selected circle{stroke:var(--accent);stroke-width:3}.node circle.file{stroke:var(--accent)}.node circle.symbol{stroke:#8c65c7}.node circle.feature{stroke:var(--green)}.node circle.test,.node circle.checkpoint{stroke:var(--amber)}.node circle.task{stroke:var(--green)}.node circle.incident{stroke:var(--red)}.node circle.hypothesis{stroke:#8c65c7}
 .detail{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px}.detail h3{font-size:13px;margin:0 0 10px}.legend{display:flex;gap:12px;flex-wrap:wrap;color:var(--muted);font-size:10px;margin-top:10px}.legend i{display:inline-block;width:8px;height:8px;border:1px solid currentColor;border-radius:50%;margin-right:4px}
 .cap-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.cap{background:var(--panel);border:1px solid var(--line);border-radius:9px;padding:13px}.cap-top{display:flex;justify-content:space-between;gap:8px}.cap strong{font-size:12px}.cap p{font-size:11px;color:var(--muted);margin:5px 0}.cap small{font-size:10px;color:var(--muted)}
 .empty{padding:32px 16px;text-align:center;color:var(--muted);font-size:12px}.empty strong{display:block;color:var(--ink);font-size:13px;margin-bottom:4px}
 .notice{border-left:2px solid var(--amber);padding:9px 12px;background:var(--panel2);border-radius:0 7px 7px 0;color:var(--muted);font-size:11px;margin-top:12px}
 ul.clean{padding-left:18px;color:var(--muted);font-size:11px}ul.clean li{margin:6px 0}
-@media(max-width:900px){.shell{grid-template-columns:1fr}aside{border-right:0;border-bottom:1px solid var(--line);padding:12px;gap:10px}.brand{padding:0 6px}.nav{display:flex;overflow-x:auto;padding-bottom:2px}.nav button{white-space:nowrap}.side-foot{display:none}main{padding:20px 14px 36px}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.split,.graph-layout{grid-template-columns:1fr}.detail{min-height:130px}}
+@media(max-width:900px){.shell{grid-template-columns:1fr}aside{border-right:0;border-bottom:1px solid var(--line);padding:12px;gap:10px}.brand{padding:0 6px}.nav{display:flex;overflow-x:auto;padding-bottom:2px}.nav button{white-space:nowrap}.side-foot{display:none}main{padding:20px 14px 36px}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.pipeline{grid-template-columns:repeat(2,minmax(0,1fr))}.split,.graph-layout{grid-template-columns:1fr}.detail{min-height:130px}}
 @media(max-width:520px){.top{display:block}.runtime{display:inline-flex;margin-top:12px}.cap-list{grid-template-columns:1fr}.stats{gap:7px}.stat{padding:11px}.stat strong{font-size:20px}.kv{grid-template-columns:110px 1fr}}
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
 </style>
@@ -70,7 +71,15 @@ ul.clean{padding-left:18px;color:var(--muted);font-size:11px}ul.clean li{margin:
 <section class="view active" id="view-overview">
   <div class="stats" id="overview-stats"></div>
   <div class="notice" id="data-health" role="status"></div>
-  <div class="section-head"><div><h2>Recent hook observations</h2><p>Snapshot of bounded lifecycle events from the active conversation. Refresh to fetch newer events; this is not a chat-composer overlay.</p></div></div>
+  <div class="section-head"><div><h2>Recent hook observations</h2><p>Live status of the 5-stage PILAH hook pipeline and what each event did. Refresh to fetch newer events; metadata-only.</p></div></div>
+  <div class="pipeline" id="hook-pipeline"></div>
+  <div class="filter-pills" id="hook-filters" role="group" aria-label="Filter hook events">
+    <button class="pill" data-hook-filter="all" aria-pressed="true" type="button">All</button>
+    <button class="pill" data-hook-filter="SessionStart" aria-pressed="false" type="button">SessionStart</button>
+    <button class="pill" data-hook-filter="PreInvocation" aria-pressed="false" type="button">PreInvocation</button>
+    <button class="pill" data-hook-filter="Tool" aria-pressed="false" type="button">Tool Hooks</button>
+    <button class="pill" data-hook-filter="PostInvocation" aria-pressed="false" type="button">PostInvocation</button>
+  </div>
   <div class="panel table-wrap" id="hook-activity"></div>
   <div class="section-head"><div><h2>Workspace snapshot</h2><p>Current indexed source state, not runtime behavior.</p></div></div>
   <div class="split">
@@ -158,8 +167,24 @@ function renderOverview(){
  if(!activity.length)health.push('No activity telemetry has been recorded yet. It appears only after supported tool operations.');
  if(DATA.skill_guidance?.status==='unknown')health.push('Skill guidance has not reported a PreInvocation result in the shared data store.');
  $('data-health').innerHTML=health.length?'<strong>Data collection status</strong><ul class="clean" style="margin:6px 0 0">'+health.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>':'<strong>Data collection is active.</strong> Workspace and activity sections reflect records observed by PILAH.';
- const hookRows=hookActivity.map(x=>[when(x.timestamp),x.event,x.tool_name||'—',x.outcome]);
- $('hook-activity').innerHTML=hookRows.length?table(['Time','Hook event','Tool','Outcome'],hookRows):'<div class="empty"><strong>No hook events recorded yet</strong>Open or continue a conversation after installing this version. Hook observations are stored locally and do not include prompt or file contents.</div>';
+ const hookDesc={
+  SessionStart:'Injected Always-On workflow policy & initialized session',
+  PreInvocation:'Refreshed session heartbeat & checked Skill routing',
+  PreToolUse:'Recorded pre-command baseline (permissions deferred to host)',
+  PostToolUse:'Logged metadata-only tool activity & test correlation',
+  PostInvocation:'Completed turn heartbeat & updated live session state'
+ };
+ const stageCounts={SessionStart:0,PreInvocation:0,PreToolUse:0,PostToolUse:0,PostInvocation:0};
+ for(const h of hookActivity)if(Object.hasOwn(stageCounts,h.event))stageCounts[h.event]++;
+ const pipeStages=[
+  ['SessionStart','1. SessionStart','Loads Always-On policy once per chat'],
+  ['PreInvocation','2. PreInvocation','Runs every turn: heartbeat & Skill hints'],
+  ['PreToolUse','3. PreToolUse','Tracks pre-command test baseline'],
+  ['PostToolUse','4. PostToolUse','Logs tool activity & Skill usage'],
+  ['PostInvocation','5. PostInvocation','Saves turn heartbeat after reply']
+ ];
+ $('hook-pipeline').innerHTML=pipeStages.map(([key,title,desc])=>'<div class="pipe-step '+(stageCounts[key]>0?'fired':'')+'"><span class="pipe-count">'+(stageCounts[key]>0?stageCounts[key]+'×':'idle')+'</span><strong>'+esc(title)+'</strong><small>'+esc(desc)+'</small></div>').join('');
+ renderHookTable('all');
  $('overview-stats').innerHTML=[
   stat('Indexed files',num(c.files),'Current workspace index'),
   stat('Graph nodes',num(c.nodes),'Files, symbols, features, tests'),
@@ -193,6 +218,18 @@ function renderOverview(){
   ['Telemetry events',num(activity.length)]
  ].map(([k,v])=>'<div class="kv"><span>'+esc(k)+'</span><strong>'+esc(v)+'</strong></div>').join('');
  $('recent-activity').innerHTML=activity.length?table(['Time','Tool','Action','Duration'],activity.slice(0,6).map(x=>[when(x.created_at),x.tool_name,x.action,x.scan_duration_ms==null?'—':x.scan_duration_ms+' ms'])):'<div class="empty"><strong>No telemetry recorded</strong>Telemetry is partial and only begins when supported paths are exercised.</div>';
+}
+function renderHookTable(filter='all'){
+ const hookDesc={
+  SessionStart:'Injected Always-On workflow policy & initialized session',
+  PreInvocation:'Refreshed session heartbeat & checked Skill routing',
+  PreToolUse:'Recorded pre-command baseline (permissions deferred to host)',
+  PostToolUse:'Logged metadata-only tool activity & test correlation',
+  PostInvocation:'Completed turn heartbeat & updated live session state'
+ };
+ const rows=hookActivity.filter(x=>filter==='all'||(filter==='Tool'?x.event==='PreToolUse'||x.event==='PostToolUse':x.event===filter))
+  .map(x=>[when(x.timestamp),x.event,x.tool_name||'—',x.outcome,hookDesc[x.event]||'Observed lifecycle event']);
+ $('hook-activity').innerHTML=rows.length?table(['Time','Hook event','Tool','Outcome','What PILAH did'],rows):'<div class="empty"><strong>No matching hook events</strong>Open or continue a conversation after installing this version. Hook observations are stored locally and do not include prompt or file contents.</div>';
 }
 function table(headers,rows){
  return '<table><thead><tr>'+headers.map(x=>'<th>'+esc(x)+'</th>').join('')+'</tr></thead><tbody>'+rows.map(row=>'<tr>'+row.map(v=>'<td>'+esc(v)+'</td>').join('')+'</tr>').join('')+'</tbody></table>';
@@ -328,6 +365,10 @@ $('refresh-dashboard').addEventListener('click',()=>{
  }
  window.location.reload();
 });
+$('hook-filters').querySelectorAll('button[data-hook-filter]').forEach(btn=>btn.addEventListener('click',()=>{
+ $('hook-filters').querySelectorAll('button[data-hook-filter]').forEach(b=>b.setAttribute('aria-pressed',b===btn?'true':'false'));
+ renderHookTable(btn.dataset.hookFilter);
+}));
 $('graph-kind').addEventListener('change',renderGraph);$('graph-search').addEventListener('input',renderGraph);$('graph-source').addEventListener('change',()=>{ $('graph-kind').value='all'; $('node-detail').innerHTML='<h3>Node details</h3><p class="muted">Select a node to inspect its source metadata and connected relations.</p>'; renderGraph(); });
 </script>
 </body>

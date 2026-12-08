@@ -17,6 +17,8 @@ import {scanConversationHistory,attachReportSize,formatConversationReport} from 
 import {assessContextHealth} from '../src/context-health.mjs';
 import {routeWorkflow} from '../src/workflow-router.mjs';
 import {checkHost} from './host-check.mjs';
+import {readHookObservations} from '../src/hook-ledger.mjs';
+import {readSkillGuidanceStatus} from '../src/hook-status.mjs';
 
 // Treat active session metadata as untrusted local input: no symlinks,
 // oversized data or non-object payloads. This may describe a *different*
@@ -35,6 +37,7 @@ function print(obj){process.stdout.write(JSON.stringify(obj,null,2)+'\n')}
 if(!cmd||['help','--help','-h'].includes(cmd)){
   console.log(`PILAH CLI - Project Intelligence, Logic, Analysis & Handoffs\n
 Commands:\n  doctor [--public]          inspect runtime, workspace trust and mode (redacted sharing option)
+  hooks [--limit 15]         show live hook pipeline summary and recent metadata-only events
   host-check                 explicitly validate CLI and plugin listing; NOT live IDE acceptance
   mode [always-on|on-demand|status] get or set active PILAH mode (default: on-demand)
   toggle                     switch between always-on and on-demand
@@ -67,6 +70,28 @@ try{
   if(cmd==='export-redacted'){
     if(argv.length)throw Error('Usage: pilah export-redacted');
     print(exportRedacted());
+  }
+  else if(cmd==='hooks'){
+    const limitIdx=argv.indexOf('--limit');
+    const limit=limitIdx>=0?Math.max(1,Math.min(50,Number(argv[limitIdx+1])||15)):15;
+    const base=dataDir();
+    const events=readHookObservations(base,{limit});
+    const guidance=readSkillGuidanceStatus(base);
+    const counts={SessionStart:0,PreInvocation:0,PreToolUse:0,PostToolUse:0,PostInvocation:0};
+    for(const e of events)if(Object.hasOwn(counts,e.event))counts[e.event]++;
+    const desc={
+      SessionStart:'Injected Always-On policy & initialized session',
+      PreInvocation:'Refreshed turn heartbeat & evaluated Skill routing',
+      PreToolUse:'Recorded pre-command test baseline',
+      PostToolUse:'Logged metadata-only tool activity & test correlation',
+      PostInvocation:'Completed turn heartbeat'
+    };
+    print({
+      mode:getPilahMode(),
+      skill_guidance_status:guidance?.status||'unknown',
+      stage_counts:counts,
+      recent_events:events.map(e=>({timestamp:e.timestamp,event:e.event,tool:e.tool_name||null,outcome:e.outcome,process:desc[e.event]||'Observed lifecycle event'}))
+    });
   }
   else if(cmd==='host-check'){
     if(argv.length)throw Error('Usage: pilah host-check');

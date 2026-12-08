@@ -45,6 +45,9 @@ test('opening the dashboard does not create or mutate a workspace record',async(
     assert.ok(html.includes('Content-Security-Policy'),'dashboard must enforce a strict CSP meta tag');
     assert.ok(html.includes(':focus-visible'),'dashboard must provide keyboard focus styles');
     assert.ok(html.includes('id="graph-legend"'),'dashboard must support dynamic graph legends');
+    assert.ok(html.includes('id="hook-pipeline"'),'dashboard must display the 5-stage hook lifecycle pipeline');
+    assert.ok(html.includes('id="hook-filters"'),'dashboard must provide interactive hook filter pills');
+    assert.ok(html.includes('What PILAH did'),'dashboard hook table must explain what each hook event did');
     assert.ok(html.includes('id="task-reviews-table"'),'dashboard must expose Checker audit reviews');
     assert.ok(html.includes('"taskReviews":[]'),'snapshot must include taskReviews array');
     assert.ok(html.includes('"stale":0'),'snapshot evidence must track stale verdicts');

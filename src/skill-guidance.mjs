@@ -4,6 +4,7 @@ import {sanitizeConversationId} from './tokens.mjs';
 import {Store} from './storage.mjs';
 import {routeCapabilities} from './capability-router.mjs';
 import {getTask} from './task-continuity.mjs';
+import {analyzeTaskActivity} from './task-activity.mjs';
 import {recoveryStatus} from './model-recovery.mjs';
 
 export function recommendSkillGuidance(payload,baseDir,{throwErrors=false,onStatus}={}){
@@ -33,13 +34,36 @@ export function recommendSkillGuidance(payload,baseDir,{throwErrors=false,onStat
    ...(Array.isArray(recovery?.pending_tests)?recovery.pending_tests.slice(0,2):[])].filter(Boolean).join(' ');
   const task=[continuity,latestInput].filter(Boolean).join(' ').slice(0,4000);
   const routing=routeCapabilities({task,host,home:getHomeDir(),workspace,workspaceId,store}),result=routing.skills;
-  if(result.status!=='recommended'||result.confidence!=='high'||!result.recommendations.length){report('no_recommendation');return{}}
+  const injectSteps=[];
+  if(taskState){
+   try{
+    const loop=analyzeTaskActivity(store,workspaceId,{taskId:taskState.id,windowMinutes:30});
+    const sigs=Array.isArray(loop?.signals)?loop.signals:[];
+    if(sigs.length){
+     const types=[...new Set(sigs.map(s=>s.type))].sort();
+     const loopFp=sha256('loop|'+taskState.id+'|'+taskState.version+'|'+types.join(','));
+     if(store.shouldInjectSkillRecommendation({workspaceId,conversationId,fingerprint:loopFp})){
+      injectSteps.push({systemMessage:{systemMessage:`[PILAH Loop Advisory] Active task (${taskState.phase||'active'}, v${taskState.version}) detected: ${types.join(', ')}.\n• Action: Inspect evidence or run pilah_evidence(operation="task_loop_check", id="${taskState.id}") before repeating work.`}});
+     }
+    }
+   }catch{}
+  }
+  if(result.status!=='recommended'||result.confidence!=='high'||!result.recommendations.length){
+   report('no_recommendation');
+   return injectSteps.length?{injectSteps}:{};
+  }
   const names=result.recommendations.slice(0,2).map(x=>x.name);
   const taskScope=taskState?taskState.id+'|'+taskState.phase:recovery?'checkpoint|'+sha256(recovery.task_summary):'untracked';
   const fingerprint=sha256(names.join('|')+'|'+taskScope);
-  if(!store.shouldInjectSkillRecommendation({workspaceId,conversationId,fingerprint})){report('already_shown',names);return{}}
+  if(!store.shouldInjectSkillRecommendation({workspaceId,conversationId,fingerprint})){
+   report('already_shown',names);
+   return injectSteps.length?{injectSteps}:{};
+  }
   report('recommended',names);
-  return{injectSteps:[{systemMessage:{systemMessage:'PILAH found project guides that may help with this step: '+names.join(', ')+'. Consider them only if they are available and relevant. They have been suggested, not confirmed as loaded; continue with the project’s normal workflow.'}}]};
+  const wsName=path.basename(workspace);
+  const ctxLabel=taskState?`${wsName} · task ${taskState.phase||'active'}`:wsName;
+  injectSteps.push({systemMessage:{systemMessage:`[PILAH PreInvocation] Matched guides for this step: ${names.join(', ')}.\n• Context: ${ctxLabel}\n• Note: They have been suggested, not confirmed as loaded; use only if relevant and continue with normal workflow.`}});
+  return{injectSteps};
  }catch(error){
   report('error');
   debugLog('skill_recommendation',error);

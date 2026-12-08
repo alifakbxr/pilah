@@ -393,7 +393,7 @@ function recordCommandRun(payload, baseDir) {
   });
 }
 
-export const ALWAYS_ON_POLICY = 'PILAH Always-On (opt-in): Native first; zero calls for clear single-file tasks. Cross-file/repo: discover tools via /mcp; make one scoped pilah_context call through call_mcp_tool, workspace=<trusted project>. Cached schema first. All tools are lazy. No chains without new evidence. Only claim analysis when evidenced in trace. Local PASS is not E2E.';
+export const ALWAYS_ON_POLICY = '[PILAH Always-On] Active.\n• Simple edit: Native first; zero calls.\n• Cross-file risk: one scoped pilah_context call through call_mcp_tool (workspace=<trusted project>). All tools are lazy; check /mcp cached schema first.\n• Guardrails: No chains without new evidence. Cite trace for claims; local PASS is not E2E.';
 
 export {recommendSkillGuidance};
 
