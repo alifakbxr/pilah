@@ -1,6 +1,6 @@
 # PILAH — Agentic Harness Architecture & Upgrade Design
 
-## 1. Repository Audit Summary (Baseline v1.3.2)
+## 1. Repository Audit Summary (Baseline v1.3.2 → v1.4.0)
 
 - **Codebase footprint:** `45` core modules in `src/` (`8,411` lines), `23` CLI/hook scripts in `scripts/` (`2,625` lines), `22` benchmark modules in `benchmarks/` (`1,525` lines), zero external runtime dependencies (Node.js built-ins + `node:sqlite`).
 - **Public MCP contract:** 4 lazy tools (`pilah_context`, `pilah_impact`, `pilah_verify`, `pilah_evidence`), `5,546` bytes minimal schema (654 bytes below the `6,200`-byte ceiling), 6/6 dual-era stdio protocol compatibility (`2026-07-28` + legacy `2024-10-07`–`2025-11-25`).

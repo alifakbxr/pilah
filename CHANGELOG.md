@@ -2,6 +2,23 @@
 
 All notable PILAH source changes are documented here. Versions in this file describe source manifests; a version bump or Git merge alone does **not** establish a published package, installed-host validation, or independent release approval.
 
+## [1.4.0] - 2026-12-08
+
+### Added & Improved
+
+- **`O(|changed|)` incremental graph indexing (`src/scanner.mjs`, `src/storage.mjs`, `src/engine.mjs`):** Single-file edits now parse only modified files via `extractFileGraphDelta()` and patch affected SQLite rows via `persistIncrementalSnapshot()`, cutting median single-file sync latency on a 301-file fixture from `69.82 ms` to `11.90 ms` (`5.87×` faster) while falling back automatically to full rebuilds on file additions, deletions, or alias config changes.
+- **Exact `direct_importers` & hybrid `batch_query` (`src/graph.mjs`, `src/engine.mjs`):**
+  - `pilah_impact` now returns exact depth-1 `IMPORTS` edges grouped per changed file (`direct_importers`), eliminating unnecessary follow-up file reads on cross-file importer queries.
+  - `pilah_context(action="query" | "batch_query")` now attaches bounded 1-line symbol `signature` snippets and falls back to safe, bounded indexed-file `text_matches` for non-declaration identifiers.
+- **Native tool output compressor (`src/output-filter.mjs`, `scripts/pilah.mjs`):** Zero-dependency `pilah filter` command for `git_status`, `git_diff`, check logs, build logs, and search output with head-tail folding, deduplication, and `100%` error/stack-trace preservation (`-97.5%` noise chars in `2.08 ms` on a 201-line fixture).
+- **Adaptive optimization strategy (`src/adaptive-strategy.mjs`, `src/engine.mjs`):** `pilah_context(action="plan")` now computes a tier (`small` | `medium` | `large` | `high_risk`), role topology, and recommended context budget from repository size, affected files, complexity, and risk with zero bytes added to `tools/list`.
+- **4-layer agent integrity verifier (`src/integrity-verifier.mjs`, `scripts/pilah.mjs`):** Separates Layer 1 deterministic telemetry, Layer 2 complexity-calibrated behavioral drift, Layer 3 isolated optional local-only analysis boundary, and Layer 4 provenance-backed verdicts (`VERIFIED`, `NEEDS_REVIEW`, `INCOMPLETE`, `BLOCKED`, `FAILED`) via `task_loop_check` and `pilah integrity`.
+- **Reversible extension host (`src/extension-host.mjs`):** Lightweight manifest-validated, permission-scoped, error-isolated registry (`register`/`dispose`) for optional filters, analyzers, enrichers, and hook observers.
+- **Fast-path hooks & latest Antigravity compatibility (`src/hook-session.mjs`, `scripts/session-hook.mjs`, `scripts/file-hook.mjs`, `src/skill-catalog.mjs`, `src/skill-guidance.mjs`, `src/mcp-app.mjs`):**
+  - Split lightweight `SessionStart`/`PreInvocation`/`PostInvocation` and `PostToolUse` file hooks off `src/engine.mjs` to eliminate heavy cold-start imports.
+  - Added `~/.agents/skills` discovery (`user-agents`, with `~/.gemini` precedence), `Stop` hook & `cwd` fallback, Appearance typeface inheritance in the MCP App dashboard, fixed `loop?.findings` advisory lookup, and added inline MCP argument hints for cross-file queries.
+- **Reproducible harness benchmark & visual report (`benchmarks/harness-bench.mjs`, `assets/benchmark-comparison.svg`, `docs/HARNESS_UPGRADE_ARCHITECTURE.md`):** Added `npm run benchmark:harness` and an animated SVG benchmark summary based strictly on measured local data.
+
 ## [1.3.2] - 2026-12-08
 
 ### Improved

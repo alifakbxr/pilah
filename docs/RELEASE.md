@@ -1,8 +1,8 @@
 # PILAH — release process
 
-**Current source: 1.3.2 (stable source baseline). Independent authorization gate: NO-GO** until the independently signed release requirements below are met.
+**Current source: 1.4.0 (stable source baseline). Independent authorization gate: NO-GO** until the independently signed release requirements below are met.
 
-`@aliip/pilah@1.3.1` (`latest`, `stable`) on npmjs and `@alifakbxr/pilah@1.3.1` on GitHub Packages were published manually. Manual registry publication and the `v1.3.1` Git tag / GitHub Release are **not** independent release authorization or proof of live Antigravity adoption.
+`@aliip/pilah@1.4.0` (`latest`, `stable`) on npmjs and `@alifakbxr/pilah@1.4.0` on GitHub Packages are manual maintainer publications. Manual registry publication and the `v1.4.0` Git tag / GitHub Release are **not** independent release authorization or proof of live Antigravity adoption.
 
 ## 1. Source quality checks
 
@@ -16,7 +16,7 @@ node scripts/pilah.mjs doctor
 npm pack --dry-run
 ```
 
-Verify `package.json`, `package-lock.json`, plugin manifest, MCP modern/legacy protocol compatibility and dashboard all agree on source version `1.3.2`. Confirm the package tarball excludes tests, benchmarks, sensitive files and local databases.
+Verify `package.json`, `package-lock.json`, plugin manifest, MCP modern/legacy protocol compatibility and dashboard all agree on source version `1.4.0`. Confirm the package tarball excludes tests, benchmarks, sensitive files and local databases.
 
 Routine CI is **1** Ubuntu/Node 24 job per PR and **3** Ubuntu/macOS/Windows Node 24 jobs on a `main` push. The separately dispatched **9-job** compatibility matrix (3 OS × Node 22/24/26.13.1) is required before external release authorization. [CI guide](CI_EFFICIENCY.md).
 
@@ -50,17 +50,17 @@ The approved package identities are:
 
 | Registry | Target package |
 | --- | --- |
-| npmjs | `@aliip/pilah@1.3.1` (`latest`, `stable`; manual publication) |
-| GitHub Packages | `@alifakbxr/pilah@1.3.1` (`latest`; manual publication) |
+| npmjs | `@aliip/pilah@1.4.0` (`latest`, `stable`; manual publication) |
+| GitHub Packages | `@alifakbxr/pilah@1.4.0` (`latest`; manual publication) |
 
-These are the published registry identities for `1.3.1` (manual publication; not independently authorized). Once all signed gates pass, a maintainer may run the guarded workflows. Only confirmed registry 404 is treated as absent; authentication, rate-limit and network failures must fail closed.
+These are the published registry identities for `1.4.0` (manual publication; not independently authorized). Once all signed gates pass, a maintainer may run the guarded workflows. Only confirmed registry 404 is treated as absent; authentication, rate-limit and network failures must fail closed.
 
 Verify actual package availability after a successful upload:
 
 ```sh
-npm view @aliip/pilah@1.3.1 version --registry=https://registry.npmjs.org/
+npm view @aliip/pilah@1.4.0 version --registry=https://registry.npmjs.org/
 # Requires authorized GitHub Packages credentials:
-npm view @alifakbxr/pilah@1.3.1 version --registry=https://npm.pkg.github.com
+npm view @alifakbxr/pilah@1.4.0 version --registry=https://npm.pkg.github.com
 ```
 
 ### Source-only tags and GitHub Releases
