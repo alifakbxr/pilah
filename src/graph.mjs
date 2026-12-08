@@ -1,4 +1,5 @@
-import {sha256,isSafeRelative,shouldIgnore} from './security.mjs';
+import fs from 'node:fs';
+import {sha256,isSafeRelative,shouldIgnore,safeFile} from './security.mjs';
 import {gitChanges} from './scanner.mjs';
 
 const uniq=xs=>[...new Set(xs)];
@@ -16,7 +17,24 @@ function batchedSelect(store,sqlPrefix,wsId,ids,sqlSuffix=''){
   return out;
 }
 
-export function contextQuery(store,wsId,{query='',limit=12}={}){
+function readSymbolSignature(root,rel,line,fileCache){
+  if(!root||!rel||!Number.isInteger(line)||line<1)return null;
+  try{
+    let lines=fileCache.get(rel);
+    if(lines===undefined){
+      const full=safeFile(root,rel);
+      const st=fs.statSync(full);
+      if(!st.isFile()||st.size>256*1024){fileCache.set(rel,null);return null;}
+      lines=fs.readFileSync(full,'utf8').split('\n');
+      fileCache.set(rel,lines);
+    }
+    if(!lines||line>lines.length)return null;
+    const raw=lines[line-1].trim();
+    return raw?raw.slice(0,140):null;
+  }catch{fileCache.set(rel,null);return null;}
+}
+
+export function contextQuery(store,wsId,{query='',limit=12,root=null}={}){
   const q=String(query).trim().slice(0,160).toLowerCase();
   const n=Math.max(1,Math.min(40,Number(limit)||12));
   // instr() treats % and _ literally, unlike LIKE's wildcard semantics.
@@ -38,12 +56,16 @@ export function contextQuery(store,wsId,{query='',limit=12}={}){
     const edges=store.all(`SELECT source,target,kind,basis,state FROM edges WHERE workspace_id=? AND (source IN (${ph}) OR target IN (${ph})) ORDER BY CASE kind WHEN 'IMPORTS' THEN 0 WHEN 'MAY_TEST' THEN 1 WHEN 'CONTRIBUTES_TO' THEN 2 ELSE 3 END LIMIT 120`,wsId,...queryIds,...queryIds);
     relationships.push(...edges);
   }
-  return {nodes:nodes.map(({id,kind,label,file_path,line,basis})=>({id,kind,label,file:file_path,line,basis})),
+  const sigCache=new Map();
+  return {nodes:nodes.map(({id,kind,label,file_path,line,basis})=>{
+      const sig=kind==='symbol'&&root?readSymbolSignature(root,file_path,line,sigCache):null;
+      return {id,kind,label,file:file_path,line,basis,...(sig?{signature:sig}:{})};
+    }),
     relations:[...new Map(relationships.map(e=>[e.source+'|'+e.target+'|'+e.kind,e])).values()].slice(0,80),
     uncertainty:['Static discovery is not full behavioral or runtime dependency coverage.']};
 }
 
-export function batchContextQuery(store,wsId,{queries=[],limit=5,compact=false}={}){
+export function batchContextQuery(store,wsId,{queries=[],limit=5,compact=false,root=null}={}){
  if(!Array.isArray(queries)||queries.length<1||queries.length>6||
     queries.some(q=>typeof q!=='string'||!q.trim()||q.length>160))
   throw new Error('queries must contain 1 to 6 non-empty strings of at most 160 characters');
@@ -56,7 +78,7 @@ export function batchContextQuery(store,wsId,{queries=[],limit=5,compact=false}=
  let omittedNodes=0,omittedRelations=0;
  const uncertainty=new Set();
  for(const query of normalized){
-  const result=contextQuery(store,wsId,{query,limit:perQueryLimit+1});
+  const result=contextQuery(store,wsId,{query,limit:perQueryLimit+1,root});
   const selected=result.nodes.slice(0,perQueryLimit);
   const selectedRelations=result.relations.slice(0,compact?6:12);
   const nodeIds=[];
@@ -143,6 +165,7 @@ export function analyzeImpact(store,wsId,workspace,{changed=[],depth=3,affected_
   const cappedDepth=Math.min(4,Math.max(1,Number(depth)||3));
   const queue=uniquePaths.map(p=>({id:'file:'+p,depth:0}));
   const visited=new Map(),foundEdges=[],directDependencies=new Set(),observedConsumers=new Set(),heuristicTests=new Set();
+  const directImportersByTarget=Object.fromEntries(uniquePaths.map(p=>[p,[]]));
   let head=0,queueLimited=false,edgeLimited=false;
   for(const id of changedIds){
     const direct=store.all("SELECT target FROM edges WHERE workspace_id=? AND source=? AND kind='IMPORTS' LIMIT 100",wsId,id);
@@ -164,7 +187,15 @@ export function analyzeImpact(store,wsId,workspace,{changed=[],depth=3,affected_
     for(const e of rels){
       if(!e.source.startsWith('file:')||!e.target.startsWith('file:'))continue;
       foundEdges.push(e);
-      if(e.kind==='IMPORTS')observedConsumers.add(e.source.slice(5));
+      if(e.kind==='IMPORTS'){
+        observedConsumers.add(e.source.slice(5));
+        if(cur.depth===0){
+          const targetRel=cur.id.slice(5),sourceRel=e.source.slice(5);
+          if(directImportersByTarget[targetRel]&&!directImportersByTarget[targetRel].includes(sourceRel)){
+            directImportersByTarget[targetRel].push(sourceRel);
+          }
+        }
+      }
       if(e.kind==='MAY_TEST')heuristicTests.add(e.source.slice(5));
       // Test candidates are terminal: a heuristic MAY_TEST must never be
       // promoted into another source dependency during traversal.
@@ -212,6 +243,7 @@ export function analyzeImpact(store,wsId,workspace,{changed=[],depth=3,affected_
     },
     fallback_test_candidates:relatedTests.length?[]:fallback,risk,signals:risks,
     direct_dependencies:[...directDependencies].sort().slice(0,20),direct_dependencies_total:directDependencies.size,
+    direct_importers:Object.fromEntries(Object.entries(directImportersByTarget).map(([k,v])=>[k,v.sort().slice(0,50)])),
     observed_consumers:[...observedConsumers].filter(p=>!uniquePaths.includes(p)).sort().slice(0,25),
     heuristic_test_candidates:[...heuristicTests].sort().slice(0,10),
     entry_point_review:entryReview,

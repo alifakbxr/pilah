@@ -77,6 +77,6 @@ test('hooks.json does not duplicate hook.mjs execution for read_file',()=>{
   const readFileHookRuns=postTool
     .filter(entry=>new RegExp('^(?:'+entry.matcher+')$').test('read_file'))
     .flatMap(entry=>entry.hooks||[])
-    .filter(h=>String(h.command).includes('scripts/hook.mjs'));
-  assert.equal(readFileHookRuns.length,1,'read_file must invoke scripts/hook.mjs exactly once');
+    .filter(h=>String(h.command).includes('scripts/file-hook.mjs'));
+  assert.equal(readFileHookRuns.length,1,'read_file must invoke scripts/file-hook.mjs exactly once');
 });

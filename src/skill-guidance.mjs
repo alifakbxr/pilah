@@ -14,13 +14,13 @@ function buildCrossFileHint(latestInput,workspace){
  if(CROSS_FILE_IMPACT_RE.test(latestInput)){
   return{
    kind:'impact',
-   message:`[PILAH Hint] Cross-file importer/impact query: prefer 1 call_mcp_tool(ServerName="pilah_pilah", ToolName="pilah_impact", Arguments={workspace:${JSON.stringify(workspace)}, changed:[...]}) over shell grep.`
+   message:`[PILAH Hint] Cross-file importer/impact query: call call_mcp_tool(ServerName="pilah_pilah", ToolName="pilah_impact", Arguments={workspace:${JSON.stringify(workspace)}, changed:[...]}) once — returns exact direct_importers per file without follow-up read_file calls.`
   };
  }
  if(MULTI_MODULE_TRACE_RE.test(latestInput)){
   return{
    kind:'trace',
-   message:`[PILAH Hint] Multi-module trace: prefer 1 call_mcp_tool(ServerName="pilah_pilah", ToolName="pilah_context", Arguments={workspace:${JSON.stringify(workspace)}, action:"plan", query:"..."}) to map symbols before reading files.`
+   message:`[PILAH Hint] Multi-module trace: call call_mcp_tool(ServerName="pilah_pilah", ToolName="pilah_context", Arguments={workspace:${JSON.stringify(workspace)}, action:"batch_query", queries:[...]}) once — returns exact symbol lines and 1-line signatures.`
   };
  }
  return null;

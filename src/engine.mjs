@@ -263,7 +263,7 @@ export class Engine {
     };
 
     if(action==='batch_query'){
-      const qRes=batchContextQuery(this.store,s.wsId,{queries,limit,compact});
+      const qRes=batchContextQuery(this.store,s.wsId,{queries,limit,compact,root:s.root});
       const payload={...base,...qRes,...(compact?{compact:true}:{})};
       const fileBytes=new Map(s.index.files.map(f=>[f.path,f.bytes]));
       const matchedFiles=new Set(qRes.nodes.map(n=>n.file).filter(Boolean));
@@ -274,7 +274,7 @@ export class Engine {
     }
 
     if(action==='query'){
-      const qRes=contextQuery(this.store,s.wsId,{query,limit});
+      const qRes=contextQuery(this.store,s.wsId,{query,limit,root:s.root});
       if(compact){
         // Keep full uncertainty statements: compact output cannot change
         // the meaning of coverage/safety limits.
