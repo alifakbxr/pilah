@@ -34,7 +34,35 @@ function readSymbolSignature(root,rel,line,fileCache){
   }catch{fileCache.set(rel,null);return null;}
 }
 
-export function contextQuery(store,wsId,{query='',limit=12,root=null}={}){
+function searchIndexedText(store,wsId,root,query,maxMatches=6,fileCache=new Map()){
+  const q=String(query||'').trim().toLowerCase();
+  if(!root||q.length<3||maxMatches<=0)return [];
+  const files=store.all('SELECT path,bytes FROM files WHERE workspace_id=? AND bytes<=262144 ORDER BY path LIMIT 150',wsId);
+  const matches=[];
+  for(const row of files){
+    if(matches.length>=maxMatches)break;
+    try{
+      let lines=fileCache.get(row.path);
+      if(lines===undefined){
+        const full=safeFile(root,row.path);
+        const st=fs.statSync(full);
+        if(!st.isFile()||st.size>262144){fileCache.set(row.path,null);continue;}
+        lines=fs.readFileSync(full,'utf8').split('\n');
+        fileCache.set(row.path,lines);
+      }
+      if(!lines)continue;
+      for(let i=0;i<lines.length;i++){
+        if(lines[i].toLowerCase().includes(q)){
+          matches.push({file:row.path,line:i+1,text:lines[i].trim().slice(0,140)});
+          if(matches.length>=maxMatches)break;
+        }
+      }
+    }catch{fileCache.set(row.path,null);}
+  }
+  return matches;
+}
+
+export function contextQuery(store,wsId,{query='',limit=12,root=null,fileCache=null}={}){
   const q=String(query).trim().slice(0,160).toLowerCase();
   const n=Math.max(1,Math.min(40,Number(limit)||12));
   // instr() treats % and _ literally, unlike LIKE's wildcard semantics.
@@ -56,11 +84,16 @@ export function contextQuery(store,wsId,{query='',limit=12,root=null}={}){
     const edges=store.all(`SELECT source,target,kind,basis,state FROM edges WHERE workspace_id=? AND (source IN (${ph}) OR target IN (${ph})) ORDER BY CASE kind WHEN 'IMPORTS' THEN 0 WHEN 'MAY_TEST' THEN 1 WHEN 'CONTRIBUTES_TO' THEN 2 ELSE 3 END LIMIT 120`,wsId,...queryIds,...queryIds);
     relationships.push(...edges);
   }
-  const sigCache=new Map();
-  return {nodes:nodes.map(({id,kind,label,file_path,line,basis})=>{
+  const sigCache=fileCache||new Map();
+  const mappedNodes=nodes.map(({id,kind,label,file_path,line,basis})=>{
       const sig=kind==='symbol'&&root?readSymbolSignature(root,file_path,line,sigCache):null;
       return {id,kind,label,file:file_path,line,basis,...(sig?{signature:sig}:{})};
-    }),
+    });
+  const textMatches=(root&&q.length>=3&&mappedNodes.length<n)
+    ? searchIndexedText(store,wsId,root,q,Math.min(6,n-mappedNodes.length),sigCache)
+    : [];
+  return {nodes:mappedNodes,
+    ...(textMatches.length?{text_matches:textMatches}:{}),
     relations:[...new Map(relationships.map(e=>[e.source+'|'+e.target+'|'+e.kind,e])).values()].slice(0,80),
     uncertainty:['Static discovery is not full behavioral or runtime dependency coverage.']};
 }
@@ -77,8 +110,9 @@ export function batchContextQuery(store,wsId,{queries=[],limit=5,compact=false,r
  const nodes=new Map(),relations=new Map(),results=[];
  let omittedNodes=0,omittedRelations=0;
  const uncertainty=new Set();
+ const sharedCache=new Map();
  for(const query of normalized){
-  const result=contextQuery(store,wsId,{query,limit:perQueryLimit+1,root});
+  const result=contextQuery(store,wsId,{query,limit:perQueryLimit+1,root,fileCache:sharedCache});
   const selected=result.nodes.slice(0,perQueryLimit);
   const selectedRelations=result.relations.slice(0,compact?6:12);
   const nodeIds=[];
@@ -96,6 +130,7 @@ export function batchContextQuery(store,wsId,{queries=[],limit=5,compact=false,r
    query,
    node_ids:nodeIds,
    relation_keys:relationIds,
+   ...(result.text_matches?.length?{text_matches:result.text_matches.slice(0,compact?3:5)}:{}),
    candidate_nodes_seen:result.nodes.length,
    candidate_relations_seen:result.relations.length,
    nodes_truncated:result.nodes.length>perQueryLimit,

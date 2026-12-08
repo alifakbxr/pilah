@@ -193,3 +193,31 @@ test('ExtensionHost enforces permissions, reversible dispose, and error isolatio
   assert.equal(host.runOutputFilters('token SECRET ok'), 'token SECRET ok');
   assert.equal(host.list().length, 1);
 });
+
+test('pilah_impact returns exact direct_importers and batch_query returns symbol signatures + text_matches', () => {
+  const env = makeIsolatedEnv();
+  try {
+    const work = path.join(env.base, 'repo');
+    fs.mkdirSync(path.join(work, 'src'), { recursive: true });
+    fs.writeFileSync(path.join(work, 'package.json'), '{"name":"demo"}');
+    fs.writeFileSync(path.join(work, 'src', 'core.js'), 'export function buildPlan() { return { special_flag_xyz: true }; }\n');
+    fs.writeFileSync(path.join(work, 'src', 'caller.js'), "import { buildPlan } from './core.js';\nexport function run() { return buildPlan(); }\n");
+    fs.writeFileSync(path.join(work, 'src', 'deep.js'), "import { run } from './caller.js';\nexport const out = run();\n");
+    authorizeWorkspace(work);
+    const e = new Engine();
+    try {
+      const imp = e.impact({ workspace: work, changed: ['src/core.js'] });
+      assert.deepEqual(imp.direct_importers['src/core.js'], ['src/caller.js']);
+
+      const batch = e.context({ workspace: work, action: 'batch_query', queries: ['buildPlan', 'special_flag_xyz'] });
+      const sym = batch.nodes.find(n => n.label === 'buildPlan');
+      assert.ok(sym?.signature?.includes('export function buildPlan'));
+      const fieldRes = batch.results.find(r => r.query === 'special_flag_xyz');
+      assert.ok(fieldRes?.text_matches?.some(m => m.file === 'src/core.js' && m.text.includes('special_flag_xyz')));
+    } finally {
+      e.close();
+    }
+  } finally {
+    env.cleanup();
+  }
+});
