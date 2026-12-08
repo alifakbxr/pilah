@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 import fs from 'node:fs';
 import {dataDir} from '../src/security.mjs';
-import {handleHookEvent,recommendSkillGuidance} from './hook.mjs';
+import {handleSessionHookEvent} from '../src/hook-session.mjs';
+import {recommendSkillGuidance} from '../src/skill-guidance.mjs';
 import {writeSkillGuidanceStatus} from '../src/hook-status.mjs';
 
 const base=dataDir();
@@ -16,7 +17,7 @@ try{
     chunks.push(Buffer.from(buffer.subarray(0,n)));
   }
   payload=Buffer.concat(chunks).toString('utf8').trim()?JSON.parse(Buffer.concat(chunks).toString('utf8')):{};
-  const session=handleHookEvent(payload,{baseDir:base});
+  const session=handleSessionHookEvent(payload,{baseDir:base});
   const guidance=recommendSkillGuidance(payload,base,{
     onStatus:status=>writeSkillGuidanceStatus(base,status)
   });

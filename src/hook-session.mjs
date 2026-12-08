@@ -1,0 +1,193 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { dataDir, getPilahMode, getHomeDir, requireAuthorizedWorkspace, debugLog } from './security.mjs';
+import { sanitizeConversationId, vettedTranscript } from './tokens.mjs';
+import { Store } from './storage.mjs';
+import { recordHookObservation } from './hook-ledger.mjs';
+
+export const ALWAYS_ON_POLICY = '[PILAH Always-On] Active.\n• Simple edit: Native first; zero calls.\n• Cross-file risk: one scoped pilah_context call through call_mcp_tool (workspace=<trusted project>). All tools are lazy; check /mcp cached schema first.\n• Guardrails: No chains without new evidence. Cite trace for claims; local PASS is not E2E.';
+
+export function writeJsonSecure(filePath, obj) {
+  const dir = path.dirname(filePath);
+  fs.mkdirSync(dir, { recursive: true, mode: 0o700 });
+  const temp = filePath + '.' + process.pid + '.' + globalThis.crypto.randomUUID() + '.tmp';
+  const flags = fs.constants.O_WRONLY | fs.constants.O_CREAT | fs.constants.O_EXCL | (fs.constants.O_NOFOLLOW || 0);
+  let fd = null;
+  try {
+    fd = fs.openSync(temp, flags, 0o600);
+    fs.writeFileSync(fd, JSON.stringify(obj, null, 2) + '\n');
+    fs.closeSync(fd); fd = null;
+    fs.renameSync(temp, filePath);
+  } finally {
+    if (fd !== null) fs.closeSync(fd);
+    try { fs.unlinkSync(temp); } catch {}
+  }
+}
+
+export function safeLocalJson(file, maxBytes = 128 * 1024) {
+  try {
+    const stat = fs.lstatSync(file);
+    if (!stat.isFile() || stat.isSymbolicLink() || stat.size > maxBytes) return null;
+    const value = JSON.parse(fs.readFileSync(file, 'utf8'));
+    return value && typeof value === 'object' && !Array.isArray(value) ? value : null;
+  } catch (error) { debugLog('hook_metadata', error); return null; }
+}
+
+export function detectSideQuestionInfo(payload, transcriptPath) {
+  let isSideQuestion = Boolean(payload?.isSideQuestion || payload?.sideQuestion);
+  let parentConversationId = payload?.parentConversationId || null;
+  let initialQuestion = null;
+  const currentConvId = sanitizeConversationId(payload?.conversationId);
+
+  const vetted = vettedTranscript(transcriptPath, currentConvId);
+  if (vetted && fs.statSync(vetted.logFile).size <= 64 * 1024) {
+    try {
+      const stream = fs.readFileSync(vetted.logFile, 'utf8');
+      if (stream.includes('<side_question>') || stream.includes('side question (/btw)')) {
+        isSideQuestion = true;
+      }
+      if (!parentConversationId) {
+        const matches = [...stream.matchAll(/brain\/([a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12})/gi)];
+        for (const m of matches) {
+          if (m[1] && m[1] !== currentConvId) {
+            parentConversationId = m[1];
+            break;
+          }
+        }
+      }
+      const lines = stream.split('\n');
+      for (const line of lines) {
+        if (!line.trim()) continue;
+        try {
+          const row = JSON.parse(line);
+          if (row.type === 'USER_INPUT' && row.content) {
+            const cleanText = row.content
+              .replace(/<USER_REQUEST>|<\/USER_REQUEST>/g, '')
+              .replace(/<ADDITIONAL_METADATA>[\s\S]*?<\/ADDITIONAL_METADATA>/g, '')
+              .replace(/<CONTEXT_SUMMARY>[\s\S]*?<\/CONTEXT_SUMMARY>/g, '')
+              .trim();
+            if (cleanText) {
+              initialQuestion = cleanText.slice(0, 1000);
+              break;
+            }
+          }
+        } catch {}
+      }
+    } catch {}
+  }
+
+  if (!isSideQuestion && currentConvId) {
+    try {
+      const metaCache = path.join(getHomeDir(), '.gemini', 'antigravity-cli', 'cache', 'conversation_metadata.json');
+      const data = safeLocalJson(metaCache, 64 * 1024);
+      if (data?.conversations?.[currentConvId]?.is_internal) isSideQuestion = true;
+    } catch {}
+  }
+
+  return { isSideQuestion, parentConversationId, initialQuestion };
+}
+
+export function recordActiveSession(payload, baseDir) {
+  const convId = sanitizeConversationId(payload?.conversationId);
+  if (!convId) return;
+  const sessionFile = path.join(baseDir, 'active-session.json');
+  const existing = safeLocalJson(sessionFile) || {};
+  const prev = existing.latest || {};
+  const hookEvent = typeof payload?.hookEventName === 'string' ? payload.hookEventName : null;
+  const hookObservation = {
+    ...(hookEvent ? { lastHookEvent: hookEvent } : {}),
+    ...(Number.isSafeInteger(payload?.invocationNum) ? { invocationNum: payload.invocationNum } : {}),
+    ...(Number.isSafeInteger(payload?.initialNumSteps) ? { initialNumSteps: payload.initialNumSteps } : {})
+  };
+  const continuing = prev.conversationId === convId;
+  const transcriptPath = vettedTranscript(payload?.transcriptPath, convId)?.logFile || (continuing ? prev.transcriptPath : null);
+  const providedWorkspaces = Array.isArray(payload?.workspacePaths)
+    ? payload.workspacePaths.filter(w => typeof w === 'string' && w.length <= 1024 && path.isAbsolute(w)).slice(0, 32)
+    : [];
+  const cwdFallback = (!providedWorkspaces.length && typeof payload?.cwd === 'string' && payload.cwd.length <= 1024 && path.isAbsolute(payload.cwd)) ? [payload.cwd] : [];
+  const workspacePaths = providedWorkspaces.length ? providedWorkspaces : (cwdFallback.length ? cwdFallback : (continuing && Array.isArray(prev.workspacePaths) ? prev.workspacePaths : []));
+  const providedCwd = typeof payload?.cwd === 'string' && payload.cwd.length <= 1024 && path.isAbsolute(payload.cwd) ? payload.cwd : null;
+  const cwd = providedCwd || (continuing && typeof prev.cwd === 'string' ? prev.cwd : null);
+  const prevWs = Array.isArray(prev.workspacePaths) ? prev.workspacePaths.join('|') : '';
+  const nextWs = workspacePaths.join('|');
+  if (prev.conversationId === convId && prev.transcriptPath === transcriptPath && prevWs === nextWs && prev.cwd === cwd) {
+    const now = new Date().toISOString();
+    const byWorkspace = { ...(existing.byWorkspace || {}) };
+    for (const ws of workspacePaths) {
+      if (byWorkspace[ws]?.conversationId === convId) byWorkspace[ws] = { ...byWorkspace[ws], updatedAt: now };
+    }
+    if (cwd && byWorkspace[cwd]?.conversationId === convId) byWorkspace[cwd] = { ...byWorkspace[cwd], updatedAt: now };
+    writeJsonSecure(sessionFile, { ...existing, updatedAt: now, latest: { ...prev, ...hookObservation, updatedAt: now }, byWorkspace });
+    return;
+  }
+
+  const sideQ = process.env.PILAH_TRACK_SIDE_QUESTIONS === '1'
+    ? detectSideQuestionInfo(payload, transcriptPath)
+    : { isSideQuestion: false, parentConversationId: null, initialQuestion: null };
+  const now = new Date().toISOString();
+  const entry = {
+    conversationId: convId,
+    transcriptPath,
+    workspacePaths,
+    cwd,
+    modelName: typeof payload?.modelName === 'string' ? payload.modelName.slice(0, 100) : null,
+    updatedAt: now,
+    ...hookObservation,
+    ...(sideQ.isSideQuestion ? {
+      sideQuestion: {
+        isSideQuestion: true,
+        parentConversationId: sideQ.parentConversationId,
+        question: sideQ.initialQuestion,
+      }
+    } : {}),
+  };
+
+  if (sideQ.isSideQuestion && convId) {
+    try {
+      const store = new Store(baseDir);
+      try {
+        let wsId = null;
+        if (workspacePaths.length > 0) {
+          try { wsId = store.register(requireAuthorizedWorkspace(workspacePaths[0])); } catch {}
+        }
+        if (wsId) store.recordSideQuestion({
+          workspaceId: wsId,
+          conversationId: convId,
+          parentConversationId: sideQ.parentConversationId,
+          question: sideQ.initialQuestion || 'Side Question',
+          transcriptPath,
+          status: 'active'
+        });
+      } finally {
+        store.close();
+      }
+    } catch {}
+  }
+
+  const byWorkspace = (existing.byWorkspace && typeof existing.byWorkspace === 'object') ? { ...existing.byWorkspace } : {};
+  for (const ws of workspacePaths) {
+    byWorkspace[ws] = { conversationId: convId, transcriptPath, updatedAt: now };
+  }
+  if (cwd && !byWorkspace[cwd]) {
+    byWorkspace[cwd] = { conversationId: convId, transcriptPath, updatedAt: now };
+  }
+
+  const recent = Object.entries(byWorkspace).sort((a, b) => Date.parse(b[1]?.updatedAt || 0) - Date.parse(a[1]?.updatedAt || 0)).slice(0, 100);
+  writeJsonSecure(sessionFile, { updatedAt: now, latest: entry, byWorkspace: Object.fromEntries(recent) });
+}
+
+export function handleSessionHookEvent(payload, { baseDir = dataDir() } = {}) {
+  if (!payload || typeof payload !== 'object') return {};
+  const event = payload.hookEventName || payload.hook_event_name || '';
+  try { recordHookObservation(payload, { baseDir, event }); } catch (error) { debugLog('hook_ledger', error); }
+  if (event === 'PreInvocation' || event === 'PostInvocation' || event === 'Stop') {
+    recordActiveSession(payload, baseDir);
+    return {};
+  }
+  if (event === 'SessionStart') {
+    recordActiveSession(payload, baseDir);
+    if (getPilahMode() !== 'always-on') return {};
+    return { injectSteps: [{ systemMessage: { systemMessage: ALWAYS_ON_POLICY } }] };
+  }
+  return {};
+}

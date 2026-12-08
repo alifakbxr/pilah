@@ -7,6 +7,25 @@ import {getTask} from './task-continuity.mjs';
 import {analyzeTaskActivity} from './task-activity.mjs';
 import {recoveryStatus} from './model-recovery.mjs';
 
+const CROSS_FILE_IMPACT_RE=/\b(?:importers?|who\s+imports?|directly\s+import|callers?|blast\s+radius|affected\s+files|dependents?|impact\s+analysis)\b/i;
+const MULTI_MODULE_TRACE_RE=/\b(?:trace\s+how|across\s+(?:files|modules)|multi[- ]module|cross[- ]file)\b/i;
+
+function buildCrossFileHint(latestInput,workspace){
+ if(CROSS_FILE_IMPACT_RE.test(latestInput)){
+  return{
+   kind:'impact',
+   message:`[PILAH Hint] Cross-file importer/impact query: prefer 1 call_mcp_tool(ServerName="pilah_pilah", ToolName="pilah_impact", Arguments={workspace:${JSON.stringify(workspace)}, changed:[...]}) over shell grep.`
+  };
+ }
+ if(MULTI_MODULE_TRACE_RE.test(latestInput)){
+  return{
+   kind:'trace',
+   message:`[PILAH Hint] Multi-module trace: prefer 1 call_mcp_tool(ServerName="pilah_pilah", ToolName="pilah_context", Arguments={workspace:${JSON.stringify(workspace)}, action:"plan", query:"..."}) to map symbols before reading files.`
+  };
+ }
+ return null;
+}
+
 export function recommendSkillGuidance(payload,baseDir,{throwErrors=false,onStatus}={}){
  const conversationId=sanitizeConversationId(payload?.conversationId);
  const report=(status,skills=[])=>{try{onStatus?.({status,conversationId,skills:skills.slice(0,2)})}catch{}};
@@ -38,7 +57,7 @@ export function recommendSkillGuidance(payload,baseDir,{throwErrors=false,onStat
   if(taskState){
    try{
     const loop=analyzeTaskActivity(store,workspaceId,{taskId:taskState.id,windowMinutes:30});
-    const sigs=Array.isArray(loop?.signals)?loop.signals:[];
+    const sigs=Array.isArray(loop?.findings)?loop.findings:(Array.isArray(loop?.signals)?loop.signals:[]);
     if(sigs.length){
      const types=[...new Set(sigs.map(s=>s.type))].sort();
      const loopFp=sha256('loop|'+taskState.id+'|'+taskState.version+'|'+types.join(','));
@@ -48,8 +67,17 @@ export function recommendSkillGuidance(payload,baseDir,{throwErrors=false,onStat
     }
    }catch{}
   }
+  const cfHint=buildCrossFileHint(latestInput,workspace);
+  let cfHintMessage=null;
+  if(cfHint){
+   const cfFp=sha256('crossfile|'+cfHint.kind);
+   if(store.shouldInjectSkillRecommendation({workspaceId,conversationId,fingerprint:cfFp})){
+    cfHintMessage=cfHint.message;
+   }
+  }
   if(result.status!=='recommended'||result.confidence!=='high'||!result.recommendations.length){
    report('no_recommendation');
+   if(cfHintMessage)injectSteps.push({systemMessage:{systemMessage:cfHintMessage}});
    return injectSteps.length?{injectSteps}:{};
   }
   const names=result.recommendations.slice(0,2).map(x=>x.name);
@@ -57,12 +85,14 @@ export function recommendSkillGuidance(payload,baseDir,{throwErrors=false,onStat
   const fingerprint=sha256(names.join('|')+'|'+taskScope);
   if(!store.shouldInjectSkillRecommendation({workspaceId,conversationId,fingerprint})){
    report('already_shown',names);
+   if(cfHintMessage)injectSteps.push({systemMessage:{systemMessage:cfHintMessage}});
    return injectSteps.length?{injectSteps}:{};
   }
   report('recommended',names);
   const wsName=path.basename(workspace);
   const ctxLabel=taskState?`${wsName} · task ${taskState.phase||'active'}`:wsName;
-  injectSteps.push({systemMessage:{systemMessage:`[PILAH PreInvocation] Matched guides for this step: ${names.join(', ')}.\n• Context: ${ctxLabel}\n• Note: They have been suggested, not confirmed as loaded; use only if relevant and continue with normal workflow.`}});
+  const extra=cfHintMessage?`\n• ${cfHintMessage}`:'';
+  injectSteps.push({systemMessage:{systemMessage:`[PILAH PreInvocation] Matched guides for this step: ${names.join(', ')}.\n• Context: ${ctxLabel}\n• Note: They have been suggested, not confirmed as loaded; use only if relevant and continue with normal workflow.${extra}`}});
   return{injectSteps};
  }catch(error){
   report('error');
