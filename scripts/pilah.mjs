@@ -8,6 +8,7 @@ import {nodeVersionManagerAdvisory} from '../src/node-runtime.mjs';
 import pkg from '../package.json' with {type:'json'};
 import {
   allowlistPath,settingsPath,getPilahMode,setPilahMode,getCompactMode,setCompactMode,
+  getAutoFilterMode,setAutoFilterMode,
   getAutoTrustMode,setAutoTrustMode,getArtifactAutoSnapshotMode,setArtifactAutoSnapshotMode,loadAllowlist,loadAntigravityWorkspaces,
   authorizeWorkspace,revokeWorkspace,dataDir,getHomeDir,requireAuthorizedWorkspace,isProtectedRoot,localAntigravityRpcUrl
 } from '../src/security.mjs';
@@ -46,6 +47,7 @@ Commands:\n  doctor [--public]          inspect runtime, workspace trust and mod
   mode [always-on|on-demand|status] get or set active PILAH mode (default: on-demand)
   toggle                     switch between always-on and on-demand
   compact [on|off|toggle|status] get, set, or toggle PILAH Compact mode
+  autofilter [on|off|toggle|status] opt-in PreToolUse auto-compression for noisy test/git commands (default: off)
   autotrust [antigravity-trust|active-only|project-markers|off] get or set Antigravity workspace auto-trust policy
   allow <absolute-workspace> authorize one project manually
   revoke <absolute-workspace> revoke one project
@@ -74,6 +76,15 @@ try{
   if(cmd==='export-redacted'){
     if(argv.length)throw Error('Usage: pilah export-redacted');
     print(exportRedacted());
+  }
+  else if(cmd==='autofilter'){
+    const sub=argv[0]||'status';
+    if(sub==='status'){
+      print({auto_filter:getAutoFilterMode(),compact:getCompactMode(),active:getAutoFilterMode()&&getCompactMode(),note:'Opt-in PreToolUse compression for noisy single commands (git status/diff, npm test, node --test, pytest, go test, cargo test) when compact mode is also on.'});
+    }else{
+      const next=setAutoFilterMode(sub);
+      print({auto_filter:next,compact:getCompactMode(),active:next&&getCompactMode(),settings_path:settingsPath()});
+    }
   }
   else if(cmd==='filter'){
     let kind='auto',maxLines=80,maxChars=6000,asJson=false,filePath=null;

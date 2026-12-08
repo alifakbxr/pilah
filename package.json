@@ -49,6 +49,7 @@
     "syntax": "node scripts/check-syntax.mjs",
     "benchmark:context": "node benchmarks/context-retrieval.mjs",
     "benchmark:harness": "node benchmarks/harness-bench.mjs",
+    "benchmark:edit-verify": "node benchmarks/edit-verify-bench.mjs",
     "benchmark:integrity": "node benchmarks/integrity/run.mjs"
   }
 }

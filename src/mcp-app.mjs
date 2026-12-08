@@ -65,7 +65,7 @@ ul.clean{padding-left:18px;color:var(--muted);font-size:11px}ul.clean li{margin:
 <main>
 <header class="top">
   <div><div class="eyebrow">Engineering intelligence</div><h1 id="page-title">Overview</h1><div class="sub" id="workspace-label">Workspace data is scoped to the authorized active session.</div></div>
-  <div class="runtime"><span class="dot" id="runtime-dot"></span><span id="runtime-label">Checking session</span><span class="tag" id="mode-tag">Unknown mode</span><button class="tag refresh" id="refresh-dashboard" type="button" aria-label="Refresh dashboard snapshot">Refresh</button></div>
+  <div class="runtime"><span class="dot" id="runtime-dot"></span><span id="runtime-label">Checking session</span><span class="tag" id="mode-tag">Unknown mode</span><span class="tag" id="freshness-age">Snapshot: now</span><button class="tag refresh" id="auto-refresh-toggle" type="button" aria-pressed="false" aria-label="Toggle 15s auto-refresh">Auto: Off</button><button class="tag refresh" id="refresh-dashboard" type="button" aria-label="Refresh dashboard snapshot">Refresh</button></div>
 </header>
 
 <section class="view active" id="view-overview">
@@ -356,15 +356,34 @@ function renderPrivacy(){
  $('limits').innerHTML+='<li>The dashboard cannot independently verify whether the host has disabled or unloaded the plugin. No unsupported composer injection is used.</li>';
 }
 renderOverview();renderCapabilities();renderGraph();renderActivity();renderVerification();renderTasks();renderPrivacy();
-$('refresh-dashboard').addEventListener('click',()=>{
+const SNAPSHOT_TS=Date.parse((Array.isArray(DATA.hookActivity)&&DATA.hookActivity[0]?.timestamp)||DATA.generated_at||'')||Date.now();
+function updateFreshnessAge(){
+ const el=$('freshness-age');if(!el)return;
+ const sec=Math.max(0,Math.floor((Date.now()-SNAPSHOT_TS)/1000));
+ el.textContent=sec<5?'Snapshot: live':sec<60?'Snapshot: '+sec+'s ago':'Snapshot: '+Math.floor(sec/60)+'m ago';
+}
+updateFreshnessAge();
+setInterval(updateFreshnessAge,5000);
+function triggerDashboardRefresh(reason){
  if(window.location.protocol==='about:'){
-  try{window.parent?.postMessage({jsonrpc:'2.0',method:'notifications/resources/updated',params:{uri:'ui://pilah/app.html'}},'*')}catch{}
+  try{window.parent?.postMessage({jsonrpc:'2.0',method:'notifications/resources/updated',params:{uri:'ui://pilah/app.html',reason,last_event_ts:new Date(SNAPSHOT_TS).toISOString()}},'*')}catch{}
   const h=$('data-health');
-  if(h)h.innerHTML='<strong>Static snapshot refresh requested.</strong> If your host renders MCP Apps inside a static srcdoc frame, reopen the dashboard panel to fetch a fresh server snapshot.';
+  if(h&&reason==='manual')h.innerHTML='<strong>Static snapshot refresh requested.</strong> If your host renders MCP Apps inside a static srcdoc frame, reopen the dashboard panel to fetch a fresh server snapshot.';
   return;
  }
  window.location.reload();
-});
+}
+$('refresh-dashboard').addEventListener('click',()=>triggerDashboardRefresh('manual'));
+let autoTimer=null;
+function setAutoRefresh(on){
+ const btn=$('auto-refresh-toggle');
+ if(btn){btn.setAttribute('aria-pressed',on?'true':'false');btn.textContent=on?'Auto: 15s':'Auto: Off';}
+ try{sessionStorage.setItem('pilah_auto_refresh',on?'1':'0');}catch{}
+ if(autoTimer){clearInterval(autoTimer);autoTimer=null;}
+ if(on)autoTimer=setInterval(()=>{if(!document.hidden)triggerDashboardRefresh('auto_poll');},15000);
+}
+try{if(sessionStorage.getItem('pilah_auto_refresh')==='1')setAutoRefresh(true);}catch{}
+$('auto-refresh-toggle').addEventListener('click',()=>setAutoRefresh($('auto-refresh-toggle').getAttribute('aria-pressed')!=='true'));
 $('hook-filters').querySelectorAll('button[data-hook-filter]').forEach(btn=>btn.addEventListener('click',()=>{
  $('hook-filters').querySelectorAll('button[data-hook-filter]').forEach(b=>b.setAttribute('aria-pressed',b===btn?'true':'false'));
  renderHookTable(btn.dataset.hookFilter);
