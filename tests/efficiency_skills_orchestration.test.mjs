@@ -128,3 +128,31 @@ test('adviseOrchestration covers native capability registry, surface constraints
   });
   assert.equal(browser.recommended, '/browser');
 });
+
+test('file-hook skips SQLite creation on uninitialized workspaces so trivial fast-path persists', async () => {
+  const { execFileSync } = await import('node:child_process');
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'pilah-filehook-fast-'));
+  try {
+    const ws = path.join(tmp, 'ws');
+    const data = path.join(tmp, 'data');
+    fs.mkdirSync(ws, { recursive: true });
+    fs.mkdirSync(data, { recursive: true });
+    fs.writeFileSync(path.join(ws, 'ui.js'), 'export const x = 1;\n');
+    const payload = JSON.stringify({
+      hookEventName: 'PostToolUse',
+      conversationId: 'conv-fast-1234',
+      workspacePaths: [ws],
+      toolName: 'read_file',
+      toolArgs: { Path: path.join(ws, 'ui.js') }
+    });
+    const out = execFileSync(process.execPath, [path.resolve('scripts/file-hook.mjs')], {
+      input: payload,
+      env: { ...process.env, PILAH_DATA_DIR: data, HOME: tmp, USERPROFILE: tmp },
+      encoding: 'utf8'
+    });
+    assert.equal(out.trim(), '{}');
+    assert.equal(fs.existsSync(path.join(data, 'pilah.sqlite')), false);
+  } finally {
+    fs.rmSync(tmp, { recursive: true, force: true });
+  }
+});

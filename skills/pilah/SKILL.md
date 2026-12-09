@@ -1,6 +1,6 @@
 ---
 name: pilah
-description: Use PILAH for cross-file dependency mapping and tracing, codebase context retrieval, impact analysis, blast-radius assessment, and uncertain multi-file refactoring. Gunakan untuk pemetaan dan penelusuran dependensi, analisis dampak perubahan lintas file, dan pencarian konteks kode sebelum refactor.
+description: Use PILAH for cross-file dependency mapping, context retrieval, impact analysis, blast-radius assessment, and uncertain multi-file refactoring.
 ---
 
 # PILAH
