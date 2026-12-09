@@ -112,6 +112,11 @@
             "minimum": 1,
             "maximum": 40
           },
+          "budget_tokens": {
+            "type": "integer",
+            "minimum": 250,
+            "maximum": 8000
+          },
           "history_scope": {
             "type": "string",
             "enum": [
@@ -135,11 +140,6 @@
               "maxLength": 500
             },
             "maxItems": 20
-          },
-          "budget_tokens": {
-            "type": "integer",
-            "minimum": 250,
-            "maximum": 8000
           }
         }
       }
@@ -213,6 +213,16 @@
               "type": "string"
             }
           },
+          "worker_name": {
+            "type": "string"
+          },
+          "artifact": {
+            "type": "string"
+          },
+          "allow_stale": {
+            "type": "boolean",
+            "description": "stale reports never pass"
+          },
           "persist_plan": {
             "type": "boolean"
           },
@@ -237,18 +247,6 @@
                   ],
                   "properties": {
                     "id": {
-                      "type": "string"
-                    },
-                    "artifact": {
-                      "type": "string"
-                    },
-                    "test_name": {
-                      "type": "string"
-                    },
-                    "blocked": {
-                      "type": "boolean"
-                    },
-                    "reason": {
                       "type": "string"
                     },
                     "given": {
@@ -287,21 +285,23 @@
                     },
                     "source_revision": {
                       "type": "string"
+                    },
+                    "artifact": {
+                      "type": "string"
+                    },
+                    "test_name": {
+                      "type": "string"
+                    },
+                    "blocked": {
+                      "type": "boolean"
+                    },
+                    "reason": {
+                      "type": "string"
                     }
                   }
                 }
               ]
             }
-          },
-          "worker_name": {
-            "type": "string"
-          },
-          "artifact": {
-            "type": "string"
-          },
-          "allow_stale": {
-            "type": "boolean",
-            "description": "stale reports never pass"
           }
         }
       }
@@ -434,6 +434,40 @@
           "parent_conversation_id": {
             "type": "string"
           },
+          "role": {
+            "type": "string",
+            "enum": [
+              "worker",
+              "reviewer"
+            ]
+          },
+          "progress_log": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "done_so_far",
+              "still_broken",
+              "next_step",
+              "remember_next_time"
+            ],
+            "properties": {
+              "done_so_far": {
+                "type": "string"
+              },
+              "still_broken": {
+                "type": "string"
+              },
+              "next_step": {
+                "type": "string"
+              },
+              "remember_next_time": {
+                "type": "string"
+              }
+            }
+          },
+          "audit": {
+            "type": "object"
+          },
           "question": {
             "type": "string"
           },
@@ -459,20 +493,6 @@
             "items": {
               "type": "string"
             }
-          },
-          "artifact_name": {
-            "type": "string"
-          },
-          "artifact_path": {
-            "type": "string"
-          },
-          "v1": {
-            "type": "integer",
-            "minimum": 0
-          },
-          "v2": {
-            "type": "integer",
-            "minimum": 1
           },
           "decisions": {
             "type": "array",
@@ -518,39 +538,19 @@
             "minimum": 0,
             "maximum": 20
           },
-          "role": {
-            "type": "string",
-            "enum": [
-              "worker",
-              "reviewer"
-            ]
+          "artifact_name": {
+            "type": "string"
           },
-          "progress_log": {
-            "type": "object",
-            "additionalProperties": false,
-            "required": [
-              "done_so_far",
-              "still_broken",
-              "next_step",
-              "remember_next_time"
-            ],
-            "properties": {
-              "done_so_far": {
-                "type": "string"
-              },
-              "still_broken": {
-                "type": "string"
-              },
-              "next_step": {
-                "type": "string"
-              },
-              "remember_next_time": {
-                "type": "string"
-              }
-            }
+          "artifact_path": {
+            "type": "string"
           },
-          "audit": {
-            "type": "object"
+          "v1": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "v2": {
+            "type": "integer",
+            "minimum": 1
           }
         }
       }
