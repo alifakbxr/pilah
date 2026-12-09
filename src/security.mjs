@@ -101,19 +101,6 @@ export function setArtifactAutoSnapshotMode(value){
   return enabled;
 }
 
-export function getAutoFilterMode(){
-  return readSettings().auto_filter===true;
-}
-export function setAutoFilterMode(val){
-  let boolVal;
-  if(val==='toggle')boolVal=!getAutoFilterMode();
-  else if(val===true||val==='on'||val==='enable'||val==='enabled'||val==='true')boolVal=true;
-  else if(val===false||val==='off'||val==='disable'||val==='disabled'||val==='false')boolVal=false;
-  else throw new Error('Invalid autofilter setting. Expected "on", "off", or "toggle"');
-  writeSettings({auto_filter:boolVal});
-  return boolVal;
-}
-
 export function setCompactMode(val) {
   let boolVal;
   if (val === 'toggle') {

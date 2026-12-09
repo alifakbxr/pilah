@@ -201,8 +201,6 @@ export function analyzeImpact(store,wsId,workspace,{changed=[],depth=3,affected_
   const queue=uniquePaths.map(p=>({id:'file:'+p,depth:0}));
   const visited=new Map(),foundEdges=[],directDependencies=new Set(),observedConsumers=new Set(),heuristicTests=new Set();
   const directImportersByTarget=Object.fromEntries(uniquePaths.map(p=>[p,[]]));
-  const barrelFilesByTarget=new Map();
-  const barrelConsumersByTarget=Object.fromEntries(uniquePaths.map(p=>[p,[]]));
   let head=0,queueLimited=false,edgeLimited=false;
   for(const id of changedIds){
     const direct=store.all("SELECT target FROM edges WHERE workspace_id=? AND source=? AND kind='IMPORTS' LIMIT 100",wsId,id);
@@ -230,20 +228,6 @@ export function analyzeImpact(store,wsId,workspace,{changed=[],depth=3,affected_
           const targetRel=cur.id.slice(5),sourceRel=e.source.slice(5);
           if(directImportersByTarget[targetRel]&&!directImportersByTarget[targetRel].includes(sourceRel)){
             directImportersByTarget[targetRel].push(sourceRel);
-          }
-          if(e.basis==='barrel-reexport'){
-            if(!barrelFilesByTarget.has(sourceRel))barrelFilesByTarget.set(sourceRel,new Set());
-            barrelFilesByTarget.get(sourceRel).add(targetRel);
-          }
-        }else if(cur.depth===1){
-          const barrelRel=cur.id.slice(5),consumerRel=e.source.slice(5);
-          const origins=barrelFilesByTarget.get(barrelRel);
-          if(origins){
-            for(const origin of origins){
-              if(consumerRel!==origin&&!barrelConsumersByTarget[origin].includes(consumerRel)){
-                barrelConsumersByTarget[origin].push(consumerRel);
-              }
-            }
           }
         }
       }
@@ -295,7 +279,6 @@ export function analyzeImpact(store,wsId,workspace,{changed=[],depth=3,affected_
     fallback_test_candidates:relatedTests.length?[]:fallback,risk,signals:risks,
     direct_dependencies:[...directDependencies].sort().slice(0,20),direct_dependencies_total:directDependencies.size,
     direct_importers:Object.fromEntries(Object.entries(directImportersByTarget).map(([k,v])=>[k,v.sort().slice(0,50)])),
-    barrel_consumers:Object.fromEntries(Object.entries(barrelConsumersByTarget).map(([k,v])=>[k,v.sort().slice(0,50)])),
     observed_consumers:[...observedConsumers].filter(p=>!uniquePaths.includes(p)).sort().slice(0,25),
     heuristic_test_candidates:[...heuristicTests].sort().slice(0,10),
     entry_point_review:entryReview,

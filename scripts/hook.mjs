@@ -2,7 +2,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import {pathToFileURL} from 'node:url';
-import { dataDir, getPilahMode, getCompactMode, getAutoFilterMode, getArtifactAutoSnapshotMode, getHomeDir, requireAuthorizedWorkspace } from '../src/security.mjs';
+import { dataDir, getPilahMode, getArtifactAutoSnapshotMode, getHomeDir, requireAuthorizedWorkspace } from '../src/security.mjs';
 import { sanitizeConversationId, vettedTranscript } from '../src/tokens.mjs';
 import { Store } from '../src/storage.mjs';
 import {recommendSkillGuidance} from '../src/skill-guidance.mjs';
@@ -398,19 +398,6 @@ export const ALWAYS_ON_POLICY = '[PILAH Always-On] Active.\n• Simple edit: Nat
 
 export {recommendSkillGuidance};
 
-export function maybeBuildAutoFilterOverwrite(payload){
-  if(process.platform==='win32'||!getAutoFilterMode()||!getCompactMode())return null;
-  const toolName=String(payload?.toolCall?.name||payload?.toolName||'').toLowerCase();
-  if(toolName!=='run_command')return null;
-  const args=hookArgs(payload);
-  const cmd=typeof args.CommandLine==='string'?args.CommandLine.trim():'';
-  if(!cmd||cmd.length>600||/[\r\n|;&<>\x60$]/.test(cmd)||cmd.includes('pilah.mjs'))return null;
-  const noisy=/^(?:git\s+(?:status|diff)\b|npm\s+(?:run\s+)?(?:test|check)\b|node\s+--test\b|pytest\b|python3?\s+-m\s+pytest\b|go\s+test\b|cargo\s+test\b)/i;
-  if(!noisy.test(cmd))return null;
-  const cliPath=path.resolve(path.dirname(new URL(import.meta.url).pathname),'pilah.mjs');
-  return {CommandLine:`(set -o pipefail; ${cmd} 2>&1 | node ${JSON.stringify(cliPath)} filter --kind auto)`};
-}
-
 export function handleHookEvent(payload, { baseDir = dataDir() } = {}) {
   if (!payload || typeof payload !== 'object') return {};
   const event = payload.hookEventName || payload.hook_event_name || '';
@@ -426,8 +413,7 @@ export function handleHookEvent(payload, { baseDir = dataDir() } = {}) {
     recordActiveSession(payload, baseDir);
   } else if (event === 'PreToolUse') {
     recordPreTestRun(payload, baseDir);
-    const overwrite = maybeBuildAutoFilterOverwrite(payload);
-    return overwrite ? { decision: 'allow', overwrite } : { decision: 'allow' }; // Defer to native Antigravity permission policy.
+    return {decision:'allow'}; // Defer to native Antigravity permission policy.
   } else if (event === 'PostToolUse') {
     recordCommandRun(payload, baseDir);
     return {};

@@ -12,7 +12,6 @@ Official repository: [alifakbxr/pilah](https://github.com/alifakbxr/pilah). Stab
 
 - [System Architecture & Components](ARCHITECTURE.md): Internal components, scanner data flow, and IDE integration boundaries.
 - [Agentic Harness Architecture & Upgrade](HARNESS_UPGRADE_ARCHITECTURE.md): Incremental graph indexing, native output filtering, adaptive strategy, 4-layer behavioral integrity, and reversible extension host.
-- [Efficiency, Skills & Orchestration Audit](EFFICIENCY_AND_ORCHESTRATION_AUDIT.md): Official Antigravity compatibility matrix, quota root-cause analysis, symlinked skill discovery, and native orchestration decisions.
 - [Engineering Method & Native-First Principles](ENGINEERING_METHOD.md): Comparison with Claude Code patterns, fast iteration, and zero-call philosophy.
 - [MCP Schema Contracts](CONTRACTS.md): Full parameter definitions, type validations, and outputs for all 4 MCP tools.
 - [Native-First Workflow](NATIVE_FIRST_WORKFLOW.md): Decision matrix on when to use native Antigravity capabilities vs PILAH.
