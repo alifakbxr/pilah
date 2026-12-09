@@ -30,3 +30,17 @@
 ### Problem C — Incomplete Native Orchestration Decisions
 1. **`src/orchestration-advisor.mjs`** only modeled `['/swarm', '/teamwork', '/boost', '@subagent']`, omitting `/run-workflow`, `/compact`, `/browser`, surface availability (`app` | `cli` | `ide`), and negative/abstention reasons.
 2. **Fix:** Expand `adviseOrchestration()` with a verified **Native Capability Registry** (`SURFACE_CAPABILITIES`), surface-aware filtering, `/run-workflow` (repeatable batch/multi-stage), `/compact` (only when `context_saturated: true` on `app`/`cli`), `/browser` (UI/visual verification), and compact `rejected_alternatives` observability.
+
+## 3. Measured Verification & Benchmark Data (`feat/v1.5.0-enhancements`)
+
+Measured on `benchmarks/edit-verify-bench.mjs` (301-file deterministic Node.js workspace):
+
+| Metric | Measured Result |
+| --- | --- |
+| **Cold 301-file index** | `67.23 ms` |
+| **Incremental rebuild (1 file edited)** | `14.15 ms` (`parsed_files: 1`, `reused_files: 299`) |
+| **Barrel-aware impact query** | `18.34 ms` (`direct_importers: ["src/core/index.js"]`, `barrel_consumers: ["src/features/checkout.js", "src/features/invoice.js"]`) |
+| **Output filter compression** | `2.03 ms`, `5440 -> 184 chars` (`96.6%` reduction, `failure_preserved: true`) |
+| **Integrity lifecycle** | `INCOMPLETE` after unverified edit -> `VERIFIED` after passing run |
+
+> Note: This is a deterministic local Node.js workflow benchmark, not a provider LLM token measurement. Live `agy -p` 300-file runs hit server-side capacity limits (`HTTP 503 No capacity available` / `DEADLINE_EXCEEDED` on `gemini-4-hydrogen-medium`) and are excluded from claimed savings.
