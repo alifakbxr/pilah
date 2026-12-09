@@ -4,6 +4,7 @@ import { dataDir, getPilahMode, getHomeDir, requireAuthorizedWorkspace, debugLog
 import { sanitizeConversationId, vettedTranscript } from './tokens.mjs';
 import { Store } from './storage.mjs';
 import { recordHookObservation } from './hook-ledger.mjs';
+import { writeRuntimeStatus } from './hook-status.mjs';
 
 export const ALWAYS_ON_POLICY = '[PILAH Always-On] Active.\n• Simple edit: Native first; zero calls.\n• Cross-file risk: one scoped pilah_context call through call_mcp_tool (workspace=<trusted project>). All tools are lazy; check /mcp cached schema first.\n• Guardrails: No chains without new evidence. Cite trace for claims; local PASS is not E2E.';
 
@@ -179,15 +180,80 @@ export function recordActiveSession(payload, baseDir) {
 export function handleSessionHookEvent(payload, { baseDir = dataDir() } = {}) {
   if (!payload || typeof payload !== 'object') return {};
   const event = payload.hookEventName || payload.hook_event_name || '';
+  const convId = sanitizeConversationId(payload?.conversationId);
+  const wsRoot = Array.isArray(payload?.workspacePaths) && payload.workspacePaths[0] ? payload.workspacePaths[0] : (payload?.cwd || null);
+
   try { recordHookObservation(payload, { baseDir, event }); } catch (error) { debugLog('hook_ledger', error); }
-  if (event === 'PreInvocation' || event === 'PostInvocation' || event === 'Stop') {
-    recordActiveSession(payload, baseDir);
-    return {};
-  }
+
   if (event === 'SessionStart') {
     recordActiveSession(payload, baseDir);
+    try {
+      writeRuntimeStatus(baseDir, {
+        state: 'Enabled',
+        activity: 'Session initialized',
+        conversationId: convId,
+        workspaceRoot: wsRoot
+      });
+    } catch {}
     if (getPilahMode() !== 'always-on') return {};
     return { injectSteps: [{ systemMessage: { systemMessage: ALWAYS_ON_POLICY } }] };
   }
+
+  if (event === 'PreInvocation') {
+    recordActiveSession(payload, baseDir);
+    try {
+      writeRuntimeStatus(baseDir, {
+        state: 'Preparing Context',
+        activity: 'Analyzing task prompt and context',
+        conversationId: convId,
+        workspaceRoot: wsRoot
+      });
+    } catch {}
+    return {};
+  }
+
+  if (event === 'PostInvocation') {
+    recordActiveSession(payload, baseDir);
+    try {
+      writeRuntimeStatus(baseDir, {
+        state: 'Executing',
+        activity: 'Model invocation complete',
+        conversationId: convId,
+        workspaceRoot: wsRoot
+      });
+    } catch {}
+    return {};
+  }
+
+  if (event === 'Stop') {
+    recordActiveSession(payload, baseDir);
+    try {
+      if (payload?.error || payload?.terminationReason === 'ERROR') {
+        writeRuntimeStatus(baseDir, {
+          state: 'Error',
+          activity: typeof payload.error === 'string' ? payload.error : 'Execution loop error',
+          conversationId: convId,
+          workspaceRoot: wsRoot,
+          error: typeof payload.error === 'string' ? payload.error : 'Error'
+        });
+      } else if (payload?.fullyIdle) {
+        writeRuntimeStatus(baseDir, {
+          state: 'Completed',
+          activity: 'Task completed',
+          conversationId: convId,
+          workspaceRoot: wsRoot
+        });
+      } else {
+        writeRuntimeStatus(baseDir, {
+          state: 'Idle',
+          activity: 'Awaiting next turn',
+          conversationId: convId,
+          workspaceRoot: wsRoot
+        });
+      }
+    } catch {}
+    return {};
+  }
+
   return {};
 }

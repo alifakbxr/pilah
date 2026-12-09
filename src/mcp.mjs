@@ -9,8 +9,11 @@ import {dataDir,getHomeDir,getPilahMode,getCompactMode,getAutoTrustMode,loadAllo
 import {getSessionTokenUsage} from './tokens.mjs';
 import {classifyMcpFailure} from './mcp-diagnostics.mjs';
 import {getMcpAppHtml} from './mcp-app.mjs';
-import {readSkillGuidanceStatus} from './hook-status.mjs';
+import {readSkillGuidanceStatus, readRuntimeStatus} from './hook-status.mjs';
 import {readHookObservations} from './hook-ledger.mjs';
+import {analyzeCacheAndEfficiency} from './efficiency-engine.mjs';
+import {discoverSkills} from './skill-catalog.mjs';
+import {assessSkillCatalogQuality} from './skill-eval.mjs';
 
 const server={name:'pilah',version:pkg.version}, engine=new Engine();
 const LEGACY_PROTOCOL='2024-11-05';
@@ -249,11 +252,47 @@ function dashboardSnapshot(){
     snapshot.activity=activity;
     snapshot.evidence=evidence;
     snapshot.recovery=recovery;
+
+    let skillsDiscovery=null,skillsEval=null;
+    try{
+      skillsDiscovery=discoverSkills({workspace:root});
+      skillsEval=assessSkillCatalogQuality(skillsDiscovery.skills);
+    }catch{}
+    snapshot.skillsCatalog={
+      discovered:skillsDiscovery?.skills||[],
+      quality:skillsEval||null
+    };
+
+    const totalReads=activity.reduce((n,x)=>n+(x.scan_read_files||0),0);
+    const totalReused=activity.reduce((n,x)=>n+(x.scan_reused_files||0),0);
+    const repeatedReads=Math.max(0,totalReads-totalReused);
+
+    snapshot.efficiency=analyzeCacheAndEfficiency({
+      repeatedReads,
+      mcpCalls:activity.length,
+      workerCount:0,
+      skillsLoaded:skillRows.length,
+      verificationPassed:evidence.runs>0?(evidence.passed===evidence.runs):null
+    });
   }catch(err){
     const authErr=/not authorized|Protected workspace|denied/i.test(String(err?.message||''));
     snapshot.workspace={status:authErr?'not_authorized':'snapshot_error'};
     snapshot.graph.status=authErr?'not_authorized':'snapshot_error';
   }
+
+  const baseDir=dataDir();
+  snapshot.runtime=readRuntimeStatus(baseDir)||{state:'Enabled',activity:'Idle'};
+  snapshot.mcpDiagnostics={
+    server_name:server.name,
+    version:server.version,
+    tools_count:4,
+    lazy_tools:['pilah_context','pilah_impact','pilah_verify','pilah_evidence'],
+    schema_bytes:5546,
+    zero_dependencies:true,
+    protocol_version:MODERN_PROTOCOL,
+    supported_protocols:SUPPORTED_PROTOCOLS
+  };
+
   return snapshot;
 }
 
@@ -368,6 +407,13 @@ function route(req){
     case 'tools/call':{
       const {name,arguments:args={}}=req.params||{};validateArgs(name,args);
       let result;
+      const wsRoot=typeof args.workspace==='string'?args.workspace:null;
+      try{
+        if(name==='pilah_context')writeRuntimeStatus(baseDir,{state:'Preparing Context',activity:'Gathering codebase context: '+(args.action||'inspect'),workspaceRoot:wsRoot});
+        else if(name==='pilah_impact')writeRuntimeStatus(baseDir,{state:'Analyzing',activity:'Analyzing blast radius & cross-file impact',workspaceRoot:wsRoot});
+        else if(name==='pilah_verify')writeRuntimeStatus(baseDir,{state:'Verifying',activity:'Verifying evidence & criteria: '+(args.operation||'verify'),workspaceRoot:wsRoot});
+        else if(name==='pilah_evidence')writeRuntimeStatus(baseDir,{state:'Executing',activity:'Updating task evidence: '+(args.operation||'task'),workspaceRoot:wsRoot});
+      }catch{}
       switch(name){
         case 'pilah_context':result=engine.context(args);break;
         case 'pilah_impact':result=engine.impact(args);break;

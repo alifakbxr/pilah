@@ -46,7 +46,7 @@ test('only PILAH tool names are callable and validated',()=>{
 test('PILAH package leaves existing data identities in place instead of overwriting them',()=>{
  const pkg=JSON.parse(read('package.json'));
  assert.equal(pkg.dependencies,undefined);
- const contract=read('docs/ENGINEERING_METHOD.md');
+ const contract=read('docs/architecture.md');
  assert.match(contract,/environment settings and local databases/);
  assert.match(contract,/unverified|unproven|pending/i);
  assert.match(read('README.md'),/PILAH/);

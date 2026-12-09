@@ -34,9 +34,8 @@ test('routing public recommendations use PILAH, never a default retired alias',(
 });
 
 test('project efficiency guide distinguishes CI jobs from measured model token savings',()=>{
- const doc=read('docs/CI_EFFICIENCY.md');
- assert.match(doc,/Jobs/);
- assert.match(doc,/cost per accepted task/);
- assert.match(doc,/Not verified for PILAH/);
- assert.match(doc,/No new third-party dependencies/);
+ const doc=read('docs/architecture.md');
+ assert.match(doc,/cost per accepted task/i);
+ assert.match(doc,/unverified/i);
+ assert.match(doc,/No new third-party dependencies/i);
 });

@@ -1,140 +1,129 @@
 # PILAH
 
-**Fewer blind file reads. Faster cross-file answers. Verifiable code changes — without breaking native Google Antigravity.**
+**Native-first engineering intelligence harness and Model Context Protocol (MCP) server for Google Antigravity.**
 
-PILAH (*Project Intelligence, Logic, Analysis & Handoffs*) is a lightweight, local-first engineering harness for Google Antigravity. It stays out of the way on simple edits (`0` MCP calls), maps exact importers and symbol signatures in `1` call on cross-file work, compresses noisy terminal logs locally, and binds verification evidence to the exact source revision.
+[![CI Test & Quality Gate](https://github.com/alifakbxr/pilah/actions/workflows/ci.yml/badge.svg)](https://github.com/alifakbxr/pilah/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![npm version](https://img.shields.io/npm/v/@aliip/pilah.svg)](https://www.npmjs.com/package/@aliip/pilah)
 
-> **v1.5.0** · Zero external runtime dependencies · Local SQLite · 4 lazy MCP tools (`5,546` bytes minimal schema) · `592/592` local checks passing · Strict `agy plugin validate` clean.
-
-[Quick start](#quick-start) · [Real benchmark](#real-measured-benchmark) · [Four MCP tools](#four-mcp-tools) · [CLI reference](#cli-reference) · [Documentation](docs/README.md) · [Changelog](CHANGELOG.md)
-
----
-
-## Real measured benchmark
-
-![PILAH v1.5.0 Real Measured Benchmark: Native vs Native + PILAH vs Other Hype Plugin](assets/benchmark-comparison.svg)
-
-Measured directly via counterbalanced `agy -p --output-format json` (`agy 1.5.25`) on this repository (`3/3` ground-truth pass across every arm, `0` denied actions):
-
-| Metric (3-task suite: T1 trivial, T2 cross-file importers, T3 multi-module trace) | Native | **Native + PILAH v1.4.0** | Measured Delta |
-| --- | --- | --- | --- |
-| **Wall-clock time (T1+T2+T3)** | `64.02s` | **`53.02s`** | **`-17.2%` faster** (`-11.00s`) |
-| **Official total tokens** | `158,351` | **`156,467`** | **`-1.2%` fewer** (`-1,884` tokens) |
-| **Total tool calls** | `9` | **`5`** | **`-44.4%` calls** (`T2`: `1` `pilah_impact` call, `0` reads) |
-| **Total file reads** | `5` | **`2`** | **`-60.0%` reads** |
-| **Static baseline overhead (T1 trivial)** | `0.0%` | **`+0.6%` (`+309` tok)** | vs `+6.0%` (`+2,996` tok) on a heavy snapshot plugin |
-| **Local incremental sync (301-file fixture)** | `69.82 ms` (full) | **`11.90 ms`** (`1` file parsed) | **`5.87×` faster (`-83.0%`)** |
-| **Local output filter (`pilah filter`)** | `6,826` chars | **`170` chars** (`2.08 ms`) | **`-97.5%` noise** (`100%` error lines preserved) |
-
-*Honest boundary:* These are real, reproducible local measurements on `alifakbxr/pilah` (read-only T1–T3 tasks + deterministic Node.js benchmarks). Results vary by repository size, model, and prompt cache state. Independent external F01–F18 acceptance and 5-pair A/B release authorization remain tracked in [BUILD_STATUS.md](BUILD_STATUS.md).
+PILAH equips AI coding agents in Google Antigravity with incremental code graphs, change blast-radius analysis, deterministic output compression, and revision-bound verification while maintaining **zero external runtime dependencies**.
 
 ---
 
-## What PILAH improves
+## Why PILAH?
 
-- **Stay native-first on simple work:** All 4 MCP tools are lazy-loaded. Simple single-file edits use native Antigravity tools with zero PILAH calls and only `~0.6%` static overhead.
-- **Cut cross-file guesswork to 1 call:** `pilah_impact` returns exact `direct_importers` per file, reverse dependency chains, and candidate checks; `pilah_context(action="batch_query")` combines symbol signatures with bounded indexed `text_matches`.
-- **Keep indexing fast on edits:** Single-file edits trigger `O(|changed|)` incremental SQLite graph patching (`11.9 ms` median on 301 files) instead of re-reading unchanged files.
-- **Strip noisy logs without losing failures:** `pilah filter` deterministically compresses `git diff`, `git status`, check logs, build logs, and search output while preserving `100%` of errors and stack traces.
-- **Prevent premature "done" claims:** `pilah_verify` and `pilah_evidence` bind verification runs, Maker–Checker audits, and 4-layer behavioral integrity verdicts (`VERIFIED`, `NEEDS_REVIEW`, `INCOMPLETE`, `BLOCKED`, `FAILED`) to the current source revision.
-- **Stay aligned with latest Antigravity:** Supports `~/.agents/skills` discovery (with `~/.gemini` precedence), `Stop` hook & `cwd` fallback, fast-path session/file hooks, and Appearance typeface inheritance in the MCP App dashboard.
+AI coding agents often struggle on larger projects:
+- **Context Blindness:** Agents frequently re-read entire files to understand cross-file dependencies, rapidly exhausting token quotas.
+- **Log Noise:** Lengthy test suites, git diffs, and search outputs dump thousands of lines into the conversation window.
+- **Ungrounded Changes:** Agents assert that changes are complete without verifying that dependent callers and tests still pass.
+
+PILAH solves this with a **native-first** approach:
+- **0 calls for clear, local tasks.** The agent acts natively without overhead.
+- **1 scoped call for cross-file risk.** The agent queries exact direct importers and related tests via `pilah_impact`.
+- **Output compression:** `pilah filter` strips repetitive noise from tool outputs while preserving 100% of error messages and stack traces.
+- **Deterministic verification:** `pilah_verify` evaluates structured test evidence before closing tasks.
 
 ---
 
-## Quick start
+## Key Capabilities
 
-### 1. Install the Antigravity plugin
+1. **Incremental Code Graph (`O(|changed|)`):** Single-file modifications patch SQLite in `< 15ms` rather than rebuilding the full project graph.
+2. **Exact Direct Importers:** Finds depth-1 consumers and dependent tests in a single call.
+3. **Native CLI Output Filter:** Zero-dependency stream filter for `git_status`, `git_diff`, check logs, and test outputs.
+4. **Native Runtime Visibility:** Integrates directly with Antigravity CLI statusline (`statusLine.command`) and conversation progress indicators with 9 accurate runtime states.
+5. **Zero External Runtime Dependencies:** Pure Node.js (`>= 22.13.0`) built-in modules (`node:fs`, `node:path`, `node:crypto`, `node:sqlite`).
+6. **Strict Sandbox Security:** Fail-closed workspace trust model, symlink protection, path traversal defense, and local-only SQLite storage.
 
-```sh
-# Install from npmjs
-agy plugin install @aliip/pilah
+---
 
-# Or install directly from GitHub (v1.5.0)
-agy plugin install https://github.com/alifakbxr/pilah
+## Installation
 
-# Confirm installation
-agy plugin list --json
+### Global CLI (npm)
+```bash
+npm install -g @aliip/pilah
 ```
 
-### 2. Install the CLI (optional global binary)
+### Antigravity CLI Plugin (`agy`)
+```bash
+agy plugin install @aliip/pilah
+```
 
-```sh
-npm install -g @aliip/pilah@1.5.0
+### From Source
+```bash
+git clone https://github.com/alifakbxr/pilah.git
+cd pilah
+npm link
+```
+
+Verify your installation:
+```bash
 pilah doctor
 ```
 
-### 3. Authorize your workspace & choose mode
+---
 
-```sh
-# Authorize one project explicitly
-pilah allow /path/to/your-project
+## Quick Start
 
-# Fresh installs default to on-demand; opt in to always-on for proactive hooks & hints
-pilah mode always-on
-pilah mode status
-```
+1. **Authorize your project workspace:**
+   ```bash
+   pilah allow /path/to/your/project
+   ```
 
-<details>
-<summary>Local development & verification commands</summary>
+2. **Run an impact analysis:**
+   ```bash
+   pilah impact /path/to/your/project src/storage.mjs
+   ```
 
-```sh
-git clone https://github.com/alifakbxr/pilah.git
-cd pilah
-agy plugin install .
-agy plugin validate --strict .
-npm run check
-npm run mcp:check
-npm run benchmark:harness
-node scripts/check-release.mjs
-```
-
-</details>
+3. **Use with Antigravity:**
+   Prompt your agent naturally:
+   > *"Inspect the blast radius of modifying src/storage.mjs before making changes."*
 
 ---
 
-## Four MCP tools
+## MCP Tools Reference
 
-PILAH intentionally keeps a compact **4-tool lazy MCP surface** (`5,546` bytes minimal schema) invoked via `call_mcp_tool`:
+PILAH exposes 4 compact tools via stdio:
 
-| Tool | Use when | What you get back |
-| --- | --- | --- |
-| `pilah_context` | Project layout, symbols, or multi-module flow is unclear | Budgeted context plan + adaptive strategy, hybrid `batch_query` (signatures + `text_matches`), bounded `slices`, `skeleton` |
-| `pilah_impact` | An edit may affect callers or related checks | Exact `direct_importers` per file, reverse dependency blast radius, risk signals, and check candidates |
-| `pilah_verify` | Acceptance criteria or review scope must be structured | Revision-bound Given/When/Then plans, read-only review packets, and machine-report assessment |
-| `pilah_evidence` | Work spans turns, subagents, or Maker–Checker handoffs | Durable task checkpoints, progress logs, 4-layer behavioral integrity checks, and revision-bound Checker audits |
-
-See [MCP contracts](docs/CONTRACTS.md) and [native-first workflow](docs/NATIVE_FIRST_WORKFLOW.md) for full schemas and guardrails.
+| Tool | Purpose | Primary Inputs |
+| :--- | :--- | :--- |
+| `pilah_context` | Code graph queries, symbol outlines, instruction audit | `workspace`, `action`, `task`, `query` |
+| `pilah_impact` | Change blast-radius analysis & direct importers | `workspace`, `changed`, `depth`, `summary`, `cursor` |
+| `pilah_verify` | Test evidence assessment & handoff verification | `workspace`, `operation`, `criteria`, `artifact` |
+| `pilah_evidence` | Task lifecycle, checkpoints & Maker-Checker progress | `workspace`, `operation`, `task_id`, `progress_log` |
 
 ---
 
-## CLI reference
+## CLI Reference Summary
 
-Run `pilah <command>` globally, or `node scripts/pilah.mjs <command>` inside a checkout:
-
-```sh
-node scripts/pilah.mjs doctor        # inspect runtime, SQLite, trusted workspaces & mode
-node scripts/pilah.mjs hooks         # live 5-stage hook counts & recent observations
-node scripts/pilah.mjs mode status   # on-demand (default) or always-on
-node scripts/pilah.mjs toggle        # switch between always-on and on-demand
-node scripts/pilah.mjs compact on    # tighten output budgets
-node scripts/pilah.mjs autotrust active-only
-node scripts/pilah.mjs allow /path/to/project
-node scripts/pilah.mjs revoke /path/to/project
-node scripts/pilah.mjs inspect /path/to/project
-node scripts/pilah.mjs impact /path/to/project src/index.js
-node scripts/pilah.mjs filter --kind auto --json < build.log
-node scripts/pilah.mjs integrity /path/to/project <task_id>
-node scripts/pilah.mjs tokens --limit 5 --json
-```
+| Command | Description |
+| :--- | :--- |
+| `pilah doctor [--public]` | Inspect runtime, workspace trust, and plugin health |
+| `pilah status [--json]` | Show current runtime state and task execution duration |
+| `pilah hooks [--limit 15]` | Display live hook pipeline summary and recent events |
+| `pilah allow <path>` | Authorize a workspace for PILAH analysis |
+| `pilah revoke <path>` | Revoke access to a workspace |
+| `pilah filter` | Compress verbose stdin tool output while preserving errors |
+| `pilah inspect <path>` | Index project and display code graph coverage |
+| `pilah impact <path> [files]` | Analyze blast radius and affected tests |
+| `pilah mode [always-on\|on-demand]` | Set active hook mode |
+| `pilah toggle` | Switch between always-on and on-demand modes |
+| `pilah compact [on\|off]` | Toggle compact communication mode |
+| `pilah autofilter [on\|off]` | Toggle automatic test/git output compression |
+| `pilah autotrust [policy]` | Set workspace auto-trust policy |
+| `pilah tokens` | Read local Antigravity conversation token metrics |
 
 ---
 
 ## Documentation
 
-- **Start here:** [Documentation index](docs/README.md) · [Architecture](docs/ARCHITECTURE.md) · [Harness upgrade design](docs/HARNESS_UPGRADE_ARCHITECTURE.md)
-- **Workflow & contracts:** [Native-first workflow](docs/NATIVE_FIRST_WORKFLOW.md) · [MCP contracts](docs/CONTRACTS.md) · [Agent Skills discovery](docs/SKILL_DISCOVERY.md)
-- **Security & compatibility:** [Security model](docs/SECURITY.md) · [Compatibility](docs/COMPATIBILITY.md) · [Host validation](docs/HOST_VALIDATION.md)
-- **Status & releases:** [Build & registry status](BUILD_STATUS.md) · [Release process](docs/RELEASE.md) · [Release authorization](docs/RELEASE_AUTHORIZATION.md) · [Validation backlog](docs/MAIN_VALIDATION_BACKLOG.md) · [Changelog](CHANGELOG.md)
-- **Community:** [Contributing](CONTRIBUTING.md) · [Code of Conduct](CODE_OF_CONDUCT.md) · [Security Policy](SECURITY.md) · [Support](SUPPORT.md)
+- [Getting Started](docs/getting-started.md): Installation options, workspace authorization, and first walkthrough.
+- [Configuration & CLI](docs/configuration.md): Environment variables, statusline integration, and compatibility.
+- [Architecture & Design](docs/architecture.md): Operating philosophy, incremental SQLite graph, output filter, and tool contracts.
+- [Contributing](CONTRIBUTING.md): Development guide, running tests, and code standards.
+- [Changelog](CHANGELOG.md): Version history and release notes.
 
-MIT License · © 2026 Alif Akbar and contributors.
+---
+
+## License
+
+[MIT](LICENSE) © Alif Akbar

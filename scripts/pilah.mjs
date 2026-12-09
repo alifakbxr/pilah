@@ -19,7 +19,7 @@ import {assessContextHealth} from '../src/context-health.mjs';
 import {routeWorkflow} from '../src/workflow-router.mjs';
 import {checkHost} from './host-check.mjs';
 import {readHookObservations} from '../src/hook-ledger.mjs';
-import {readSkillGuidanceStatus} from '../src/hook-status.mjs';
+import {readSkillGuidanceStatus, readRuntimeStatus} from '../src/hook-status.mjs';
 import {filterToolOutput} from '../src/output-filter.mjs';
 import {assessTaskIntegrity} from '../src/integrity-verifier.mjs';
 
@@ -69,6 +69,8 @@ Commands:\n  doctor [--public]          inspect runtime, workspace trust and mod
   privacy status <workspace> inspect local workspace-scoped SQLite retention
   privacy purge <workspace> --confirm-purge  delete only stored rows for that trusted workspace
   refresh [serverName]       hot-reload PILAH MCP server via Antigravity Language Server RPC
+  status [--json]            get current PILAH runtime state and activity
+  statusline                 render CLI statusline indicator for agy integration
   stats                      view install metrics, clone traffic & unique users from GitHub
   mcp                        start PILAH stdio server via src/mcp.mjs`);process.exit(0);
 }
@@ -76,6 +78,39 @@ try{
   if(cmd==='export-redacted'){
     if(argv.length)throw Error('Usage: pilah export-redacted');
     print(exportRedacted());
+  }
+  else if(cmd==='status'){
+    const runtime=readRuntimeStatus(dataDir());
+    if(argv.includes('--json')){
+      print(runtime||{state:'Enabled',activity:'Idle',duration_ms:null,updated_at:new Date().toISOString()});
+    }else{
+      const r=runtime||{state:'Enabled',activity:'Idle'};
+      process.stdout.write(`PILAH Runtime Status: ${r.state}${r.activity?' ('+r.activity+')':''}\nUpdated: ${r.updated_at||'N/A'}\n`);
+    }
+  }
+  else if(cmd==='statusline'){
+    let cliInput = {};
+    try {
+      if (!process.stdin.isTTY) {
+        const raw = fs.readFileSync(0, 'utf8').trim();
+        if (raw) cliInput = JSON.parse(raw);
+      }
+    } catch {}
+    const runtime = readRuntimeStatus(dataDir()) || { state: 'Enabled', activity: 'Idle' };
+    const termWidth = Number.isInteger(cliInput.terminal_width) ? cliInput.terminal_width : 100;
+    const state = runtime.state || 'Idle';
+    const activity = runtime.activity ? ` · ${runtime.activity}` : '';
+    const dur = runtime.duration_ms != null ? ` (${runtime.duration_ms}ms)` : '';
+    let out;
+    if (termWidth < 60) {
+      out = `[PILAH] ${state}`;
+    } else if (termWidth < 100 && activity.length > 30) {
+      out = `[PILAH] ⚡ ${state}${activity.slice(0, 30)}…${dur}`;
+    } else {
+      const icon = state === 'Idle' || state === 'Enabled' || state === 'Completed' ? '🟢' : state === 'Error' ? '🔴' : '⚡';
+      out = `[PILAH] ${icon} ${state}${activity}${dur}`;
+    }
+    process.stdout.write(out + '\n');
   }
   else if(cmd==='autofilter'){
     const sub=argv[0]||'status';

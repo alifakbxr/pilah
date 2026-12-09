@@ -1,3 +1,5 @@
+import { normalizeEfficiencyProfile } from './efficiency-engine.mjs';
+
 const RISK_RE = /\b(?:auth|authorization|permission|tenant|payment|billing|checkout|refund|migration|secret|credential|security|delete|purge|crypto|token)\b/i;
 const COMPLEX_RE = /\b(?:cross[- ]file|multi[- ]file|architecture|integration|migration|concurrent|distributed|monorepo|breaking change|refactor|upgrade)\b/i;
 
@@ -77,7 +79,14 @@ export function selectAdaptiveStrategy({
   };
 
   return {
+    profile: normalizeEfficiencyProfile(tier),
     ...strategies[tier],
+    worker_overhead_guard: {
+      allow_multi_agent: tier === 'large' || tier === 'high_risk',
+      reason: (tier === 'small' || tier === 'medium')
+        ? 'Native single-agent execution is cheaper and avoids worker coordination overhead.'
+        : 'Multi-agent delegation permitted only when file ownership is independently partitioned.'
+    },
     inputs: {
       repo_files: Number(repoFiles) || 0,
       affected_files: Number(affectedFiles) || 0,
