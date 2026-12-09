@@ -18,8 +18,11 @@
 ## 2. Root-Cause Analysis
 
 ### Problem A — Quota Overhead on Simple Tasks
-1. **`PreInvocation` (`scripts/pre-invocation-hook.mjs` -> `src/skill-guidance.mjs`)** unconditionally opened SQLite `Store`, queried `tasks`, `recovery_checkpoints`, and ran `scanAll()` across all global/workspace/plugin skill roots on **every** turn — even for trivial 4-word edits (`"fix button label"`).
-2. **Fix:** Add a fast-path trivial-task classifier (`classifyTaskComplexity` in `src/task-workflow.mjs` / `src/skill-guidance.mjs`): for short, low-risk, single-file/copy prompts with no cross-file/skill/orchestration signals and no active task/checkpoint, `PreInvocation` exits immediately with `{}` (zero SQLite, zero filesystem scan, zero injected tokens).
+1. **`PreInvocation` (`scripts/pre-invocation-hook.mjs` -> `src/skill-guidance.mjs`)** unconditionally opened SQLite `Store`, queried `tasks`, `recovery_checkpoints`, and ran `scanAll()` across all global/workspace/plugin skill roots on **every** turn — even for trivial 4-word edits (`"fix button label"`). In addition, `scripts/file-hook.mjs` unconditionally opened `Store(baseDir)` on every `read_file`/`edit_file`, creating `pilah.sqlite` on uninitialized workspaces.
+2. **Fix:** Add `isTrivialPromptFastPath(latestInput)` in `src/skill-guidance.mjs` (skipping SQLite and skill scans for short, low-risk prompts when `pilah.sqlite` is absent), guard `scripts/file-hook.mjs` so uninitialized workspaces do not create `pilah.sqlite`, and trim duplicate bilingual text from `skills/pilah/SKILL.md` frontmatter.
+
+### P2 Coach — Failure-Pattern Aggregation (`src/instruction-drift.mjs`, `src/engine.mjs`)
+- Added `aggregateFailurePatterns()` (exposed in `pilah_context(action="instructions")` as `failure_patterns`) to synthesize recurring `>=2x` failure patterns across `task_reviews`, `task_activity`, and `incidents` into read-only, approval-gated `coach_proposals` (`requires_user_approval: true`, `apply_automatically: false`).
 
 ### Problem B — Broken Symlinked Skills & Incomplete Rotation
 1. **`src/skill-catalog.mjs`** used `fs.lstatSync` and rejected `s.isSymbolicLink()` in `safeDir()`, `safeFile()`, `safeChain()`, and `scanSkillRoot()`. Every symlinked global skill directory or symlinked `SKILL.md` was silently dropped.

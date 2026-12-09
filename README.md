@@ -4,7 +4,7 @@
 
 PILAH (*Project Intelligence, Logic, Analysis & Handoffs*) is a lightweight, local-first engineering harness for Google Antigravity. It stays out of the way on simple edits (`0` MCP calls), maps exact importers and symbol signatures in `1` call on cross-file work, compresses noisy terminal logs locally, and binds verification evidence to the exact source revision.
 
-> **v1.4.0** · Zero external runtime dependencies · Local SQLite · 4 lazy MCP tools (`5,546` bytes minimal schema) · `584/584` local checks passing · Strict `agy plugin validate` clean.
+> **v1.5.0** · Zero external runtime dependencies · Local SQLite · 4 lazy MCP tools (`5,546` bytes minimal schema) · `592/592` local checks passing · Strict `agy plugin validate` clean.
 
 [Quick start](#quick-start) · [Real benchmark](#real-measured-benchmark) · [Four MCP tools](#four-mcp-tools) · [CLI reference](#cli-reference) · [Documentation](docs/README.md) · [Changelog](CHANGELOG.md)
 
@@ -12,7 +12,7 @@ PILAH (*Project Intelligence, Logic, Analysis & Handoffs*) is a lightweight, loc
 
 ## Real measured benchmark
 
-![PILAH v1.4.0 Real Measured Benchmark: Native vs Native + PILAH vs Other Hype Plugin](assets/benchmark-comparison.svg)
+![PILAH v1.5.0 Real Measured Benchmark: Native vs Native + PILAH vs Other Hype Plugin](assets/benchmark-comparison.svg)
 
 Measured directly via counterbalanced `agy -p --output-format json` (`agy 1.5.25`) on this repository (`3/3` ground-truth pass across every arm, `0` denied actions):
 
@@ -49,7 +49,7 @@ Measured directly via counterbalanced `agy -p --output-format json` (`agy 1.5.25
 # Install from npmjs
 agy plugin install @aliip/pilah
 
-# Or install directly from GitHub (v1.4.0)
+# Or install directly from GitHub (v1.5.0)
 agy plugin install https://github.com/alifakbxr/pilah
 
 # Confirm installation
@@ -59,7 +59,7 @@ agy plugin list --json
 ### 2. Install the CLI (optional global binary)
 
 ```sh
-npm install -g @aliip/pilah@1.4.0
+npm install -g @aliip/pilah@1.5.0
 pilah doctor
 ```
 

@@ -1,6 +1,6 @@
 # PILAH — release process
 
-**Current source: 1.4.0 (stable source baseline). Independent authorization gate: NO-GO** until the independently signed release requirements below are met.
+**Current source candidate: 1.5.0 (`feat/v1.5.0-enhancements`). Independent authorization gate: NO-GO** until the independently signed release requirements below are met.
 
 `@aliip/pilah@1.4.0` (`latest`, `stable`) on npmjs and `@alifakbxr/pilah@1.4.0` on GitHub Packages are manual maintainer publications. Manual registry publication and the `v1.4.0` Git tag / GitHub Release are **not** independent release authorization or proof of live Antigravity adoption.
 
@@ -16,7 +16,7 @@ node scripts/pilah.mjs doctor
 npm pack --dry-run
 ```
 
-Verify `package.json`, `package-lock.json`, plugin manifest, MCP modern/legacy protocol compatibility and dashboard all agree on source version `1.4.0`. Confirm the package tarball excludes tests, benchmarks, sensitive files and local databases.
+Verify `package.json`, `package-lock.json`, plugin manifest, MCP modern/legacy protocol compatibility and dashboard all agree on source version `1.5.0`. Confirm the package tarball excludes tests, benchmarks, sensitive files and local databases.
 
 Routine CI is **1** Ubuntu/Node 24 job per PR and **3** Ubuntu/macOS/Windows Node 24 jobs on a `main` push. The separately dispatched **9-job** compatibility matrix (3 OS × Node 22/24/26.13.1) is required before external release authorization. [CI guide](CI_EFFICIENCY.md).
 
