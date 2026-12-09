@@ -1,3 +1,4 @@
+import fs from 'node:fs';
 import path from 'node:path';
 import {getPilahMode,getHomeDir,requireAuthorizedWorkspace,sha256,debugLog} from './security.mjs';
 import {sanitizeConversationId} from './tokens.mjs';
@@ -26,12 +27,22 @@ function buildCrossFileHint(latestInput,workspace){
  return null;
 }
 
+const TRIVIAL_SKIP_RE=/\b(?:implement|build|create|endpoint|api|validation|authorization|database|schema|auth|security|migration|refactor|architecture|cross[- ]file|multi[- ]file|importers?|callers?|blast\s+radius|trace\s+how|skill|workflow|swarm|teamwork|boost|compact|subagent|browser|test|debug|error|crash)\b/i;
+
+function isTrivialPromptFastPath(latestInput){
+ const trimmed=String(latestInput||'').trim();
+ if(!trimmed||trimmed.length>80)return false;
+ if(TRIVIAL_SKIP_RE.test(trimmed))return false;
+ return trimmed.split(/\s+/).length<=7;
+}
+
 export function recommendSkillGuidance(payload,baseDir,{throwErrors=false,onStatus}={}){
  const conversationId=sanitizeConversationId(payload?.conversationId);
  const report=(status,skills=[])=>{try{onStatus?.({status,conversationId,skills:skills.slice(0,2)})}catch{}};
  const latestInput=typeof payload?.lastUserInput==='string'?payload.lastUserInput:'';
  if(getPilahMode()!=='always-on'){report('disabled');return{}}
  if(!conversationId||!latestInput.trim()||latestInput.length>4000){report('insufficient_context');return{}}
+ if(isTrivialPromptFastPath(latestInput)&&!fs.existsSync(path.join(baseDir,'pilah.sqlite'))){report('trivial_fast_path');return{}}
  const candidates=[...(Array.isArray(payload?.workspacePaths)?payload.workspacePaths:[]),...(typeof payload?.cwd==='string'?[payload.cwd]:[])].filter(x=>typeof x==='string'&&x.length<=1024&&path.isAbsolute(x)).slice(0,33);
  let workspace=null;
  for(const candidate of candidates){try{workspace=requireAuthorizedWorkspace(candidate);break}catch{}}
