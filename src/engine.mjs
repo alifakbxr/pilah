@@ -21,7 +21,7 @@ import {captureTaskContext,restoreTaskContext} from './task-context.mjs';
 import {selectAdaptiveStrategy} from './adaptive-strategy.mjs';
 import {assessTaskIntegrity} from './integrity-verifier.mjs';
 import {analyzeTaskActivity} from './task-activity.mjs';
-import {inspectInstructionDrift,collectInstructionLearnings} from './instruction-drift.mjs';
+import {inspectInstructionDrift,collectInstructionLearnings,aggregateFailurePatterns} from './instruction-drift.mjs';
 import {planContext} from './context-planner.mjs';
 import {planTaskWorkflow} from './task-workflow.mjs';
 import {collectReviewDiff} from './review-context.mjs';
@@ -296,7 +296,8 @@ export class Engine {
     if(action==='instructions'){
       const report=inspectInstructionDrift(s.root);
       const learnings=collectInstructionLearnings(this.store,s.wsId,s.revision);
-      return {...base,...report,learning_candidates:learnings,...(compact?{compact:true}:{})};
+      const failurePatterns=aggregateFailurePatterns(this.store,s.wsId);
+      return {...base,...report,learning_candidates:learnings,failure_patterns:failurePatterns,...(compact?{compact:true}:{})};
     }
     if(action==='freshness'){
       return {...base,evidence:freshness(this.store,s.wsId,s.root,s.revision),...(compact?{compact:true}:{})};

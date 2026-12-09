@@ -7,6 +7,8 @@ import { discoverSkills } from '../src/skill-catalog.mjs';
 import { recommendSkillGuidance } from '../src/skill-guidance.mjs';
 import { adviseOrchestration, NATIVE_CAPABILITY_REGISTRY } from '../src/orchestration-advisor.mjs';
 import { setPilahMode, authorizeWorkspace } from '../src/security.mjs';
+import { aggregateFailurePatterns } from '../src/instruction-drift.mjs';
+import { Engine } from '../src/engine.mjs';
 
 test('PreInvocation fast-path skips SQLite and skill scan for trivial prompts', () => {
   const home = fs.mkdtempSync(path.join(os.tmpdir(), 'pilah-trivial-fp-'));
@@ -153,6 +155,56 @@ test('file-hook skips SQLite creation on uninitialized workspaces so trivial fas
     assert.equal(out.trim(), '{}');
     assert.equal(fs.existsSync(path.join(data, 'pilah.sqlite')), false);
   } finally {
+    fs.rmSync(tmp, { recursive: true, force: true });
+  }
+});
+
+test('P2 Coach aggregates recurring failure patterns across reviews, activity, and incidents without auto-applying', () => {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'pilah-p2-coach-'));
+  const old = { HOME: process.env.HOME, USERPROFILE: process.env.USERPROFILE, PILAH_DATA_DIR: process.env.PILAH_DATA_DIR };
+  try {
+    const ws = path.join(tmp, 'ws');
+    const data = path.join(tmp, 'data');
+    fs.mkdirSync(ws, { recursive: true });
+    fs.mkdirSync(data, { recursive: true });
+    fs.writeFileSync(path.join(ws, 'package.json'), '{"name":"p2-coach-test"}');
+    fs.writeFileSync(path.join(ws, 'AGENTS.md'), '# Rules\nKeep edits minimal.\n');
+    process.env.HOME = tmp;
+    process.env.USERPROFILE = tmp;
+    process.env.PILAH_DATA_DIR = data;
+    authorizeWorkspace(ws);
+
+    const engine = new Engine();
+    try {
+      const s = engine.sync(ws);
+      const empty = aggregateFailurePatterns(engine.store, s.wsId);
+      assert.equal(empty.status, 'none');
+      assert.equal(empty.read_only, true);
+
+      const now = new Date().toISOString();
+      const started = engine.evidence({ workspace: ws, operation: 'task_start', task_summary: 'Test Task' });
+      const taskId = started.task_id || started.id;
+      for (let i = 1; i <= 2; i++) {
+        engine.store.run(
+          "INSERT INTO task_activity(task_id,workspace_id,conversation_id,checkpoint_sequence,kind,tool_name,target_hash,outcome,error_hash,created_at) VALUES(?,?,'conv-1',0,'terminal_command','run_command','cmdhash1','failed','errhash1',?)",
+          taskId, s.wsId, now
+        );
+        engine.store.run(
+          "INSERT INTO incidents(id,workspace_id,title,root_cause,state,revision_id,related_paths_json,criteria_json,evidence_ids_json,created_at) VALUES(?,?, 'Null token', 'Missing null check in auth', 'open', ?, '[]', '[]', '[]', ?)",
+          'inc-' + i, s.wsId, s.revision, now
+        );
+      }
+
+      const res = engine.context({ workspace: ws, action: 'instructions' });
+      assert.equal(res.failure_patterns.status, 'available');
+      assert.equal(res.failure_patterns.read_only, true);
+      assert.ok(res.failure_patterns.recurring_patterns.length >= 2);
+      assert.ok(res.failure_patterns.coach_proposals.every(p => p.requires_user_approval === true && p.apply_automatically === false));
+    } finally {
+      engine.close();
+    }
+  } finally {
+    for (const [k, v] of Object.entries(old)) if (v === undefined) delete process.env[k]; else process.env[k] = v;
     fs.rmSync(tmp, { recursive: true, force: true });
   }
 });
