@@ -1,4 +1,6 @@
 // Opt-in, non-executing advisor for Antigravity's native agent modes.
+import { getModelProfile } from './tokens.mjs';
+
 const ALLOWED=new Set(['/swarm','/teamwork','/boost','/run-workflow','/compact','/browser','@subagent']);
 const SURFACES=new Set(['app','cli','ide','unknown']);
 export const NATIVE_CAPABILITY_REGISTRY=Object.freeze({
@@ -53,6 +55,10 @@ export function adviseOrchestration(task={}){
    rejected.push({command:'parallel/paid-modes',reason:'Unavailable on surface/plan or coupling/ownership does not justify coordination overhead'});
  }
 
+ const modelProfile=task.model?getModelProfile(task.model):null;
+ const subagentCap=modelProfile?modelProfile.recommended_subagent_cap:3;
+ const maxWorkers=suggested==='single-agent'||suggested==='/compact'?0:Math.min(Math.max(1,work.length||1),subagentCap);
+
  return {
   status:'recommendation-only',
   recommended:suggested,
@@ -62,6 +68,12 @@ export function adviseOrchestration(task={}){
   surface,
   task_summary:{workstreams:work.length,dependencies:task.dependencies||'unknown',file_ownership:ownership,milestones:Number.isInteger(task.milestones)?task.milestones:null},
   plan_tier:tier,
+  subagent_budget:{
+   max_parallel_workers:maxWorkers,
+   max_tool_steps_per_worker:12,
+   straggler_cutoff_policy:'drop_stalled_worker_and_synthesize_partial',
+   require_primary_quotes:true
+  },
   explicit_capabilities:[...supported],
   user_approval_required:true,
   automatic_worker_launch:false,

@@ -269,3 +269,63 @@ export function auditTaskReview(store,workspaceId,root,currentRevision,{
   limits:['Review output is a bounded report over the latest indexed snapshot, not proof of a complete live filesystem rescan.','Reviewer conversation linkage is trace metadata, not authenticated identity or cryptographic independence.','Manual checks are reviewer claims and cannot satisfy machine evidence requirements.']
  };
 }
+
+function stableArgsSignature(args){
+ if(!args||typeof args!=='object')return String(args??'');
+ const keys=Object.keys(args).sort();
+ return keys.map(k=>`${k}=${JSON.stringify(args[k])}`).join('&');
+}
+
+/**
+ * Argument-aware loop detector (adapted from gemini-cli loopDetectionService).
+ * Distinguishes productive cross-file batch work (different paths/line ranges/queries)
+ * from unproductive identical or alternating retry cycles.
+ */
+export function detectToolCallLoop(events,{threshold=5,alternatingThreshold=4}={}){
+ if(!Array.isArray(events)||events.length===0){
+  return {loop_detected:false,loop_type:null,count:0,signature:null,recommendation:'healthy'};
+ }
+ const normalized=events.slice(-100).map(ev=>{
+  const tool=String(ev?.tool||ev?.name||'unknown');
+  const args=ev?.args&&typeof ev.args==='object'?ev.args:{};
+  const sig=`${tool}::${stableArgsSignature(args)}::${ev?.status??ev?.exitCode??''}`;
+  return {tool,sig};
+ });
+
+ // 1. Identical consecutive tool+args+outcome loop
+ let maxRun=1,curRun=1,runSig=normalized[0].sig;
+ for(let i=1;i<normalized.length;i++){
+  if(normalized[i].sig===normalized[i-1].sig){
+   curRun++;
+   if(curRun>maxRun){maxRun=curRun;runSig=normalized[i].sig;}
+  }else{
+   curRun=1;
+  }
+ }
+ if(maxRun>=threshold){
+  return {
+   loop_detected:true,
+   loop_type:'identical_tool_loop',
+   count:maxRun,
+   signature:runSig,
+   recommendation:'Stop repeating identical tool arguments; inspect failure diagnostics or switch approach.'
+  };
+ }
+
+ // 2. Alternating 2-step cycle (A -> B -> A -> B) with identical arguments & outcomes
+ if(normalized.length>=alternatingThreshold*2){
+  const tail=normalized.slice(-(alternatingThreshold*2));
+  const a=tail[0].sig,b=tail[1].sig;
+  if(a!==b&&tail.every((item,idx)=>item.sig===(idx%2===0?a:b))){
+   return {
+    loop_detected:true,
+    loop_type:'alternating_cycle_loop',
+    count:alternatingThreshold,
+    signature:`${a} <-> ${b}`,
+    recommendation:'Break alternating edit/command cycle; summarize root cause before next edit.'
+   };
+  }
+ }
+
+ return {loop_detected:false,loop_type:null,count:maxRun,signature:null,recommendation:'healthy'};
+}

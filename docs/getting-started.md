@@ -87,6 +87,16 @@ pilah revoke /path/to/your/project
 
 ---
 
+## Opening the MCP App Dashboard
+
+PILAH includes an interactive MCP App Dashboard (`ui://pilah/app.html`) built for Google Antigravity:
+
+1. In Antigravity chat, open the side-pane or UI App panel.
+2. Select **PILAH Dashboard** (`ui://pilah/app.html`).
+3. View real-time operating status, project context rules, active skills, activity logs, and performance metrics.
+
+---
+
 ## First Task Walkthrough
 
 PILAH follows a **native-first** operating model:

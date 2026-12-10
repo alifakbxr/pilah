@@ -14,6 +14,8 @@ import {readHookObservations} from './hook-ledger.mjs';
 import {analyzeCacheAndEfficiency} from './efficiency-engine.mjs';
 import {discoverSkills} from './skill-catalog.mjs';
 import {assessSkillCatalogQuality} from './skill-eval.mjs';
+import {inspectInstructionDrift} from './instruction-drift.mjs';
+import {scanConversationHistory} from './conversations.mjs';
 
 const server={name:'pilah',version:pkg.version}, engine=new Engine();
 const LEGACY_PROTOCOL='2024-11-05';
@@ -253,15 +255,27 @@ function dashboardSnapshot(){
     snapshot.evidence=evidence;
     snapshot.recovery=recovery;
 
-    let skillsDiscovery=null,skillsEval=null;
+    let skillsDiscovery=null,skillsEval=null,instructionDrift=null;
     try{
       skillsDiscovery=discoverSkills({workspace:root});
       skillsEval=assessSkillCatalogQuality(skillsDiscovery.skills);
+    }catch{}
+    try{
+      instructionDrift=inspectInstructionDrift(root);
     }catch{}
     snapshot.skillsCatalog={
       discovered:skillsDiscovery?.skills||[],
       quality:skillsEval||null
     };
+    snapshot.instructionDrift=instructionDrift;
+
+    let recentConversations=[];
+    try{
+      const history=scanConversationHistory({dataDirPath:engine.store.base,limit:8,onlyLatest:false});
+      recentConversations=history.recent_conversations||[];
+    }catch{}
+    snapshot.conversations=recentConversations;
+    snapshot.active_conversation_id=active?.conversationId||null;
 
     const totalReads=activity.reduce((n,x)=>n+(x.scan_read_files||0),0);
     const totalReused=activity.reduce((n,x)=>n+(x.scan_reused_files||0),0);

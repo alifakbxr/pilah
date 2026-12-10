@@ -254,3 +254,78 @@ export function filterToolOutput(rawText, { kind = 'auto', maxLines = 80, maxCha
     }
   };
 }
+
+const DEFAULT_MASK_EXEMPT_TOOLS = new Set([
+  'activate_skill',
+  'ask_user',
+  'enter_plan_mode',
+  'exit_plan_mode',
+  'pilah_verify',
+  'pilah_evidence'
+]);
+
+function estTokensApprox(text) {
+  return text ? Math.max(1, Math.round(String(text).length / 3.8)) : 0;
+}
+
+/**
+ * Hybrid Backward Scanned FIFO Tool Output Masking (adapted from gemini-cli toolOutputMaskingService).
+ * Protects the latest turn, exempt high-signal tools, and outputs containing errors,
+ * while masking older bulky tool outputs once protection & prunable thresholds are exceeded.
+ */
+export function maskToolOutputHistory(turns, {
+  protectionThresholdTokens = 50000,
+  minPrunableTokens = 30000,
+  protectLatestTurn = true,
+  exemptTools = DEFAULT_MASK_EXEMPT_TOOLS,
+} = {}) {
+  if (!Array.isArray(turns)) throw new Error('turns must be an array');
+  const exempt = exemptTools instanceof Set ? exemptTools : new Set(exemptTools || []);
+  const cloned = turns.map(t => ({ ...t }));
+  const total = cloned.length;
+  if (total === 0) return { turns: cloned, maskedCount: 0, tokensSaved: 0, protectedTokens: 0 };
+
+  let keptTokens = 0;
+  const prunableIndices = [];
+  let prunableTokens = 0;
+
+  for (let i = total - 1; i >= 0; i--) {
+    const turn = cloned[i];
+    const tool = String(turn.tool || '');
+    const content = typeof turn.output === 'string' ? turn.output : '';
+    const tokens = estTokensApprox(content);
+    const isLatest = protectLatestTurn && i === total - 1;
+    const isExempt = exempt.has(tool) || turn.alreadyMasked === true || ERROR_LINE_RE.test(content);
+
+    if (isLatest || isExempt || keptTokens < protectionThresholdTokens) {
+      keptTokens += tokens;
+    } else if (tokens > 80) {
+      prunableIndices.push({ index: i, tokens, chars: content.length, tool: tool || 'tool' });
+      prunableTokens += tokens;
+    }
+  }
+
+  if (prunableTokens < minPrunableTokens) {
+    return { turns: cloned, maskedCount: 0, tokensSaved: 0, protectedTokens: keptTokens };
+  }
+
+  let maskedCount = 0;
+  let tokensSaved = 0;
+  for (const item of prunableIndices) {
+    const placeholder = `[tool_output_masked: ${item.tool} | ${item.tokens} tokens | ${item.chars} chars]`;
+    const saved = Math.max(0, item.tokens - estTokensApprox(placeholder));
+    if (saved > 0) {
+      cloned[item.index].output = placeholder;
+      cloned[item.index].alreadyMasked = true;
+      maskedCount++;
+      tokensSaved += saved;
+    }
+  }
+
+  return {
+    turns: cloned,
+    maskedCount,
+    tokensSaved,
+    protectedTokens: keptTokens
+  };
+}

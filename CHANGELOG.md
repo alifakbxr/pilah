@@ -7,9 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
-## [1.5.0] - 2026-12-09
+## [1.5.0] - 2026-12-10
 
 ### Added
+- **PILAH Dashboard UI/UX Audit & Total Refactor (`ui://pilah/app.html`):**
+  - Completely redesigned the MCP App Dashboard from an internal 8-tab diagnostic view into a minimal, human-readable 6-section Information Architecture (`Overview`, `Activity`, `Project Context`, `Performance`, `Settings`, `Advanced / Diagnostics`).
+  - Implemented `src/dashboard-model.mjs` pure presentation model (`normalizeSystemStatus`, `normalizeProjectContext`, `normalizePerformance`, `normalizeActivityTimeline`) with zero external runtime dependencies.
+  - Added real-time instruction drift detection (`inspectInstructionDrift`) and local conversation switcher (`scanConversationHistory`).
+  - Added responsive side-rail to narrow panel layouts (`@container (max-width: 480px)` and `@media (max-width: 860px)`) supporting narrow Antigravity side-panes down to 320px.
+  - Enforced complete light/dark theme CSS variable parity (`:root` and `@media (prefers-color-scheme: dark)`).
+  - Isolated developer diagnostic tools (5-stage hook lifecycle pipeline, dual SVG memory graph, MCP workbench, Checker audit reviews) cleanly under `Advanced / Diagnostics`.
+  - Added 15-scenario verification test suite (`tests/dashboard_refactor.test.mjs`) and Playwright headless Chrome visual verification suite.
 - **Native Runtime Visibility & CLI Statusline:**
   - Implemented `scripts/statusline.mjs` and `scripts/statusline.sh` providing native statusline integration for Antigravity CLI (`agy`) via `statusLine.command`.
   - Added 9-state runtime lifecycle (`Enabled`, `Idle`, `Analyzing`, `Preparing Context`, `Executing`, `Verifying`, `Completed`, `Error`, `Disabled`) with atomic state file (`pilah-runtime-status.json`) and 5-minute stale auto-demotion.

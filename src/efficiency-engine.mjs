@@ -5,6 +5,8 @@
  * Never fabricates telemetry and never invokes background LLM calls.
  */
 
+import { getModelProfile } from './tokens.mjs';
+
 const VALID_PROFILES = new Set(['minimal', 'standard', 'advanced', 'intensive']);
 
 export function analyzeCacheAndEfficiency({
@@ -19,7 +21,9 @@ export function analyzeCacheAndEfficiency({
   workerCount = 0,
   skillsLoaded = 0,
   verificationPassed = null,
+  model = null,
 } = {}) {
+  const modelProfile = model ? getModelProfile(model) : null;
   const hasCumulative = Number.isFinite(inputTokens) && Number.isFinite(cacheReadTokens) && (inputTokens + cacheReadTokens) > 0;
   const cumulativeDenom = hasCumulative ? inputTokens + cacheReadTokens : 0;
   const cumulativeCacheHitRate = hasCumulative ? Number((cacheReadTokens / cumulativeDenom).toFixed(4)) : null;
@@ -101,6 +105,7 @@ export function analyzeCacheAndEfficiency({
       repeated_reads: Number(repeatedReads) || 0,
       mcp_calls: Number(mcpCalls) || 0,
       worker_count: Number(workerCount) || 0,
+      ...(modelProfile ? { model_profile: modelProfile } : {}),
     },
     diagnoses,
     recommendations,

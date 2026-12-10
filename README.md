@@ -29,10 +29,11 @@ PILAH solves this with a **native-first** approach:
 
 1. **Incremental Code Graph (`O(|changed|)`):** Single-file modifications patch SQLite in `< 15ms` rather than rebuilding the full project graph.
 2. **Exact Direct Importers:** Finds depth-1 consumers and dependent tests in a single call.
-3. **Native CLI Output Filter:** Zero-dependency stream filter for `git_status`, `git_diff`, check logs, and test outputs.
-4. **Native Runtime Visibility:** Integrates directly with Antigravity CLI statusline (`statusLine.command`) and conversation progress indicators with 9 accurate runtime states.
-5. **Zero External Runtime Dependencies:** Pure Node.js (`>= 22.13.0`) built-in modules (`node:fs`, `node:path`, `node:crypto`, `node:sqlite`).
-6. **Strict Sandbox Security:** Fail-closed workspace trust model, symlink protection, path traversal defense, and local-only SQLite storage.
+3. **Refactored MCP App Dashboard:** Minimal, intuitive 6-section control center (`ui://pilah/app.html`) answering core status, activity, context, and performance questions in 5 seconds.
+4. **Native CLI Output Filter:** Zero-dependency stream filter for `git_status`, `git_diff`, check logs, and test outputs.
+5. **Native Runtime Visibility:** Integrates directly with Antigravity CLI statusline (`statusLine.command`) and conversation progress indicators with 9 accurate runtime states.
+6. **Zero External Runtime Dependencies:** Pure Node.js (`>= 22.13.0`) built-in modules (`node:fs`, `node:path`, `node:crypto`, `node:sqlite`).
+7. **Strict Sandbox Security:** Fail-closed workspace trust model, symlink protection, path traversal defense, and local-only SQLite storage.
 
 ---
 

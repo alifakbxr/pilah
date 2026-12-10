@@ -50,3 +50,35 @@ export function readContextSlices(root,queries,{compact=false}={}){
   ]
  };
 }
+
+/**
+ * Signature-preserving node distillation for tight token budgets.
+ * Keeps imports, exports, class/interface/function declarations, and strips deep function bodies.
+ */
+export function distillCodeSlice(sourceText,{maxLines=60}={}){
+ if(typeof sourceText!=='string')throw new Error('sourceText must be a string');
+ const lines=sourceText.split(/\r?\n/);
+ if(lines.length<=maxLines)return {distilled:false,content:sourceText,original_lines:lines.length,distilled_lines:lines.length};
+ const out=[];
+ let depth=0,skipping=false;
+ for(const raw of lines){
+  const line=redact(raw);
+  const trimmed=line.trim();
+  const opens=(trimmed.match(/\{/g)||[]).length;
+  const closes=(trimmed.match(/\}/g)||[]).length;
+  const isSignature=/^(?:export\s+)?(?:async\s+)?(?:function|class|interface|type|const|let|var|import|def|fn|pub\s+fn|func)\b/.test(trimmed);
+  if(depth===0||isSignature){
+   out.push(line);
+   if(depth===0&&opens>closes&&isSignature&&!trimmed.endsWith(';')){
+    skipping=true;
+    out.push('  /* ... body distilled ... */');
+   }
+  }else if(skipping&&depth+opens-closes<=0){
+   out.push(line);
+   skipping=false;
+  }
+  depth=Math.max(0,depth+opens-closes);
+  if(out.length>=maxLines)break;
+ }
+ return {distilled:true,content:out.join('\n'),original_lines:lines.length,distilled_lines:out.length};
+}
