@@ -10,6 +10,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [1.5.0] - 2026-12-10
 
 ### Added
+- **Multi-Layer Token Optimization Engine (Layers A–E):**
+  - **Layer A (Semantic Instruction Compression):** Implemented `src/context-compressor.mjs` (`compressContextText`) with 100% verbatim preservation of code blocks, inline code, paths, commands, and security directives (42.0% input reduction).
+  - **Layer B (Command-Aware Output Reducers & Tee Recovery):** Upgraded `src/output-filter.mjs` with command-aware filtering (`git log`, `git status`, test runners, file listings, build logs, search outputs, package metadata) achieving 74.8% to 95.7% token reduction. Added RTK-style Tee Raw Output store (`saveRawOutputForRecovery`) with circular 50-file retention, POSIX `0o600` permissions, traversal guards, and single-line recovery hints (`pilah filter --raw <id>`).
+  - **Layer C (Targeted Slicing & Context Deduplication):** Added `deduplicateContextFragments` using SHA-256 fingerprinting to eliminate repeated context reads (57.0% reduction) and targeted line-window slicing (97.6% reduction over full file reads).
+  - **Layer D (Agent Efficiency & Subagent Tax Router):** Added `src/orchestration-advisor.mjs` with 5-tier task complexity routing (`SIMPLE`, `STANDARD`, `COMPLEX`, `PARALLELIZABLE`, `HIGH_RISK`) and subagent spawn tax calculation (`estimateSubagentTax`) saving 65.7% tokens on routine tasks.
+  - **Layer E (Compact Continuity & State Verification):** Added `src/compact-continuity.mjs` with 3-tier token-budgeted state distillation (95.6% reduction) and post-compact filesystem/git drift verification (`verifyPostCompactState`).
+  - **Antigravity Data Intelligence:** Added read-only `src/data-intelligence.mjs` (`gatherContextIntelligence`) with provenance tracking, confidence decay scoring, and strict secret filtering.
+  - **Benchmarking & Validation:** Added `benchmarks/optimization-suite.mjs` measuring 12 reproducible developer workloads (74.2% overall weighted reduction) with 100% quality invariant preservation, and comprehensive test suite (`tests/deep_optimization.test.mjs`).
+  - **Comprehensive Technical Documentation:** Added 6 technical specifications in `docs/`: `RESEARCH_REFERENCE_PROJECTS.md`, `TOKEN_OPTIMIZATION_ARCHITECTURE.md`, `ANTIGRAVITY_DATA_INTELLIGENCE.md`, `COMPACT_CONTINUITY.md`, `AGENT_EFFICIENCY.md`, and `BENCHMARK_METHODOLOGY.md`.
 - **PILAH Dashboard UI/UX Audit & Total Refactor (`ui://pilah/app.html`):**
   - Completely redesigned the MCP App Dashboard from an internal 8-tab diagnostic view into a minimal, human-readable 6-section Information Architecture (`Overview`, `Activity`, `Project Context`, `Performance`, `Settings`, `Advanced / Diagnostics`).
   - Implemented `src/dashboard-model.mjs` pure presentation model (`normalizeSystemStatus`, `normalizeProjectContext`, `normalizePerformance`, `normalizeActivityTimeline`) with zero external runtime dependencies.

@@ -8,7 +8,7 @@ const SECRET_LINE=/(?:password|passwd|api[ _-]?key|token|cookie|authorization|pr
 
 function redact(line){return SECRET_LINE.test(line)?'[redacted possible secret-bearing line]':line.slice(0,500)}
 
-export function readContextSlices(root,queries,{compact=false}={}){
+export function readContextSlices(root,queries,{compact=false,distill=false}={}){
  if(!Array.isArray(queries)||queries.length<1||queries.length>(compact?4:6)||queries.some(x=>typeof x!=='string'||x.length>160))throw new Error('queries must contain 1 to 6 bounded path:start-end ranges');
  const maxLines=compact?40:MAX_SLICE_LINES;
  const totalLimit=compact?100:MAX_TOTAL_LINES;
@@ -30,12 +30,18 @@ export function readContextSlices(root,queries,{compact=false}={}){
   const lines=buffer.toString('utf8').split(/\r?\n/);
   const end=Math.min(requestedEnd,lines.length);
   const selected=lines.slice(start-1,end).map((line,index)=>({line:start+index,text:redact(line)}));
-  const content=selected.map(x=>String(x.line).padStart(5,' ')+'  '+x.text).join('\n');
+  let content=selected.map(x=>String(x.line).padStart(5,' ')+'  '+x.text).join('\n');
+  let distilled=false;
+  if(distill && selected.length>20){
+   const rawSlice=selected.map(x=>x.text).join('\n');
+   const dist=distillCodeSlice(rawSlice,{maxLines:compact?24:36});
+   if(dist.distilled){content=dist.content;distilled=true;}
+  }
   const size=content.length;
   if(totalChars+size>MAX_OUTPUT_CHARS)throw new Error('Aggregate slice output exceeds the bounded character budget');
   totalChars+=size;
   totalLines+=selected.length;
-  slices.push({path:rel,requested:{start_line:start,end_line:requestedEnd},actual:{start_line:start,end_line:end},line_count:selected.length,truncated:end<requestedEnd,content});
+  slices.push({path:rel,requested:{start_line:start,end_line:requestedEnd},actual:{start_line:start,end_line:end},line_count:selected.length,truncated:end<requestedEnd,distilled,content});
  }
  return {
   action:'slices',

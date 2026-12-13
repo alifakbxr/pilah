@@ -13,7 +13,7 @@ const BASE_SPECS = [
       required:['workspace'],
       properties:{
         workspace:ws,
-        action:{type:'string',enum:['inspect','query','batch_query','instructions','plan','slices','freshness','tokens','skeleton','orchestration'],default:'inspect'},
+        action:{type:'string',enum:['inspect','query','batch_query','instructions','plan','slices','freshness','tokens','skeleton','orchestration','intelligence','compact_continuity'],default:'inspect'},
         task:{type:'object',additionalProperties:false,properties:{tier:{type:'string',enum:['free','pro','ultra','paid-other','unknown']},available_commands:{type:'array',items:{type:'string',enum:['/swarm','/teamwork','/boost','@subagent']},maxItems:4},workstreams:{type:'array',items:{type:'string',maxLength:120},maxItems:30},dependencies:{type:'string',enum:['low','high','unknown']},milestones:{type:'integer',minimum:0,maximum:100},long_horizon:{type:'boolean'},hard_reasoning:{type:'boolean'},file_ownership:{type:'string',enum:['independent','shared','unknown']}}},
         query:{type:'string',maxLength:4000},
         queries:{type:'array',items:{type:'string',maxLength:160},maxItems:6},
@@ -115,20 +115,29 @@ const BASE_SPECS = [
 
 const VALIDATION_TOOLS = BASE_SPECS.map(s => ({name: `pilah_${s.name}`, description: s.description, inputSchema: s.inputSchema}));
 
-// Keep public verify/evidence schemas compact while preserving every
+// Keep public verify/evidence/context schemas compact while preserving every
 // server-side constraint. Redundant maxLength and field-description hints are
-// omitted from these two advertised schemas; private validation remains full.
+// omitted from advertised schemas; private validation remains full.
 function omitPublicHints(schema, parentKey='', toolName='') {
   if (parentKey==='audit') return {type:'object'};
   if (Array.isArray(schema)) return schema.map(item=>omitPublicHints(item,parentKey,toolName));
   if (!schema || typeof schema !== 'object') return schema;
   return Object.fromEntries(Object.entries(schema)
-    .filter(([key]) => key !== 'maxLength' && !(key === 'maxItems' && toolName==='pilah_verify' && ['criteria','changed'].includes(parentKey)) && !(key === 'description' && parentKey !== 'allow_stale'))
+    .filter(([key]) => {
+      if (key === 'maxLength') {
+        if (toolName === 'pilah_context' && parentKey === 'workspace') return true;
+        return false;
+      }
+      if (key === 'maxItems' && toolName === 'pilah_verify' && ['criteria','changed'].includes(parentKey)) return false;
+      if (key === 'description' && parentKey !== 'allow_stale') return false;
+      return true;
+    })
     .map(([key,value]) => [key,omitPublicHints(value,key,toolName)]));
 }
-export const TOOLS = VALIDATION_TOOLS.map(tool => ['pilah_evidence','pilah_verify'].includes(tool.name)
-  ? {...tool,inputSchema:omitPublicHints(tool.inputSchema,'',tool.name)}
-  : tool);
+export const TOOLS = VALIDATION_TOOLS.map(tool => ({
+  ...tool,
+  inputSchema: omitPublicHints(tool.inputSchema, '', tool.name)
+}));
 export const TOOL_NAMES = new Set(TOOLS.map(x=>x.name));
 
 // The minimal profile is an opt-in host-compatibility projection. Only schema

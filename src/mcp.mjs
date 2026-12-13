@@ -16,6 +16,8 @@ import {discoverSkills} from './skill-catalog.mjs';
 import {assessSkillCatalogQuality} from './skill-eval.mjs';
 import {inspectInstructionDrift} from './instruction-drift.mjs';
 import {scanConversationHistory} from './conversations.mjs';
+import {detectToolCallLoop} from './task-audit.mjs';
+import {normalizeSystemStatus,normalizeProjectContext,normalizePerformance,normalizeActivityTimeline} from './dashboard-model.mjs';
 
 const server={name:'pilah',version:pkg.version}, engine=new Engine();
 const LEGACY_PROTOCOL='2024-11-05';
@@ -72,6 +74,7 @@ function getActiveSession(){
         .filter((value,index,array)=>typeof value==='string'&&value&&array.indexOf(value)===index);
       const workspace=candidates.find(value=>path.isAbsolute(value));
       if(workspace)records.push({conversationId:active.conversationId,workspace,
+        modelName:typeof active.modelName==='string'?active.modelName:null,
         updatedAt:active.updatedAt||data.updatedAt||byWorkspace[workspace]?.updatedAt||null});
     }catch{}
   }
@@ -171,21 +174,38 @@ function dashboardSnapshot(){
       .map(e=>({source:e.source,target:e.target,kind:e.kind,basis:e.basis,state:e.state}));
     const tasks=engine.store.all('SELECT id,goal,status,phase,version,updated_at FROM tasks WHERE workspace_id=? ORDER BY updated_at DESC LIMIT 30',wsId);
     const taskActivity=engine.store.all(
-      'SELECT task_id,kind,tool_name,outcome,created_at FROM task_activity WHERE workspace_id=? ORDER BY created_at DESC LIMIT 30',wsId
+      'SELECT task_id,kind,tool_name,target_hash,outcome,created_at FROM task_activity WHERE workspace_id=? ORDER BY created_at DESC LIMIT 30',wsId
     );
     const workNodes=[],workEdges=[];
     const taskIds=tasks.map(task=>task.id);
     const checkpoints=taskIds.length?engine.store.all(
-      'SELECT task_id,sequence,source_revision,progress_log_json,created_at FROM task_checkpoints WHERE task_id IN ('+taskIds.map(()=>'?').join(',')+') ORDER BY sequence DESC LIMIT 160',
+      'SELECT task_id,sequence,source_revision,decisions_json,next_action,progress_log_json,created_at FROM task_checkpoints WHERE task_id IN ('+taskIds.map(()=>'?').join(',')+') ORDER BY sequence DESC LIMIT 160',
       ...taskIds
     ):[];
     const latestProgress=new Map();
+    const latestCheckpoints=new Map();
     for(const cp of checkpoints){
-      if(!latestProgress.has(cp.task_id)&&cp.progress_log_json){
-        try{const p=JSON.parse(cp.progress_log_json);if(p&&typeof p==='object')latestProgress.set(cp.task_id,{done_so_far:p.done_so_far||'',still_broken:p.still_broken||'',next_step:p.next_step||''})}catch{}
+      let progressLog=null;
+      if(cp.progress_log_json){
+        try{const p=JSON.parse(cp.progress_log_json);if(p&&typeof p==='object')progressLog={done_so_far:p.done_so_far||'',still_broken:p.still_broken||'',next_step:p.next_step||''};}catch{}
+      }
+      if(!latestProgress.has(cp.task_id)&&progressLog)latestProgress.set(cp.task_id,progressLog);
+      if(!latestCheckpoints.has(cp.task_id)){
+        let decisions=[];
+        if(cp.decisions_json){try{const d=JSON.parse(cp.decisions_json);if(Array.isArray(d))decisions=d;}catch{}}
+        latestCheckpoints.set(cp.task_id,{
+          sequence:cp.sequence,
+          source_revision:cp.source_revision||null,
+          decisions,
+          next_action:cp.next_action||null,
+          progress_log:progressLog
+        });
       }
     }
-    for(const task of tasks){task.progress_log=latestProgress.get(task.id)||null}
+    for(const task of tasks){
+      task.progress_log=latestProgress.get(task.id)||null;
+      task.latest_checkpoint=latestCheckpoints.get(task.id)||null;
+    }
     let taskReviews=[],acceptancePlansCount=0;
     try{
       taskReviews=engine.store.all(
@@ -281,12 +301,18 @@ function dashboardSnapshot(){
     const totalReused=activity.reduce((n,x)=>n+(x.scan_reused_files||0),0);
     const repeatedReads=Math.max(0,totalReads-totalReused);
 
+    const activeModel=active?.modelName||recentConversations.find(c=>c.active)?.model||null;
+    const loopEvents=taskActivity.slice().reverse().map(a=>({tool:a.tool_name,args:{kind:a.kind,target_hash:a.target_hash},status:a.outcome}));
+    const loopGuard=loopEvents.length?detectToolCallLoop(loopEvents):null;
+
     snapshot.efficiency=analyzeCacheAndEfficiency({
       repeatedReads,
       mcpCalls:activity.length,
       workerCount:0,
       skillsLoaded:skillRows.length,
-      verificationPassed:evidence.runs>0?(evidence.passed===evidence.runs):null
+      verificationPassed:evidence.runs>0?(evidence.passed===evidence.runs):null,
+      model:activeModel,
+      loopGuard
     });
   }catch(err){
     const authErr=/not authorized|Protected workspace|denied/i.test(String(err?.message||''));
@@ -301,10 +327,16 @@ function dashboardSnapshot(){
     version:server.version,
     tools_count:4,
     lazy_tools:['pilah_context','pilah_impact','pilah_verify','pilah_evidence'],
-    schema_bytes:5546,
+    schema_bytes:Buffer.byteLength(JSON.stringify(getListedTools()),'utf8'),
     zero_dependencies:true,
     protocol_version:MODERN_PROTOCOL,
     supported_protocols:SUPPORTED_PROTOCOLS
+  };
+  snapshot.normalized={
+    system:normalizeSystemStatus(snapshot),
+    context:normalizeProjectContext(snapshot),
+    performance:normalizePerformance(snapshot),
+    timelineCount:normalizeActivityTimeline(snapshot).length
   };
 
   return snapshot;

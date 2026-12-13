@@ -27,7 +27,9 @@
               "freshness",
               "tokens",
               "skeleton",
-              "orchestration"
+              "orchestration",
+              "intelligence",
+              "compact_continuity"
             ],
             "default": "inspect"
           },
@@ -61,8 +63,7 @@
               "workstreams": {
                 "type": "array",
                 "items": {
-                  "type": "string",
-                  "maxLength": 120
+                  "type": "string"
                 },
                 "maxItems": 30
               },
@@ -96,14 +97,12 @@
             }
           },
           "query": {
-            "type": "string",
-            "maxLength": 4000
+            "type": "string"
           },
           "queries": {
             "type": "array",
             "items": {
-              "type": "string",
-              "maxLength": 160
+              "type": "string"
             },
             "maxItems": 6
           },
@@ -130,14 +129,12 @@
             "maximum": 10
           },
           "file": {
-            "type": "string",
-            "maxLength": 500
+            "type": "string"
           },
           "files": {
             "type": "array",
             "items": {
-              "type": "string",
-              "maxLength": 500
+              "type": "string"
             },
             "maxItems": 20
           }
@@ -155,14 +152,12 @@
         ],
         "properties": {
           "workspace": {
-            "type": "string",
-            "maxLength": 1024
+            "type": "string"
           },
           "changed": {
             "type": "array",
             "items": {
-              "type": "string",
-              "maxLength": 500
+              "type": "string"
             },
             "maxItems": 200
           },
@@ -175,8 +170,7 @@
             "type": "boolean"
           },
           "cursor": {
-            "type": "string",
-            "maxLength": 96
+            "type": "string"
           }
         }
       }

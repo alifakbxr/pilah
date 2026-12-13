@@ -10,7 +10,7 @@ This document covers all configurable environment variables, settings, CLI comma
 | :--- | :--- | :--- |
 | `PILAH_MODE` | `on-demand` \| `always-on` (default: `on-demand`) | Operational mode for hooks. `on-demand` runs lightweight checks only when requested; `always-on` injects guidance banners during `SessionStart` and `PreInvocation`. |
 | `PILAH_DATA_DIR` | File path (default: `~/.local/share/pilah` or OS equivalent) | Path where PILAH stores local SQLite databases (`pilah.sqlite`), runtime status, and task logs. |
-| `PILAH_MCP_SCHEMA_PROFILE` | `minimal` \| `standard` (default: `minimal`) | MCP tool definition profile. `minimal` uses a 5.5 KB compact schema to minimize model prompt token overhead; `standard` includes expanded property descriptions. |
+| `PILAH_MCP_SCHEMA_PROFILE` | `minimal` \| `standard` (default: `minimal`) | MCP tool definition profile. `minimal` uses a compact schema (`5,393` bytes raw / `5,582` bytes with MCP UI metadata) to minimize model prompt token overhead; `standard` exposes `5,797` bytes with expanded schema bounds. |
 | `PILAH_AUTOFILTER` | `0` \| `1` (default: `0`) | When enabled (`1`), pre-compresses noisy test and git command outputs automatically before returning to model context. |
 
 ---
@@ -31,10 +31,10 @@ Execute commands via `pilah <command>` (or `node scripts/pilah.mjs <command>`):
 - `pilah autotrust [antigravity-trust|active-only|project-markers|off]`: Configure workspace auto-trust policy.
 
 ### Performance & Filtering
-- `pilah filter [--kind auto|git_status|git_diff|test_output|build_log|search_output|generic] [--max-lines 80] [--json]`: Compress verbose CLI output from stdin or file while preserving error messages, stack traces, and failure lines.
+- `pilah filter [--kind auto|git_status|git_diff|git_log|test_output|build_log|search_output|file_listing|package_meta|json_output|generic] [--command cmd] [--tee] [--raw id] [--compress] [--level light|standard|dense] [--max-lines 80] [--json]`: Compress verbose CLI output (or prose instructions via `--compress`) while preserving error messages, stack traces, and safety rules. With `--tee`, persists raw output in `$PILAH_DATA_DIR/raw_output/` (`0o600`) for retrieval via `--raw <id>`.
 - `pilah compact [on|off|toggle|status]`: Inspect or toggle PILAH compact mode.
-- `pilah autofilter [on|off|toggle|status]`: Toggle automatic PreToolUse output filtering for test and git commands.
-- `pilah skeleton <workspace> <file...>`: Strip non-critical comments via native lexer to preview token reductions.
+- `pilah autofilter [on|off|toggle|status]`: Toggle automatic PreToolUse output filtering (`--tee --command`) for safe noisy test, lint, build, and git commands when compact mode is also enabled.
+- `pilah skeleton [--distill] <workspace> <file...>`: Strip non-critical comments via native lexer to preview token reductions (with `--distill` collapsing long bodies).
 
 ### Analysis & Tasks
 - `pilah inspect <workspace>`: Build or update the incremental code graph for a project and display coverage statistics.

@@ -405,10 +405,10 @@ export function maybeBuildAutoFilterOverwrite(payload){
   const args=hookArgs(payload);
   const cmd=typeof args.CommandLine==='string'?args.CommandLine.trim():'';
   if(!cmd||cmd.length>600||/[\r\n|;&<>\x60$]/.test(cmd)||cmd.includes('pilah.mjs'))return null;
-  const noisy=/^(?:git\s+(?:status|diff)\b|npm\s+(?:run\s+)?(?:test|check)\b|node\s+--test\b|pytest\b|python3?\s+-m\s+pytest\b|go\s+test\b|cargo\s+test\b)/i;
+  const noisy=/^(?:git\s+(?:status|diff|log)\b|npm\s+(?:run\s+)?(?:test|check)\b|node\s+--test\b|pytest\b|python3?\s+-m\s+pytest\b|go\s+test\b|cargo\s+(?:test|check)\b|(?:npx\s+)?(?:vitest|jest|tsc|eslint)\b|ruff\s+check\b)/i;
   if(!noisy.test(cmd))return null;
   const cliPath=path.resolve(path.dirname(new URL(import.meta.url).pathname),'pilah.mjs');
-  return {CommandLine:`(set -o pipefail; ${cmd} 2>&1 | node ${JSON.stringify(cliPath)} filter --kind auto)`};
+  return {CommandLine:`(set -o pipefail; ${cmd} 2>&1 | node ${JSON.stringify(cliPath)} filter --kind auto --command ${JSON.stringify(cmd)} --tee)`};
 }
 
 export function handleHookEvent(payload, { baseDir = dataDir() } = {}) {

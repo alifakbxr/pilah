@@ -20,7 +20,9 @@ import {routeWorkflow} from '../src/workflow-router.mjs';
 import {checkHost} from './host-check.mjs';
 import {readHookObservations} from '../src/hook-ledger.mjs';
 import {readSkillGuidanceStatus, readRuntimeStatus} from '../src/hook-status.mjs';
-import {filterToolOutput} from '../src/output-filter.mjs';
+import {filterToolOutput, readRawOutputForRecovery} from '../src/output-filter.mjs';
+import {compressContextText} from '../src/context-compressor.mjs';
+import {distillCodeSlice} from '../src/context-slices.mjs';
 import {assessTaskIntegrity} from '../src/integrity-verifier.mjs';
 
 // Treat active session metadata as untrusted local input: no symlinks,
@@ -41,7 +43,7 @@ if(!cmd||['help','--help','-h'].includes(cmd)){
   console.log(`PILAH CLI - Project Intelligence, Logic, Analysis & Handoffs\n
 Commands:\n  doctor [--public]          inspect runtime, workspace trust and mode (redacted sharing option)
   hooks [--limit 15]         show live hook pipeline summary and recent metadata-only events
-  filter [--kind auto|git_status|git_diff|test_output|build_log|search_output|generic] [--max-lines 80] [--json] compress verbose stdin/file tool output while preserving errors
+  filter [--kind auto|git_status|git_diff|git_log|test_output|build_log|search_output|file_listing|package_meta|json_output|generic] [--command cmd] [--tee] [--raw id] [--compress] [--level light|standard|dense] [--max-lines 80] [--json] compress verbose stdin/file tool output while preserving errors/code
   integrity <workspace> <task_id> [--complexity low|medium|high] run 4-layer deterministic & behavioral task integrity assessment
   host-check                 explicitly validate CLI and plugin listing; NOT live IDE acceptance
   mode [always-on|on-demand|status] get or set active PILAH mode (default: on-demand)
@@ -56,7 +58,7 @@ Commands:\n  doctor [--public]          inspect runtime, workspace trust and mod
   tokens [--json] [--limit 10] [--conversation ID] [--include-subagents] [--usage-file output.json] read all Antigravity conversation usage locally
   context-health --conversation ID [--milestone-complete] read-only milestone advice (no recurring hook)
   route --profile economy|balanced|deep-review --task simple|cross-file|change-impact|verification|recovery [--risk low|medium|high|critical] [--uncertain] [--unknown-scope] non-executing native-first recommendation
-  skeleton <workspace> <file...>   strip comments via lexer and estimate preview size reduction
+  skeleton [--distill] <workspace> <file...> strip comments via lexer (and distill long bodies with --distill)
   context <workspace> <query> query symbols and feature relations
   impact <workspace> [paths...] analyze impact & calculate tokens affected
   plan <workspace> [criterion ...] suggest native checks
@@ -122,10 +124,18 @@ try{
     }
   }
   else if(cmd==='filter'){
-    let kind='auto',maxLines=80,maxChars=6000,asJson=false,filePath=null;
+    let kind='auto',command='',maxLines=80,maxChars=6000,asJson=false,filePath=null,rawId=null,useTee=false,compress=false,level='standard';
     for(let i=0;i<argv.length;i++){
       if(argv[i]==='--kind'&&argv[i+1])kind=argv[++i];
       else if(argv[i].startsWith('--kind='))kind=argv[i].slice(7);
+      else if(argv[i]==='--command'&&argv[i+1])command=argv[++i];
+      else if(argv[i].startsWith('--command='))command=argv[i].slice(10);
+      else if(argv[i]==='--raw'&&argv[i+1])rawId=argv[++i];
+      else if(argv[i].startsWith('--raw='))rawId=argv[i].slice(6);
+      else if(argv[i]==='--tee')useTee=true;
+      else if(argv[i]==='--compress')compress=true;
+      else if(argv[i]==='--level'&&argv[i+1])level=argv[++i];
+      else if(argv[i].startsWith('--level='))level=argv[i].slice(8);
       else if(argv[i]==='--max-lines'&&argv[i+1])maxLines=Number(argv[++i]);
       else if(argv[i].startsWith('--max-lines='))maxLines=Number(argv[i].slice(12));
       else if(argv[i]==='--max-chars'&&argv[i+1])maxChars=Number(argv[++i]);
@@ -133,10 +143,21 @@ try{
       else if(argv[i]==='--json')asJson=true;
       else if(!argv[i].startsWith('-')&&!filePath)filePath=argv[i];
     }
-    const raw=filePath?fs.readFileSync(filePath,'utf8'):fs.readFileSync(0,'utf8');
-    const filtered=filterToolOutput(raw,{kind,maxLines,maxChars});
-    if(asJson)print(filtered);
-    else process.stdout.write(filtered.output+'\n');
+    if(rawId){
+      const rawOut=readRawOutputForRecovery(rawId,{teeDir:path.join(dataDir(),'raw_output')});
+      process.stdout.write(rawOut+(rawOut.endsWith('\n')?'':'\n'));
+    }else if(compress){
+      const raw=filePath?fs.readFileSync(filePath,'utf8'):fs.readFileSync(0,'utf8');
+      const compressed=compressContextText(raw,{level,maxChars});
+      if(asJson)print(compressed);
+      else process.stdout.write(compressed.output+'\n');
+    }else{
+      const raw=filePath?fs.readFileSync(filePath,'utf8'):fs.readFileSync(0,'utf8');
+      const teeDir=useTee?path.join(dataDir(),'raw_output'):null;
+      const filtered=filterToolOutput(raw,{kind,command,maxLines,maxChars,teeDir});
+      if(asJson)print(filtered);
+      else process.stdout.write(filtered.output+'\n');
+    }
   }
   else if(cmd==='integrity'){
     let complexity='medium';
@@ -368,9 +389,14 @@ try{
       if(cmd==='inspect'){result=engine.context({workspace:argv[0]});}
 
       else if(cmd==='skeleton'){
-        const workspace=argv[0];
-        const files=argv.slice(1);
+        const distillFlag=argv.includes('--distill');
+        const pos=argv.filter(a=>a!=='--distill');
+        const workspace=pos[0];
+        const files=pos.slice(1);
         result=engine.context({workspace,action:'skeleton',files});
+        if(distillFlag&&Array.isArray(result.files)){
+          result.files=result.files.map(item=>item.skeleton?{...item,distilled:distillCodeSlice(item.skeleton,{maxLines:40})}:item);
+        }
       }
       else if(cmd==='context')result=engine.context({workspace:argv[0],action:'query',query:argv.slice(1).join(' ')});
       else if(cmd==='impact')result=engine.impact({workspace:argv[0],changed:argv.slice(1)});

@@ -15,6 +15,54 @@ export const NATIVE_CAPABILITY_REGISTRY=Object.freeze({
 });
 
 const isArr=v=>Array.isArray(v)&&v.length<=30&&v.every(x=>typeof x==='string'&&x.length<=120);
+export function classifyTaskComplexity(task = {}) {
+  if (task.high_risk === true || task.security_sensitive === true || task.destructive === true) return 'HIGH_RISK';
+  const work = Array.isArray(task.workstreams) ? task.workstreams : [];
+  const independent = work.length >= 2 && task.dependencies === 'low' && task.file_ownership === 'independent';
+  if (independent) return 'PARALLELIZABLE';
+  if (task.hard_reasoning === true || (Number.isInteger(task.milestones) && task.milestones >= 2) || work.length >= 2) return 'COMPLEX';
+  if (task.cross_file === true || task.uncertainty === true) return 'STANDARD';
+  return 'SIMPLE';
+}
+
+export function estimateSubagentTax({
+  workerCount = 1,
+  systemPromptTokens = 2400,
+  sharedContextTokens = 1800,
+  perWorkstreamTokens = 2500,
+  independent = false
+} = {}) {
+  const workers = Math.max(1, Math.min(8, Math.floor(workerCount)));
+  const singleAgentTokens = systemPromptTokens + sharedContextTokens + (workers * perWorkstreamTokens);
+  if (workers === 1) {
+    return {
+      worker_count: 1,
+      single_agent_tokens: singleAgentTokens,
+      multi_agent_tokens: singleAgentTokens,
+      subagent_tax_tokens: 0,
+      tax_multiplier: 1,
+      worthwhile: false,
+      reason: 'Single workstream requires zero coordination overhead'
+    };
+  }
+  const perWorkerOverhead = systemPromptTokens + sharedContextTokens;
+  const subagentTaxTokens = (workers - 1) * perWorkerOverhead;
+  const multiAgentTokens = workers * (perWorkerOverhead + perWorkstreamTokens);
+  const taxMultiplier = Math.round((multiAgentTokens / singleAgentTokens) * 100) / 100;
+  const worthwhile = independent && workers >= 2 && taxMultiplier <= 2.2;
+  return {
+    worker_count: workers,
+    single_agent_tokens: singleAgentTokens,
+    multi_agent_tokens: multiAgentTokens,
+    subagent_tax_tokens: subagentTaxTokens,
+    tax_multiplier: taxMultiplier,
+    worthwhile,
+    reason: worthwhile
+      ? `Independent workstreams justify ${workers} workers (${taxMultiplier}x token tax for parallel wall-clock speedup)`
+      : `Subagent spawn tax (${subagentTaxTokens} overhead tokens, ${taxMultiplier}x cost) outweighs parallel benefit; prefer single agent`
+  };
+}
+
 export function adviseOrchestration(task={}){
  if(!task||typeof task!=='object'||Array.isArray(task))throw new Error('Provide a task description object');
  const work=task.workstreams??[];
@@ -58,11 +106,15 @@ export function adviseOrchestration(task={}){
  const modelProfile=task.model?getModelProfile(task.model):null;
  const subagentCap=modelProfile?modelProfile.recommended_subagent_cap:3;
  const maxWorkers=suggested==='single-agent'||suggested==='/compact'?0:Math.min(Math.max(1,work.length||1),subagentCap);
+ const taskComplexity=classifyTaskComplexity(task);
+ const subagentTax=estimateSubagentTax({workerCount:Math.max(1,work.length||1),independent});
 
  return {
   status:'recommendation-only',
   recommended:suggested,
   profile,
+  task_complexity:taskComplexity,
+  subagent_tax:subagentTax,
   rationale:why,
   rejected_alternatives:rejected,
   surface,

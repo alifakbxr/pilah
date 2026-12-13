@@ -1173,7 +1173,7 @@ function renderAdvanced() {
     wbEl.innerHTML = '<h3 style="font-size:12.5px;margin:0 0 10px">MCP Workbench Details</h3><div class="kv-grid">' + [
       ['Server name', mcp.server_name || 'pilah'],
       ['Version', mcp.version || VERSION],
-      ['Schema footprint', mcp.schema_bytes ? mcp.schema_bytes + ' bytes' : '5,546 bytes'],
+      ['Schema footprint', mcp.schema_bytes ? mcp.schema_bytes + ' bytes' : '5,797 bytes'],
       ['Advertised tools', mcp.tools_count || 4],
       ['Tool loading mode', '100% Lazy (zero eager overhead)'],
       ['Runtime dependencies', '0 npm packages (Pure Node.js ESM)'],

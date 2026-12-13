@@ -22,6 +22,8 @@ export function analyzeCacheAndEfficiency({
   skillsLoaded = 0,
   verificationPassed = null,
   model = null,
+  loopGuard = null,
+  maskedTokensSaved = 0,
 } = {}) {
   const modelProfile = model ? getModelProfile(model) : null;
   const hasCumulative = Number.isFinite(inputTokens) && Number.isFinite(cacheReadTokens) && (inputTokens + cacheReadTokens) > 0;
@@ -89,6 +91,15 @@ export function analyzeCacheAndEfficiency({
     plainLanguage.push('The context/cache report is unavailable for this session.');
   }
 
+  if (loopGuard?.loop_detected) {
+    diagnoses.push({
+      code: loopGuard.loop_type || 'tool_loop_detected',
+      severity: 'high',
+      detail: loopGuard.recommendation || 'Detected repetitive tool execution loop.'
+    });
+    plainLanguage.push(loopGuard.recommendation || 'Detected repetitive tool call loop.');
+  }
+
   return {
     measured: {
       input_tokens: Number.isFinite(inputTokens) ? inputTokens : null,
@@ -105,6 +116,8 @@ export function analyzeCacheAndEfficiency({
       repeated_reads: Number(repeatedReads) || 0,
       mcp_calls: Number(mcpCalls) || 0,
       worker_count: Number(workerCount) || 0,
+      masked_tokens_saved: Number(maskedTokensSaved) || 0,
+      ...(loopGuard ? { loop_guard: loopGuard } : {}),
       ...(modelProfile ? { model_profile: modelProfile } : {}),
     },
     diagnoses,

@@ -9,14 +9,14 @@ import {planVerification,assessVerification,listEvidence,freshness,verifyHandoff
 import {estimateTokens,getSessionTokenUsage,analyzeWorkspaceTokens,skeletonizeCode} from './tokens.mjs';
 import {scanConversationHistory,attachReportSize} from './conversations.mjs';
 import {evaluateSemanticClaims} from './semantic-evidence.mjs';
-import {assessBrowserEvidence} from './browser-evidence.mjs';
+import {assessBrowserEvidence,assessVisualQaReport} from './browser-evidence.mjs';
 
 import {assessRelease} from '../scripts/evaluate-acceptance.mjs';
 
 import {adviseOrchestration} from './orchestration-advisor.mjs';
 import {saveRecoveryCheckpoint,recoveryStatus} from './model-recovery.mjs';
 import {startTask,checkpointTask,getTask,linkTaskAgent} from './task-continuity.mjs';
-import {auditTaskReview,validateTaskPlanScope} from './task-audit.mjs';
+import {auditTaskReview,validateTaskPlanScope,detectToolCallLoop} from './task-audit.mjs';
 import {captureTaskContext,restoreTaskContext} from './task-context.mjs';
 import {selectAdaptiveStrategy} from './adaptive-strategy.mjs';
 import {assessTaskIntegrity} from './integrity-verifier.mjs';
@@ -26,6 +26,9 @@ import {planContext} from './context-planner.mjs';
 import {planTaskWorkflow} from './task-workflow.mjs';
 import {collectReviewDiff} from './review-context.mjs';
 import {readContextSlices} from './context-slices.mjs';
+import {gatherContextIntelligence} from './data-intelligence.mjs';
+import {deduplicateContextFragments} from './context-compressor.mjs';
+import {buildCompactContinuityPackage,verifyPostCompactState} from './compact-continuity.mjs';
 import {proposeRiskTests} from './risk-guidance.mjs';
 import {classifyNativeToolFailure} from './native-tool-recovery.mjs';
 import {recordRcaIncident,addRcaHypothesis,assessRcaHypothesis,listRcaIncidents,listRcaHypotheses,deleteRcaIncident} from './rca.mjs';
@@ -155,9 +158,28 @@ export class Engine {
     const compact=getCompactMode();
     if(action==='query'&&query.length>160)throw new Error('query must be at most 160 characters');
     if(action==='orchestration'){requireAuthorizedWorkspace(workspace);return adviseOrchestration(task)}
+    if(action==='intelligence'){
+      const s=this.sync(workspace,{verifyIntegrity:false});
+      return {workspace_id:s.wsId,read_only:true,...gatherContextIntelligence({store:this.store,workspaceId:s.wsId,workspaceRoot:s.root,dataDirPath:this.store.base,query,maxTokens:budget_tokens||1000})};
+    }
+    if(action==='compact_continuity'){
+      const s=this.sync(workspace,{verifyIntegrity:false});
+      const pkg=buildCompactContinuityPackage(this.store,s.wsId,{maxTokens:budget_tokens||1200,activeFiles:files});
+      const post_compact_verification=verifyPostCompactState(pkg,s.root);
+      return {workspace_id:s.wsId,read_only:true,...pkg,post_compact_verification};
+    }
     if(action==='slices'){
       const s=this.sync(workspace,{verifyIntegrity:true});
       const sliced=readContextSlices(s.root,queries,{compact});
+      if(Array.isArray(sliced.slices)&&sliced.slices.length>1){
+        const dedup=deduplicateContextFragments(
+          sliced.slices.map(x=>({id:x.path,range:`${x.actual.start_line}-${x.actual.end_line}`,content:x.content}))
+        );
+        if(dedup.deduplicated_count>0){
+          sliced.slices=sliced.slices.map((x,idx)=>({...x,content:dedup.fragments[idx].content,deduplicated:dedup.fragments[idx].deduplicated}));
+          sliced.deduplication={deduplicated_count:dedup.deduplicated_count,saved_pct:dedup.saved_pct};
+        }
+      }
       return {workspace_id:s.wsId,revision:s.revision,read_only:true,...sliced};
     }
     if(action==='plan'){
@@ -503,6 +525,8 @@ export class Engine {
       if(operation==='assess_semantic'){
         result=evaluateSemanticClaims(report);
         if(result.revision!==s.revision)result={...result,report_status:'stale',release_verified:false};
+      }else if(report?.schema!=='pilah-browser-evidence-v1'&&(Array.isArray(report?.captures)||Array.isArray(report?.contrastAudits))){
+        result=assessVisualQaReport(report);
       }else{
         const checkList=[];
         for(const a of Array.isArray(report?.artifacts)?report.artifacts.slice(0,40):[]){
@@ -606,7 +630,9 @@ export class Engine {
     if(operation==='task_loop_check'){
       const activity=analyzeTaskActivity(this.store,wsId,{taskId:id});
       const integrity_assessment=assessTaskIntegrity(this.store,wsId,{taskId:id});
-      return {...activity,integrity_assessment};
+      const rows=this.store.all('SELECT tool_name,kind,target_hash,outcome FROM task_activity WHERE task_id=? ORDER BY created_at DESC LIMIT 30',id);
+      const tool_loop_guard=detectToolCallLoop(rows.slice().reverse().map(r=>({tool:r.tool_name,args:{kind:r.kind,target_hash:r.target_hash},status:r.outcome})));
+      return {...activity,tool_loop_guard,integrity_assessment};
     }
     if(operation==='task_start')return startTask(this.store,wsId,{goal:task_summary,conversationId:conversation_id||null,phase:['planning','research','implementation','verification','handoff'].includes(status)?status:'planning',acceptanceCriteria:criteria.slice(0,12)});
     if(operation==='task_checkpoint')return checkpointTask(this.store,wsId,{taskId:id,expectedVersion:v1,sourceRevision:s.revision,phase:['planning','research','implementation','verification','handoff'].includes(status)?status:undefined,completed,pending:pending_tests,decisions,nextAction:next_steps?.[0],status:['in_progress','blocked','completed','cancelled'].includes(status)?status:undefined,progressLog:progress_log});

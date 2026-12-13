@@ -47,7 +47,7 @@ By preventing unnecessary tool round-trips, PILAH saves model context tokens whi
 
 ## 2. Core Components
 
-### A. Incremental SQLite Code Graph (`src/storage.mjs`, `src/graph-indexing.mjs`)
+### A. Incremental SQLite Code Graph (`src/storage.mjs`, `src/graph.mjs`, `src/scanner.mjs`)
 - Stores AST-derived symbol nodes, import/export edges, and test relationships in a single file-backed SQLite database (`node:sqlite`).
 - **`O(|changed|)` Incremental Indexing:** Modifying a single file parses only that file and patches SQLite in `< 15ms`, rather than rebuilding the full graph.
 - **Exact Direct Importers:** Computes depth-1 consumers and dependent test files in a single pass.
@@ -83,13 +83,20 @@ By preventing unnecessary tool round-trips, PILAH saves model context tokens whi
 PILAH exposes 4 compact tools via stdio MCP:
 
 ### 1. `pilah_context`
-Queries project symbols, file slices, instruction quality, and token heuristics.
+Queries project symbols, file slices, instruction quality, orchestration advice, continuity packages, and token heuristics.
 - **Actions:**
-  - `inspect`: Return code graph coverage and direct imports.
-  - `plan`: Retrieve ranked symbol line windows and candidate tests.
-  - `slices`: Fetch up to 6 bounded, secret-redacted source excerpts.
-  - `instructions`: Inventory project instruction files (`AGENTS.md`, `CLAUDE.md`, `GEMINI.md`) and check for conflicts.
-  - `batch_query`: Hybrid search returning symbol signatures and indexed text matches.
+  - `inspect` (default): Return code graph coverage, ecosystems, and test file candidates.
+  - `query`: Bounded symbol/relationship search across indexed files and edges.
+  - `batch_query`: Hybrid search returning up to 6 symbol signature groups and indexed text matches.
+  - `plan`: Retrieve PageRank-scored context files, symbol line windows, workflow complexity, and adaptive strategy.
+  - `slices`: Fetch up to 6 bounded, secret-redacted `path:start-end` excerpts (with duplicate fragment deduplication).
+  - `skeleton`: Return comment-stripped code previews under compact character budgets.
+  - `instructions`: Inventory project instruction files (`AGENTS.md`, `CLAUDE.md`, `GEMINI.md`), drift, and failure patterns.
+  - `freshness`: Check latest verification run freshness against the current source revision.
+  - `tokens`: Workspace source-token inventory and local session metadata diagnostics (no fabricated billing savings).
+  - `orchestration`: 5-tier complexity classification and subagent spawn-tax recommendation (`single-agent`, `/swarm`, `/teamwork`, `/boost`, `@subagent`).
+  - `intelligence`: Read-only provenance-tagged local signals filtered against secret patterns and packed to `budget_tokens`.
+  - `compact_continuity`: Multi-tier continuity bundle for `/compact` boundaries paired with live disk/git verification (`post_compact_verification`).
 
 ### 2. `pilah_impact`
 Calculates change blast radius before modifying shared modules.
@@ -100,10 +107,14 @@ Calculates change blast radius before modifying shared modules.
   - `cursor` (string): Deterministic pagination token for large result sets (25 affected / 10 tests per page).
 
 ### 3. `pilah_verify`
-Evaluates machine-readable test evidence and handoff packages.
+Evaluates machine-readable test evidence, advisory reviews, release manifests, browser/visual QA reports, and handoff packages.
 - **Operations:**
   - `plan`: Persists structured test criteria and regression requirements.
+  - `review`: Generates a read-only diff, impact, instruction-drift, and risk-test review packet (`review_context_sha`).
   - `assess`: Validates JUnit XML, TAP, or exit code test reports against criteria.
+  - `assess_semantic`: Evaluates unattested semantic claim JSON artifacts anchored to current revision.
+  - `assess_browser`: Validates browser evidence (`pilah-browser-evidence-v1`) and Playwright visual/contrast QA reports.
+  - `assess_release`: Evaluates signed release manifests against pinned user-local keys and acceptance registries.
   - `verify_handoff`: Verifies reviewer handoff packets and prevents stale revision claims.
 
 ### 4. `pilah_evidence`
