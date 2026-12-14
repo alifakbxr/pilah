@@ -8,9 +8,9 @@ This document covers all configurable environment variables, settings, CLI comma
 
 | Variable | Type / Default | Description |
 | :--- | :--- | :--- |
-| `PILAH_MODE` | `on-demand` \| `always-on` (default: `on-demand`) | Operational mode for hooks. `on-demand` records lightweight local metadata; `always-on` injects the compact `SessionStart` guideline. |
+| `PILAH_MODE` | `always-on` \| `on-demand` (default: `always-on`) | Operational mode for hooks. Fresh installations default to `always-on` (injecting the compact `SessionStart` guideline); explicit legacy `on-demand` settings remain preserved and record lightweight local metadata without injection. |
 | `PILAH_DATA_DIR` | File path (default: `~/.local/share/pilah` or OS equivalent) | Path where PILAH stores local SQLite databases (`pilah.sqlite`), session-isolated runtime status, and task logs. |
-| `PILAH_MCP_SCHEMA_PROFILE` | `minimal` \| `standard` (default: `minimal`) | MCP tool definition profile. `minimal` uses a compact schema (`5,378` bytes across 4 tools) to minimize model prompt token overhead; `standard` exposes expanded schema bounds. |
+| `PILAH_MCP_SCHEMA_PROFILE` | `minimal` \| `standard` (default: `minimal`) | MCP tool definition profile. `minimal` uses a compact schema (`5,445` bytes across 4 tools) to minimize model prompt token overhead; `standard` exposes expanded schema bounds. |
 | `PILAH_AUTOFILTER` | `0` \| `1` (default: `0`) | When enabled (`1`), pre-compresses noisy test and git command outputs automatically before returning to model context. |
 
 ---
@@ -72,7 +72,7 @@ The statusline reads terminal width from stdin:
 - **Narrow Terminals (`< 60` cols):** `[PILAH] <State>`
 
 ### Runtime States
-PILAH accurately transitions across 9 distinct states:
+PILAH accurately transitions across 12 distinct states:
 1. `Enabled`: Session initialized (`SessionStart`).
 2. `Idle`: Standing by; no active tool or hook execution.
 3. `Analyzing`: Computing change blast radius (`pilah_impact`).
@@ -92,5 +92,5 @@ PILAH accurately transitions across 9 distinct states:
 
 - **Runtimes:** Node.js `>= 22.13.0` (evaluated against Node 22, 24, and 26).
 - **Operating Systems:** Linux (Ubuntu, Debian, Fedora, Arch), macOS (Apple Silicon & Intel), Windows 10/11 (PowerShell & Command Prompt with native path handling).
-- **Host Platforms:** Google Antigravity IDE, Google Antigravity Desktop, Antigravity CLI (`agy`).
+- **Host Platforms:** Antigravity CLI (`agy`, plain-text MCP + native `statusLine.command`), Google Antigravity IDE (plain-text MCP + lifecycle hooks), Google Antigravity App (inline MCP status resource `ui://pilah/status.html` with refreshed-snapshot semantics; live GUI rendering pending host validation).
 - **Data Protection:** All indexes and metadata reside in a local SQLite database (`node:sqlite`). No data is sent to external services or cloud registries.

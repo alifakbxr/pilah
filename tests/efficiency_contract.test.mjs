@@ -58,23 +58,30 @@ test('file URL conversion preserves OS-native paths including encoded spaces',()
   assert.equal(fileURLToPath(url),dir);
 });
 
-test('fresh installations default to on-demand with no SessionStart instruction injection',()=>{
+test('fresh installations default to always-on while preserving explicit legacy on-demand settings',()=>{
   const base=fs.mkdtempSync(path.join(os.tmpdir(),'pilah-opt-in-'));
-  const keys=['HOME','USERPROFILE','PILAH_DATA_DIR' ,'PLUGIN_DATA'];
+  const keys=['HOME','USERPROFILE','PILAH_DATA_DIR','PLUGIN_DATA','PILAH_MODE'];
   const saved=Object.fromEntries(keys.map(k=>[k,process.env[k]]));
   try{
     process.env.HOME=base;
     process.env.USERPROFILE=base;
     process.env.PILAH_DATA_DIR=path.join(base,'data');
     delete process.env.PLUGIN_DATA;
-    delete process.env.PLUGIN_DATA;
-    assert.equal(getPilahMode(),'on-demand');
+    delete process.env.PILAH_MODE;
+    assert.equal(getPilahMode(),'always-on');
     const args={hookEventName:'SessionStart',conversationId:'test-session-1234',workspacePaths:[],cwd:base};
-    assert.deepEqual(handleHookEvent(args,{baseDir:path.join(base,'data')}),{});
+    assert.ok(Array.isArray(handleHookEvent(args,{baseDir:path.join(base,'data')}).injectSteps));
     const settings=path.join(base,'.config','pilah','settings.json');
     fs.mkdirSync(path.dirname(settings),{recursive:true});
-    fs.writeFileSync(settings,JSON.stringify({mode:'always-on'}));
-    assert.ok(Array.isArray(handleHookEvent(args,{baseDir:path.join(base,'data')}).injectSteps));
+    fs.writeFileSync(settings,JSON.stringify({mode:'on-demand'}));
+    assert.equal(getPilahMode(),'on-demand');
+    assert.deepEqual(handleHookEvent(args,{baseDir:path.join(base,'data')}),{});
+    fs.writeFileSync(settings,'{corrupted-json');
+    assert.equal(getPilahMode(),'always-on');
+    fs.writeFileSync(settings,JSON.stringify({mode:'invalid'}));
+    assert.equal(getPilahMode(),'always-on');
+    process.env.PILAH_MODE='on-demand';
+    assert.equal(getPilahMode(),'on-demand');
   }finally{
     for(const [k,v] of Object.entries(saved))if(v===undefined)delete process.env[k];else process.env[k]=v;
     fs.rmSync(base,{recursive:true,force:true});

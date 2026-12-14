@@ -5,7 +5,7 @@ import {pathToFileURL} from 'node:url';
 import { dataDir, getPilahMode, getCompactMode, getAutoFilterMode, getArtifactAutoSnapshotMode, getHomeDir, requireAuthorizedWorkspace } from '../src/security.mjs';
 import { sanitizeConversationId, vettedTranscript } from '../src/tokens.mjs';
 import { Store } from '../src/storage.mjs';
-import {ALWAYS_ON_POLICY} from '../src/hook-session.mjs';
+import {ALWAYS_ON_POLICY,handleSessionHookEvent} from '../src/hook-session.mjs';
 import {gitChanges} from '../src/scanner.mjs';
 import {Engine} from '../src/engine.mjs';
 import {CANDIDATE_ARTIFACTS} from '../src/verification.mjs';
@@ -412,34 +412,20 @@ export function maybeBuildAutoFilterOverwrite(payload){
 export function handleHookEvent(payload, { baseDir = dataDir() } = {}) {
   if (!payload || typeof payload !== 'object') return {};
   const event = payload.hookEventName || payload.hook_event_name || '';
+
+  if (event === 'SessionStart' || event === 'PreInvocation' || event === 'PostInvocation' || event === 'Stop') {
+    return handleSessionHookEvent(payload, { baseDir });
+  }
+
   try{recordHookObservation(payload,{baseDir,event})}catch(error){debugLog('hook_ledger',error)}
 
-  if (event === 'PreInvocation' || event === 'PostInvocation') {
-    // Both invocation boundaries run for each model call, including Continue Chat.
-    // PreInvocation remains the injection point; PostInvocation is a second
-    // heartbeat so the dashboard can distinguish a live host hook from stale DB history.
-    recordActiveSession(payload, baseDir);
-    return {};
-  } else if (event === 'SessionStart') {
-    recordActiveSession(payload, baseDir);
-  } else if (event === 'PreToolUse') {
+  if (event === 'PreToolUse') {
     recordPreTestRun(payload, baseDir);
     const overwrite = maybeBuildAutoFilterOverwrite(payload);
     return overwrite ? { decision: 'allow', overwrite } : { decision: 'allow' }; // Defer to native Antigravity permission policy.
   } else if (event === 'PostToolUse') {
     recordCommandRun(payload, baseDir);
     return {};
-  } else if (event === 'Stop') {
-    recordActiveSession(payload, baseDir);
-    return {};
-  }
-
-  if (event === 'SessionStart') {
-    // In on-demand mode do not inject instructions into every Antigravity session.
-    if (getPilahMode() !== 'always-on') return {};
-    return {
-      injectSteps: [{systemMessage:{systemMessage:ALWAYS_ON_POLICY}}],
-    };
   }
 
   return {};

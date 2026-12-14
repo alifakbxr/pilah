@@ -48,7 +48,7 @@ Commands:\n  doctor [--public]          inspect runtime, workspace trust and mod
   filter [--kind auto|git_status|git_diff|git_log|test_output|build_log|search_output|file_listing|package_meta|json_output|generic] [--command cmd] [--tee] [--raw id] [--compress] [--level light|standard|dense] [--mask-history] [--max-lines 80] [--json] compress verbose stdin/file tool output, prose instructions, or JSON turn histories while preserving errors/code
   integrity <workspace> <task_id> [--complexity low|medium|high] run 4-layer deterministic & behavioral task integrity assessment
   host-check                 explicitly validate CLI and plugin listing; NOT live IDE acceptance
-  mode [always-on|on-demand|status] get or set active PILAH mode (default: on-demand)
+  mode [always-on|on-demand|status] get or set active PILAH mode (default: always-on)
   toggle                     switch between always-on and on-demand
   compact [on|off|toggle|status] get, set, or toggle PILAH Compact mode
   autofilter [on|off|toggle|status] opt-in PreToolUse auto-compression for noisy test/git commands (default: off)

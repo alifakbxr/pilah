@@ -53,7 +53,8 @@ test('lifecycle hooks and MCP use the same canonical store when only MCP receive
       encoding:'utf8',timeout:5000
     });
     assert.equal(hook.status,0,hook.stderr);
-    assert.deepEqual(JSON.parse(hook.stdout),{});
+    const hookOut=JSON.parse(hook.stdout);
+    assert.ok(Array.isArray(hookOut.injectSteps),'Fresh installs default to always-on SessionStart policy');
     assert.ok(fs.existsSync(path.join(canonical,'active-session.json')));
 
     const pluginEnv={...process.env,HOME:home,USERPROFILE:home,PLUGIN_DATA:pluginData};

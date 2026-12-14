@@ -5,11 +5,12 @@ import os from 'node:os';
 import path from 'node:path';
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { classifyTask } from '../src/task-classifier.mjs';
+import { classifyTask, normalizeHookUserInput } from '../src/task-classifier.mjs';
 import { assembleContext, clearContextAssemblyCache } from '../src/context-assembly.mjs';
 import { Engine } from '../src/engine.mjs';
 import { STATUS_APP_URI, STATUS_APP_MIME, renderStatusAppHtml, buildStatusSnapshot } from '../src/mcp-status-app.mjs';
 import { handleSessionHookEvent } from '../src/hook-session.mjs';
+import { handleHookEvent } from '../scripts/hook.mjs';
 import { readRuntimeStatus } from '../src/hook-status.mjs';
 import { computeQuotaEfficiency, readQuotaTelemetry, recordQuotaSnapshot } from '../src/quota-telemetry.mjs';
 
@@ -197,4 +198,145 @@ test('hooks.json registers Stop lifecycle handler', () => {
   const hooks = JSON.parse(fs.readFileSync(path.join(ROOT, 'hooks.json'), 'utf8'));
   const stopHooks = hooks['pilah-session-telemetry']?.Stop;
   assert.ok(Array.isArray(stopHooks) && stopHooks.length > 0, 'Stop hook must be registered in hooks.json');
+});
+
+test('normalizeHookUserInput enforces documented lastUserInput precedence and handles edge cases (#194)', () => {
+  assert.deepEqual(
+    normalizeHookUserInput({ lastUserInput: 'audit auth migration', prompt: 'hello' }),
+    { status: 'present', field: 'lastUserInput', text: 'audit auth migration' }
+  );
+  assert.deepEqual(
+    normalizeHookUserInput({ lastUserInput: '   ', prompt: 'fallback must not override empty documented field' }),
+    { status: 'empty', field: 'lastUserInput', text: '' }
+  );
+  assert.deepEqual(
+    normalizeHookUserInput({ lastUserInput: null, prompt: 'ignored' }),
+    { status: 'missing', field: 'lastUserInput', text: '' }
+  );
+  assert.deepEqual(
+    normalizeHookUserInput({ lastUserInput: 12345 }),
+    { status: 'malformed', field: 'lastUserInput', text: '' }
+  );
+  assert.deepEqual(
+    normalizeHookUserInput({ prompt: 'legacy prompt works when lastUserInput absent' }),
+    { status: 'present', field: 'prompt', text: 'legacy prompt works when lastUserInput absent' }
+  );
+  assert.deepEqual(
+    normalizeHookUserInput({ userInput: 'legacy userInput' }),
+    { status: 'present', field: 'userInput', text: 'legacy userInput' }
+  );
+  assert.deepEqual(normalizeHookUserInput({}), { status: 'missing', field: null, text: '' });
+  assert.deepEqual(normalizeHookUserInput(null), { status: 'malformed', field: null, text: '' });
+});
+
+test('PreInvocation reads documented lastUserInput without leaking raw prompt to disk (#194)', () => {
+  const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'pilah-last-user-input-'));
+  try {
+    const sentinel = 'SENSITIVE_TOKEN_NEVER_PERSIST_194';
+    const sanitizedAntigravityPayload = {
+      hookEventName: 'PreInvocation',
+      conversationId: 'conv-agy-194',
+      cwd: temp,
+      workspacePaths: [temp],
+      modelName: 'gemini-4-hydrogen-medium',
+      invocationNum: 1,
+      initialNumSteps: 0,
+      lastUserInput: `security auth review for ${sentinel}`,
+    };
+    handleHookEvent(sanitizedAntigravityPayload, { baseDir: temp });
+    const status = readRuntimeStatus(temp, { conversationId: 'conv-agy-194' });
+    assert.equal(status?.complexity, 'CRITICAL');
+    assert.equal(status?.source, 'hook:PreInvocation');
+
+    // Empty lastUserInput must stay UNKNOWN even if legacy prompt is set
+    handleHookEvent({
+      hookEventName: 'PreInvocation',
+      conversationId: 'conv-agy-empty',
+      cwd: temp,
+      lastUserInput: '',
+      prompt: 'security auth review',
+    }, { baseDir: temp });
+    assert.equal(readRuntimeStatus(temp, { conversationId: 'conv-agy-empty' })?.complexity, 'UNKNOWN');
+
+    // Verify no file written under temp contains the raw prompt sentinel
+    const walk = (dir) => {
+      for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+        const full = path.join(dir, entry.name);
+        if (entry.isDirectory()) walk(full);
+        else assert.ok(!fs.readFileSync(full, 'utf8').includes(sentinel), `Raw prompt leaked into ${full}`);
+      }
+    };
+    walk(temp);
+  } finally {
+    fs.rmSync(temp, { recursive: true, force: true });
+  }
+});
+
+test('classifyTask keeps documentation-only and non-coding prompts lightweight (#194)', () => {
+  const nonCoding = classifyTask({ userInput: 'thank you!' });
+  assert.equal(nonCoding.complexity, 'TRIVIAL');
+  assert.equal(nonCoding.category, 'non_coding');
+  assert.equal(nonCoding.recommended_pipeline, 'native_minimal');
+
+  const docs = classifyTask({ userInput: 'update README documentation' });
+  assert.equal(docs.complexity, 'SIMPLE');
+  assert.equal(docs.category, 'documentation');
+  assert.equal(docs.recommended_pipeline, 'local_fast');
+
+  const securityDocs = classifyTask({ userInput: 'update auth token security policy in README' });
+  assert.equal(securityDocs.complexity, 'CRITICAL');
+  assert.equal(securityDocs.category, 'security');
+});
+
+test('MCP status snapshot distinguishes refreshed, stale, unavailable, and error states without cross-workspace leak (#195)', async () => {
+  const unavail = buildStatusSnapshot({ runtime: null, workspaceAuthorized: false });
+  assert.equal(unavail.state, 'Unknown');
+  assert.equal(unavail.runtime, 'Unavailable');
+  assert.equal(unavail.snapshot_status, 'Unavailable');
+
+  const stale = buildStatusSnapshot({
+    runtime: { state: 'Degraded', activity: 'Stale active state demoted after 5m inactivity', is_stale: true, updated_at: '2026-12-01T00:00:00Z' },
+    workspaceAuthorized: true,
+  });
+  assert.equal(stale.is_stale, true);
+  assert.match(stale.snapshot_status, /Stale snapshot/);
+  const staleHtml = renderStatusAppHtml(stale);
+  assert.ok(staleHtml.includes('Stale snapshot'));
+  assert.ok(staleHtml.includes('2026-12-01T00:00:00Z'));
+
+  const { temp, ask, close } = spawnMcp();
+  try {
+    const ws1 = path.join(temp, 'ws1');
+    const ws2 = path.join(temp, 'ws2');
+    fs.mkdirSync(ws1, { recursive: true });
+    fs.mkdirSync(ws2, { recursive: true });
+    fs.mkdirSync(path.join(temp, '.config', 'pilah'), { recursive: true });
+    fs.writeFileSync(path.join(temp, '.config', 'pilah', 'allowed-workspaces.json'), JSON.stringify({ version: 1, allowed: [fs.realpathSync(ws1)] }));
+
+    // Record session for ws1
+    handleSessionHookEvent({ hookEventName: 'SessionStart', conversationId: 'conv-ws1', workspacePaths: [ws1], cwd: ws1 }, { baseDir: path.join(temp, 'data') });
+
+    await ask({ jsonrpc: '2.0', id: 1, method: 'initialize', params: { protocolVersion: '2025-11-25', capabilities: {}, clientInfo: { name: 'test', version: '1.0' } } });
+
+    // resources/templates/list must succeed cleanly
+    const templates = await ask({ jsonrpc: '2.0', id: 2, method: 'resources/templates/list', params: {} });
+    assert.deepEqual(templates.result.resourceTemplates, []);
+
+    // Calling tool on unauthorized ws2 must transition runtime status to Error without overwriting conv-ws1
+    const errCall = await ask({
+      jsonrpc: '2.0',
+      id: 3,
+      method: 'tools/call',
+      params: { name: 'pilah_context', arguments: { workspace: ws2, action: 'inspect' } },
+    });
+    assert.equal(errCall.result.isError, true);
+    assert.equal(errCall.result.structuredContent?.state, 'Error');
+    assert.equal(errCall.result.structuredContent?.workspace, 'Unauthorized');
+
+    // conv-ws1 remains Enabled (not polluted by ws2 error)
+    const ws1Status = readRuntimeStatus(path.join(temp, 'data'), { conversationId: 'conv-ws1' });
+    assert.equal(ws1Status?.state, 'Enabled');
+  } finally {
+    await close();
+  }
 });

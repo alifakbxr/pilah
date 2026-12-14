@@ -20,7 +20,7 @@ AI coding agents often struggle on larger projects:
 PILAH solves this with a **native-first** approach:
 - **0 calls for clear, local tasks.** The agent acts natively without overhead.
 - **1 scoped call for cross-file risk.** The agent queries exact direct importers and related tests via `pilah_impact`.
-- **Output compression:** `pilah filter` strips repetitive noise from tool outputs while preserving 100% of error messages and stack traces.
+- **Output compression:** `pilah filter` strips repetitive noise from tool outputs while preserving critical error messages and stack traces with Tee raw recovery.
 - **Deterministic verification:** `pilah_verify` evaluates structured test evidence before closing tasks.
 
 ---
@@ -32,7 +32,7 @@ PILAH solves this with a **native-first** approach:
 3. **Agent Efficiency & Subagent Tax Router:** Classifies tasks across 5 complexity tiers (`SIMPLE` to `HIGH_RISK`) and blocks subagent spawning when spawn tax exceeds execution savings (65.7% synthetic payload reduction on routine work).
 4. **Compact Continuity:** Distills active task state into budgeted Tier 1/2 bundles (95.6% payload reduction) and verifies file/git state across `/compact` boundaries.
 5. **Exact Direct Importers:** Finds depth-1 consumers and dependent tests in a single call.
-6. **Native Runtime Visibility & Inline MCP Status:** Integrates with Antigravity CLI statusline (`statusLine.command`), session-isolated runtime state (12 lifecycle states), and a lightweight inline MCP status view (`ui://pilah/status.html` via `_meta.ui.resourceUri`) with plain-text fallback.
+6. **Native Runtime Visibility & Inline MCP Status:** Integrates with Antigravity CLI statusline (`statusLine.command`), session-isolated runtime state (12 lifecycle states), and a lightweight inline MCP status snapshot (`ui://pilah/status.html` via `_meta.ui.resourceUri`) with plain-text fallback for CLI/IDE (live Antigravity App GUI rendering pending host validation).
 7. **Zero External Runtime Dependencies:** Pure Node.js (`>= 22.13.0`) built-in modules (`node:fs`, `node:path`, `node:crypto`, `node:sqlite`).
 8. **Strict Sandbox Security:** Fail-closed workspace trust model, symlink protection, POSIX `0o600` recovery storage, path traversal defense, and local-only SQLite storage.
 

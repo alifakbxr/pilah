@@ -11,6 +11,7 @@ import {
   evaluateTaskAcceptance,
   summarizeExperiment,
   runDryRunValidation,
+  resolveConditionPluginAction,
   atomicWriteJson,
   BENCHMARK_TASKS
 } from '../benchmarks/run-ab.mjs';
@@ -182,8 +183,34 @@ test('Phase 2 & 5: crash-safe atomic capture, INSUFFICIENT_SAMPLE summary, and i
 });
 
 test('Phase 4: runDryRunValidation passes all 10 prerequisite checks without inference', () => {
-  const dry = runDryRunValidation();
+  const dry = runDryRunValidation({ conditions: ['native', 'v1.4.0', 'pilah-native-first', 'pilah-optimized'] });
   assert.equal(dry.status, 'passed');
   assert.equal(dry.checks.length, 10);
   assert.ok(dry.checks.every(c => c.status === 'PASS'));
+
+  assert.deepEqual(resolveConditionPluginAction('native', { v140Dir: '/v140', candidateDir: '/cand' }), { action: 'disable', sourceDir: null });
+  assert.deepEqual(resolveConditionPluginAction('v1.4.0', { v140Dir: '/v140', candidateDir: '/cand' }), { action: 'swap', sourceDir: '/v140' });
+  assert.deepEqual(resolveConditionPluginAction('pilah-native-first', { v140Dir: '/v140', candidateDir: '/cand' }), { action: 'swap', sourceDir: '/cand' });
+});
+
+test('Phase 7: summarizeExperiment computes p90 only when sample size >= 5', () => {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'pilah-p90-'));
+  try {
+    const expDir = path.join(tmp, 'exp');
+    const walls = [1000, 2000, 3000, 4000, 5000];
+    walls.forEach((w, i) => {
+      atomicWriteJson(path.join(expDir, 'attempts', `r${i + 1}.json`), {
+        run_id: `r${i + 1}`, task_id: 'T1_simple_bugfix', condition: 'v1.4.0', infra_classification: 'ok',
+        usage: { input_tokens: 100, cache_read_tokens: 200, output_tokens: 50, thinking_tokens: 0, total_tokens: 150 },
+        wall_ms: w, duration_seconds: w / 1000, tool_calls: 2, pilah_mcp_calls: 0,
+        acceptance_result: { accepted: true }
+      });
+    });
+    const summary = summarizeExperiment(expDir);
+    assert.equal(summary.sample_status, 'SUFFICIENT_SAMPLE');
+    assert.equal(summary.by_condition['v1.4.0'].runtime_performance.wall_ms_median, 3000);
+    assert.equal(summary.by_condition['v1.4.0'].runtime_performance.wall_ms_p90, 5000);
+  } finally {
+    fs.rmSync(tmp, { recursive: true, force: true });
+  }
 });

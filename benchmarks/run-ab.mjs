@@ -21,6 +21,7 @@ import { fileURLToPath } from 'node:url';
 import { parseCapture } from './ab-evaluate.mjs';
 import { classifyCapturedError, extractErrorId, RETRYABLE_INFRA_ERRORS } from './capture-quality.mjs';
 import { isPilahMcpCall } from '../src/mcp-invocation.mjs';
+import { captureLiveAgyUsage, computeQuotaEfficiency } from '../src/quota-telemetry.mjs';
 import {
   computeDirectoryFingerprint,
   snapshotPlugin,
@@ -32,7 +33,7 @@ import {
 const ROOT = path.resolve(fileURLToPath(new URL('../', import.meta.url)));
 const DEFAULT_PLUGIN_DIR = path.join(os.homedir(), '.gemini', 'config', 'plugins', 'pilah');
 const DEFAULT_RUNS_DIR = path.join(ROOT, 'benchmarks', 'runs');
-const VALID_CONDITIONS = new Set(['native', 'pilah-native-first', 'pilah-optimized']);
+const VALID_CONDITIONS = new Set(['native', 'v1.4.0', 'pilah-native-first', 'pilah-optimized']);
 
 function argVal(flag, fallback) {
   const idx = process.argv.indexOf(flag);
@@ -448,6 +449,12 @@ export function summarizeExperiment(expDir) {
     const m = Math.floor(s.length / 2);
     return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2;
   };
+  const p90 = arr => {
+    const s = arr.filter(x => typeof x === 'number' && Number.isFinite(x)).sort((a, b) => a - b);
+    if (s.length < 5) return null;
+    const idx = Math.min(s.length - 1, Math.ceil(0.9 * s.length) - 1);
+    return s[idx];
+  };
 
   const byCondition = {};
   for (const cond of new Set(attempts.map(a => a.condition))) {
@@ -486,7 +493,9 @@ export function summarizeExperiment(expDir) {
       },
       runtime_performance: {
         wall_ms_median: median(infraOk.map(a => a.wall_ms)),
-        duration_seconds_median: median(infraOk.map(a => a.duration_seconds))
+        wall_ms_p90: p90(infraOk.map(a => a.wall_ms)),
+        duration_seconds_median: median(infraOk.map(a => a.duration_seconds)),
+        duration_seconds_p90: p90(infraOk.map(a => a.duration_seconds))
       },
       pilah_activation: {
         pilah_mcp_calls_total: infraOk.reduce((s, a) => s + (a.pilah_mcp_calls || 0), 0),
@@ -540,6 +549,21 @@ function countEvents(jsonl) {
     } catch {}
   }
   return { toolCalls, pilahMcpCalls };
+}
+
+function captureQuotaSnapshotSafe() {
+  try {
+    const groups = captureLiveAgyUsage();
+    return groups.find(g => /gemini/i.test(g.group)) || groups[0] || null;
+  } catch {
+    return null;
+  }
+}
+
+export function resolveConditionPluginAction(condition, { v140Dir, candidateDir }) {
+  if (condition === 'native') return { action: 'disable', sourceDir: null };
+  if (condition === 'v1.4.0') return { action: 'swap', sourceDir: v140Dir };
+  return { action: 'swap', sourceDir: candidateDir };
 }
 
 async function runLiveExperiment() {
@@ -601,11 +625,16 @@ async function runLiveExperiment() {
   const v140Dir = path.join(tmpRoot, 'v1.4.0');
   const backupDir = path.join(tmpRoot, 'plugin-backup');
   const snapshot = snapshotPlugin(DEFAULT_PLUGIN_DIR, backupDir);
+  let pluginWasDisabled = false;
   let restoredOnce = false;
   const safeRestore = () => {
     if (restoredOnce) return;
     restoredOnce = true;
     restorePluginSnapshot(snapshot, DEFAULT_PLUGIN_DIR);
+    if (pluginWasDisabled) {
+      spawnSync('agy', ['plugin', 'enable', 'pilah'], { encoding: 'utf8', timeout: 10000 });
+      pluginWasDisabled = false;
+    }
     spawnSync('git', ['worktree', 'remove', v140Dir, '--force'], { cwd: ROOT, encoding: 'utf8' });
     fs.rmSync(tmpRoot, { recursive: true, force: true });
   };
@@ -624,7 +653,18 @@ async function runLiveExperiment() {
           const key = `${task.id}:${condition}:r${rep}`;
           if (completedKeys.has(key)) continue;
 
-          swapPluginSafely(condition === 'native' ? v140Dir : ROOT, DEFAULT_PLUGIN_DIR);
+          const pluginPlan = resolveConditionPluginAction(condition, { v140Dir, candidateDir: ROOT });
+          if (pluginPlan.action === 'disable') {
+            spawnSync('agy', ['plugin', 'disable', 'pilah'], { encoding: 'utf8', timeout: 10000 });
+            pluginWasDisabled = true;
+            if (fs.existsSync(DEFAULT_PLUGIN_DIR)) fs.rmSync(DEFAULT_PLUGIN_DIR, { recursive: true, force: true });
+          } else {
+            swapPluginSafely(pluginPlan.sourceDir, DEFAULT_PLUGIN_DIR);
+            if (pluginWasDisabled) {
+              spawnSync('agy', ['plugin', 'enable', 'pilah'], { encoding: 'utf8', timeout: 10000 });
+              pluginWasDisabled = false;
+            }
+          }
           const runId = `${pairId}-${condition}-${randomUUID().slice(0, 8)}`;
           const ws = path.join(tmpRoot, runId);
           createBenchmarkFixture(ws);
@@ -637,6 +677,7 @@ async function runLiveExperiment() {
               ? { PILAH_MODE: 'always-on', PILAH_COMPACT: '1', PILAH_AUTOFILTER: '0' }
               : {};
 
+          const quotaBefore = captureQuotaSnapshotSafe();
           const retryHistory = [];
           let totalBackoffMs = 0;
           let finalAttempt = null;
@@ -694,6 +735,19 @@ async function runLiveExperiment() {
             await new Promise(r => setTimeout(r, waitMs));
           }
 
+          const quotaAfter = captureQuotaSnapshotSafe();
+          const quotaEff = (quotaBefore && quotaAfter)
+            ? computeQuotaEfficiency({
+              weeklyBefore: quotaBefore.weekly_remaining_pct,
+              weeklyAfter: quotaAfter.weekly_remaining_pct,
+              fiveHourBefore: quotaBefore.five_hour_remaining_pct,
+              fiveHourAfter: quotaAfter.five_hour_remaining_pct,
+              weeklyResetBefore: quotaBefore.weekly_reset_time,
+              weeklyResetAfter: quotaAfter.weekly_reset_time,
+              fiveHourResetBefore: quotaBefore.five_hour_reset_time,
+              fiveHourResetAfter: quotaAfter.five_hour_reset_time
+            })
+            : null;
           const evCounts = countEvents(finalAttempt.proc.stdout || '');
           const acceptanceResult = finalAttempt.outcome.infra_success
             ? evaluateTaskAcceptance(task, ws, baselineHashes)
@@ -720,6 +774,9 @@ async function runLiveExperiment() {
             stdout_ref: finalAttempt.stdoutRef,
             stderr_ref: finalAttempt.stderrRef,
             usage: finalAttempt.parsed?.usage || null,
+            quota_before: quotaBefore,
+            quota_after: quotaAfter,
+            quota_delta: quotaEff ? { weekly: quotaEff.weekly_quota_delta, five_hour: quotaEff.five_hour_quota_delta } : null,
             duration_seconds: finalAttempt.parsed?.duration_seconds ?? null,
             tool_calls: finalAttempt.parsed?.tool_calls ?? evCounts.toolCalls,
             pilah_mcp_calls: evCounts.pilahMcpCalls,

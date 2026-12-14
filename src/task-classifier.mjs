@@ -9,8 +9,36 @@ export const TASK_COMPLEXITY = new Set([
 
 const CRITICAL_RE = /\b(security|auth|authentication|authorization|credential|secret|token|migration|drop\s+table|truncate|schema\s+change|rls|permission|vulnerability|cve|exploit|production|deploy|rollback)\b/i;
 const COMPLEX_RE = /\b(refactor|architect|architecture|cross-file|cross-module|multi-file|audit|benchmark|re-engineer|harness|pipeline|orchestrat|concurrency|race\s+condition|upgrade|backward\s+compat)\b/i;
+const DEBUG_RE = /\b(debug|bug|crash|stack\s*trace|exception|failing\s+test|root\s+cause|regression)\b/i;
 const MEDIUM_RE = /\b(bug|fix|feature|implement|add|update|test|regression|endpoint|handler|component|hook|integrat|verify|debug)\b/i;
+const DOCS_ONLY_RE = /\b(readme|changelog|docs?|documentation|markdown|comment|comments|docstring|jsdoc|license|contributing)\b|\.md\b/i;
+const CODE_TARGET_RE = /\b(src\/|scripts\/|tests\/|endpoint|handler|component|hook|function|class|module|api|database|sql|test|bug|feature|implement)\b|\.(?:[cm]?js|tsx?|py|go|rs|php|java|rb|sql)\b/i;
+const NON_CODING_RE = /^(?:hi|hello|hey|thanks|thank\s+you|ok|okay|got\s+it|sounds\s+good|great|good\s+(?:morning|afternoon|evening)|continue|proceed|approve|yes|no|sure)[.!?,\s]*$/i;
 const SIMPLE_RE = /\b(typo|rename|comment|format|lint|explain|locate|find|where\s+is|show|read|check)\b/i;
+
+const MAX_CLASSIFIER_INPUT = 4000;
+
+/**
+ * Normalize the user-input field of an Antigravity lifecycle payload.
+ * Documented field: `lastUserInput`. Legacy aliases `prompt` and `userInput`
+ * are accepted only when the documented field is absent. Precedence is fixed
+ * (lastUserInput > prompt > userInput) and an empty documented field is never
+ * silently replaced by an alias. Returns text only for in-memory classification.
+ */
+export function normalizeHookUserInput(payload) {
+  if (!payload || typeof payload !== 'object' || Array.isArray(payload)) {
+    return { status: 'malformed', field: null, text: '' };
+  }
+  for (const field of ['lastUserInput', 'prompt', 'userInput']) {
+    if (!Object.hasOwn(payload, field)) continue;
+    const value = payload[field];
+    if (value === null || value === undefined) return { status: 'missing', field, text: '' };
+    if (typeof value !== 'string') return { status: 'malformed', field, text: '' };
+    const text = value.trim().slice(0, MAX_CLASSIFIER_INPUT);
+    return { status: text ? 'present' : 'empty', field, text };
+  }
+  return { status: 'missing', field: null, text: '' };
+}
 
 export function recommendedPipelineFor(complexity) {
   switch (complexity) {
@@ -56,6 +84,7 @@ export function classifyTask({
   if (!text && files.length === 0 && blastRadius === 0 && !hasBreakingChanges && !hasFailedVerification) {
     return {
       complexity: 'UNKNOWN',
+      category: 'unknown',
       confidence: 0,
       signals,
       recommended_pipeline: recommendedPipelineFor('UNKNOWN'),
@@ -64,31 +93,50 @@ export function classifyTask({
   }
 
   let complexity = 'SIMPLE';
+  let category = 'coding';
   let confidence = 0.65;
   let reason = 'Single-scope or localized change.';
+  const docsOnlyFiles = files.length > 0 && files.every((f) => /\.(?:md|txt|rst)$/i.test(f));
 
-  if (CRITICAL_RE.test(text) || hasBreakingChanges || blastRadius >= 15 || files.length >= 12) {
+  if (files.length === 0 && blastRadius === 0 && !hasBreakingChanges && !hasFailedVerification && NON_CODING_RE.test(text)) {
+    complexity = 'TRIVIAL';
+    category = 'non_coding';
+    confidence = 0.9;
+    signals.push('keyword:non_coding');
+    reason = 'Conversational or non-coding turn requiring no repository work.';
+  } else if (CRITICAL_RE.test(text) || hasBreakingChanges || blastRadius >= 15 || files.length >= 12) {
     complexity = 'CRITICAL';
+    category = 'security';
     confidence = 0.9;
     if (CRITICAL_RE.test(text)) signals.push('keyword:critical');
     reason = 'High-risk domain, large blast radius, or schema/security impact.';
   } else if (COMPLEX_RE.test(text) || blastRadius >= 6 || files.length >= 4 || hasFailedVerification) {
     complexity = 'COMPLEX';
+    category = /\brefactor/i.test(text) ? 'refactoring' : (DEBUG_RE.test(text) ? 'debugging' : 'coding');
     confidence = 0.85;
     if (COMPLEX_RE.test(text)) signals.push('keyword:complex');
     reason = 'Multi-file or cross-module scope requiring impact and verification.';
+  } else if (DOCS_ONLY_RE.test(text) && !CODE_TARGET_RE.test(text) && (files.length === 0 || docsOnlyFiles) && blastRadius === 0) {
+    complexity = files.length === 0 && text.length <= 140 && /\b(explain|show|read|check|find|where\s+is)\b/i.test(text) ? 'TRIVIAL' : 'SIMPLE';
+    category = 'documentation';
+    confidence = 0.85;
+    signals.push('keyword:documentation');
+    reason = 'Documentation-only task requiring no expensive code graph or test suite runs.';
   } else if (MEDIUM_RE.test(text) || files.length >= 2 || blastRadius >= 2) {
     complexity = 'MEDIUM';
+    category = DEBUG_RE.test(text) ? 'debugging' : 'coding';
     confidence = 0.8;
     if (MEDIUM_RE.test(text)) signals.push('keyword:medium');
     reason = 'Feature, bugfix, or multi-file change benefiting from context + verification.';
   } else if (files.length === 0 && text.length > 0 && text.length <= 140 && SIMPLE_RE.test(text)) {
     complexity = 'TRIVIAL';
+    category = 'non_coding';
     confidence = 0.8;
     signals.push('keyword:trivial');
     reason = 'Read-only lookup or trivial question with no file modifications.';
   } else if (files.length === 1 || (text.length > 0 && SIMPLE_RE.test(text))) {
     complexity = 'SIMPLE';
+    category = docsOnlyFiles ? 'documentation' : 'coding';
     confidence = 0.75;
     if (SIMPLE_RE.test(text)) signals.push('keyword:simple');
     reason = 'Single-file or low-blast-radius task.';
@@ -96,6 +144,7 @@ export function classifyTask({
 
   return {
     complexity,
+    category,
     confidence,
     signals,
     recommended_pipeline: recommendedPipelineFor(complexity),

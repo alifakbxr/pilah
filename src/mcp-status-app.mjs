@@ -18,14 +18,21 @@ export function buildStatusSnapshot({
   verification = null,
   contextStatus = 'Ready',
 } = {}) {
-  const state = runtime?.state || (mode === 'off' ? 'Disabled' : 'Idle');
-  const activity = runtime?.activity || (state === 'Idle' ? 'Awaiting task' : '');
+  const hasRuntime = Boolean(runtime && typeof runtime === 'object' && runtime.state);
+  const isStale = Boolean(runtime?.is_stale);
+  const state = hasRuntime ? runtime.state : (mode === 'off' ? 'Disabled' : 'Unknown');
+  const activity = runtime?.activity || (state === 'Idle' ? 'Awaiting task' : (state === 'Unknown' ? 'No observed runtime state' : ''));
   const complexity = runtime?.complexity || 'Unknown';
   const durationMs = Number.isFinite(runtime?.duration_ms) ? runtime.duration_ms : null;
   const error = runtime?.error || null;
+  const snapshotStatus = !hasRuntime
+    ? 'Unavailable'
+    : (isStale ? 'Stale snapshot (>5m inactivity)' : 'Refreshed snapshot');
   return {
     state,
-    runtime: state === 'Disabled' ? 'Disabled' : (state === 'Error' || state === 'Degraded' ? 'Degraded' : 'Active'),
+    runtime: state === 'Disabled' ? 'Disabled' : (state === 'Unknown' ? 'Unavailable' : (state === 'Error' || state === 'Degraded' || isStale ? 'Degraded' : 'Active')),
+    snapshot_status: snapshotStatus,
+    is_stale: isStale,
     activity,
     complexity,
     workspace: workspaceAuthorized ? 'Authorized' : 'Unauthorized',
@@ -40,22 +47,24 @@ export function buildStatusSnapshot({
 
 export function renderStatusAppHtml(snapshot = {}) {
   const s = buildStatusSnapshot({
-    runtime: {
-      state: snapshot.state || 'Idle',
+    runtime: snapshot.state ? {
+      state: snapshot.state,
       activity: snapshot.activity || '',
       complexity: snapshot.complexity || 'Unknown',
       duration_ms: snapshot.duration_ms ?? null,
       error: snapshot.error || null,
       updated_at: snapshot.updated_at || null,
-    },
+      is_stale: Boolean(snapshot.is_stale),
+    } : null,
     workspaceAuthorized: snapshot.workspace === 'Authorized',
     impact: snapshot.impact ?? 'On demand',
     verification: snapshot.verification ?? 'Pending',
     contextStatus: snapshot.context || 'Ready',
   });
 
-  const badge = String(s.state || 'Idle').toUpperCase();
+  const badge = String(s.state || 'Unknown').toUpperCase();
   const durationText = s.duration_ms != null ? `${s.duration_ms}ms` : '—';
+  const updatedText = s.updated_at || '—';
 
   return `<!doctype html>
 <html lang="en">
@@ -87,6 +96,8 @@ export function renderStatusAppHtml(snapshot = {}) {
     <dt class="k">Impact</dt><dd class="v" id="p-impact">${esc(s.impact)}</dd>
     <dt class="k">Verification</dt><dd class="v" id="p-verify">${esc(s.verification)}</dd>
     <dt class="k">Duration</dt><dd class="v" id="p-duration">${esc(durationText)}</dd>
+    <dt class="k">Snapshot</dt><dd class="v" id="p-snapshot">${esc(s.snapshot_status)}</dd>
+    <dt class="k">Updated</dt><dd class="v" id="p-updated">${esc(updatedText)}</dd>
   </dl>
   ${s.error ? `<div class="err" id="p-error">${esc(s.error)}</div>` : '<div class="err" id="p-error" hidden></div>'}
 </div>
@@ -105,6 +116,8 @@ window.addEventListener('message',function(ev){
   set('p-impact',sc.impact);
   set('p-verify',sc.verification);
   if(typeof sc.duration_ms==='number')set('p-duration',sc.duration_ms+'ms');
+  set('p-snapshot',sc.snapshot_status);
+  if(sc.updated_at)set('p-updated',sc.updated_at);
   var errEl=document.getElementById('p-error');
   if(errEl){if(sc.error){errEl.textContent=String(sc.error);errEl.hidden=false;}else{errEl.textContent='';errEl.hidden=true;}}
 });

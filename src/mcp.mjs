@@ -50,25 +50,48 @@ const RESOURCES = [
   {uri:STATUS_APP_URI,name:'PILAH Inline Status',description:'Lightweight inline status view for PILAH runtime state; no external network or raw prompts.',mimeType:STATUS_APP_MIME},
 ];
 
-function getActiveSession(){
+function normalizeWorkspaceKey(value){
+  if(typeof value!=='string'||!value||!path.isAbsolute(value))return null;
+  try{return fs.realpathSync(value)}catch{return path.resolve(value)}
+}
+
+function getActiveSession(preferredWorkspace=null){
   const bases=[...new Set([engine.store.base,dataDir(),path.join(getHomeDir(),'.config','pilah','data')])];
+  const targetWs=normalizeWorkspaceKey(preferredWorkspace);
+  const matched=[];
   const records=[];
   for(const base of bases){
     try{
       const file=path.join(base,'active-session.json'),stat=fs.lstatSync(file);
       if(!stat.isFile()||stat.isSymbolicLink()||stat.size>128*1024)continue;
       const data=JSON.parse(fs.readFileSync(file,'utf8'));
+      const byWorkspace=data?.byWorkspace&&typeof data.byWorkspace==='object'?data.byWorkspace:{};
+      if(targetWs){
+        for(const [ws,info] of Object.entries(byWorkspace)){
+          if(typeof info?.conversationId!=='string'||!info.conversationId)continue;
+          if(normalizeWorkspaceKey(ws)===targetWs){
+            matched.push({conversationId:info.conversationId,workspace:ws,modelName:null,updatedAt:info.updatedAt||data.updatedAt||null});
+          }
+        }
+      }
       const active=data?.latest;
       if(typeof active?.conversationId!=='string'||!active.conversationId)continue;
-      const byWorkspace=data?.byWorkspace&&typeof data.byWorkspace==='object'?data.byWorkspace:{};
       const candidates=[...(Array.isArray(active.workspacePaths)?active.workspacePaths:[]),active.cwd,
         ...Object.entries(byWorkspace).filter(([,v])=>v?.conversationId===active.conversationId).map(([workspace])=>workspace)]
         .filter((value,index,array)=>typeof value==='string'&&value&&array.indexOf(value)===index);
       const workspace=candidates.find(value=>path.isAbsolute(value));
-      if(workspace)records.push({conversationId:active.conversationId,workspace,
-        modelName:typeof active.modelName==='string'?active.modelName:null,
-        updatedAt:active.updatedAt||data.updatedAt||byWorkspace[workspace]?.updatedAt||null});
+      if(workspace){
+        const rec={conversationId:active.conversationId,workspace,
+          modelName:typeof active.modelName==='string'?active.modelName:null,
+          updatedAt:active.updatedAt||data.updatedAt||byWorkspace[workspace]?.updatedAt||null};
+        records.push(rec);
+        if(targetWs&&candidates.some(c=>normalizeWorkspaceKey(c)===targetWs))matched.push(rec);
+      }
     }catch{}
+  }
+  if(targetWs){
+    matched.sort((a,b)=>Date.parse(b.updatedAt||0)-Date.parse(a.updatedAt||0));
+    return matched[0]||null;
   }
   records.sort((a,b)=>Date.parse(b.updatedAt||0)-Date.parse(a.updatedAt||0));
   return records[0]||null;
@@ -183,7 +206,7 @@ function route(req){
       const t0=Date.now();
       let result;
       const wsRoot=typeof args.workspace==='string'?args.workspace:null;
-      const convId=getActiveSession()?.conversationId||null;
+      const convId=getActiveSession(wsRoot)?.conversationId||null;
       const statusBase=engine.store.base;
       try{
         if(name==='pilah_context')writeRuntimeStatus(statusBase,{state:'Preparing Context',activity:'Gathering codebase context: '+(args.action||'inspect'),conversationId:convId,workspaceRoot:wsRoot,source:'mcp:tools/call'});
@@ -229,6 +252,7 @@ function route(req){
       return {content:[{type:'text',text}],isError:false};
     }
     case 'resources/list':return {resources:RESOURCES};
+    case 'resources/templates/list':return {resourceTemplates:[]};
     case 'resources/read':{
       const uri=req.params?.uri;
       if(typeof uri!=='string'||!uri)throw Object.assign(new Error('Missing resource uri'),{code:-32602});
@@ -261,7 +285,36 @@ io.on('line',(line)=>{
     return;
   }
   try{answer(req.id,route(req),null,req.method)}catch(e){
-    if(req.method==='tools/call'){answer(req.id,{content:[{type:'text',text:JSON.stringify(classifyMcpFailure(req.params?.name,e))}],isError:true},null,req.method);return}
+    if(req.method==='tools/call'){
+      const safe=classifyMcpFailure(req.params?.name,e);
+      const wsRoot=typeof req.params?.arguments?.workspace==='string'?req.params.arguments.workspace:null;
+      const convId=getActiveSession(wsRoot)?.conversationId||null;
+      const statusBase=engine.store.base;
+      try{
+        writeRuntimeStatus(statusBase,{
+          state:'Error',
+          activity:`${req.params?.name||'tool'} failed`,
+          error:`${safe.code}: ${safe.message}`,
+          conversationId:convId,
+          workspaceRoot:wsRoot,
+          source:'mcp:tools/call'
+        });
+      }catch{}
+      const supportsStructured=connectionEra==='modern'||(typeof legacyProtocolVersion==='string'&&legacyProtocolVersion>='2025-06-18');
+      const errResult={content:[{type:'text',text:JSON.stringify(safe)}],isError:true};
+      if(supportsStructured){
+        const runtime=readRuntimeStatus(statusBase,{conversationId:convId});
+        errResult.structuredContent=buildStatusSnapshot({
+          runtime,
+          workspaceAuthorized:!['workspace_authorization_required','workspace_access_denied','workspace_not_found'].includes(safe.code),
+          mode:getPilahMode(),
+          contextStatus:'Unavailable',
+          verification:'Error',
+        });
+      }
+      answer(req.id,errResult,null,req.method);
+      return;
+    }
     if(req.method==='resources/read'&&e?.code!==-32002&&e?.code!==-32602){
       const safe=classifyMcpFailure('resources/read',e);
       answer(req.id,null,{code:-32000,message:safe.code+': '+safe.message});return;

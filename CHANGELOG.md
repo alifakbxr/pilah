@@ -25,7 +25,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 - **Database Schema (`v3 -> v4`):** Removed obsolete skill-tracking tables (`skill_usage`, `skill_recommendation_state`) via safe transactional migration in `src/storage.mjs` while preserving all workspace, graph, task, review, and evidence data.
-- **Lifecycle Hooks:** Simplified `PreInvocation` and `PostToolUse` hooks to eliminate duplicate skill-catalog scanning and dashboard overhead; streamlined `ALWAYS_ON_POLICY` in `src/hook-session.mjs`.
+- **Lifecycle Hooks & Default Mode:** Fresh installations now default to `always-on` mode (`getPilahMode()`), while explicit legacy `on-demand` settings remain preserved. `PreInvocation` reads the documented `lastUserInput` field first (falling back to legacy `prompt`/`userInput` only when absent). Simplified `PreInvocation` and `PostToolUse` hooks to eliminate duplicate skill-catalog scanning and dashboard overhead; streamlined `ALWAYS_ON_POLICY` in `src/hook-session.mjs`.
 - **Documentation:** Consolidated documentation to the core guides (`README.md`, `docs/README.md`, `docs/getting-started.md`, `docs/configuration.md`, `docs/architecture.md`, `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, `CHANGELOG.md`, `SECURITY.md`).
 
 ### Removed

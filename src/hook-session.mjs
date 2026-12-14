@@ -5,7 +5,7 @@ import { sanitizeConversationId, vettedTranscript } from './tokens.mjs';
 import { Store } from './storage.mjs';
 import { recordHookObservation } from './hook-ledger.mjs';
 import { writeRuntimeStatus } from './hook-status.mjs';
-import { classifyTask } from './task-classifier.mjs';
+import { classifyTask, normalizeHookUserInput } from './task-classifier.mjs';
 
 export const ALWAYS_ON_POLICY = '[PILAH] Native first; zero calls for simple edits. Cross-file risk: one scoped pilah_context call through call_mcp_tool (workspace=<trusted project>). All tools are lazy. No chains without new evidence; cite trace.';
 
@@ -203,13 +203,15 @@ export function handleSessionHookEvent(payload, { baseDir = dataDir() } = {}) {
 
   if (event === 'PreInvocation') {
     recordActiveSession(payload, baseDir);
-    let complexity = null;
+    let complexity = 'UNKNOWN';
     try {
-      const cls = classifyTask({
-        userInput: typeof payload?.prompt === 'string' ? payload.prompt : (typeof payload?.userInput === 'string' ? payload.userInput : ''),
-        changedFiles: Array.isArray(payload?.changedFiles) ? payload.changedFiles : [],
-      });
-      if (cls.complexity && cls.complexity !== 'UNKNOWN') complexity = cls.complexity;
+      const input = normalizeHookUserInput(payload);
+      if (input.status === 'present') {
+        complexity = classifyTask({
+          userInput: input.text,
+          changedFiles: Array.isArray(payload?.changedFiles) ? payload.changedFiles : [],
+        }).complexity;
+      }
     } catch {}
     try {
       writeRuntimeStatus(baseDir, {
