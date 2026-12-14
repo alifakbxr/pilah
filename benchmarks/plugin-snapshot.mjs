@@ -102,7 +102,10 @@ export function restorePluginSnapshot(snapshot, pluginDir) {
     throw new Error('Refusing to restore into unsafe root directory');
   }
   if (!snapshot || snapshot.existed === false) {
-    return { restored: true, existed: false, verified: true };
+    if (fs.existsSync(dst)) {
+      fs.rmSync(dst, { recursive: true, force: true });
+    }
+    return { restored: true, existed: false, verified: !fs.existsSync(dst) };
   }
   const backup = path.resolve(snapshot.backup_path);
   if (!fs.existsSync(backup)) {

@@ -91,7 +91,25 @@ export function collectSourceProvenance(root = ROOT) {
   wtHash.update(diffHead);
   const workingTreeHash = wtHash.digest('hex');
 
-  const srcFp = computeDirectoryFingerprint(path.join(root, 'src'));
+  const sourceRoots = ['src', 'scripts', 'schemas', 'benchmarks', 'rules', 'skills'];
+  const sourceFiles = ['plugin.json', 'hooks.json', 'mcp_config.json', 'package.json', 'package-lock.json'];
+  const srcHash = createHash('sha256');
+  let totalSourceFiles = 0;
+  for (const dir of sourceRoots) {
+    const full = path.join(root, dir);
+    if (!fs.existsSync(full)) continue;
+    const fp = computeDirectoryFingerprint(full);
+    srcHash.update(`${dir}:${fp.sha256}\0`);
+    totalSourceFiles += fp.file_count;
+  }
+  for (const f of sourceFiles) {
+    const full = path.join(root, f);
+    if (!fs.existsSync(full)) continue;
+    srcHash.update(`${f}:${createHash('sha256').update(fs.readFileSync(full)).digest('hex')}\0`);
+    totalSourceFiles++;
+  }
+  const sourceFilesHash = srcHash.digest('hex');
+
   const agyVer = spawnSync('agy', ['--version'], { encoding: 'utf8' }).stdout?.trim() || 'unavailable';
   const npmVer = spawnSync('npm', ['--version'], { encoding: 'utf8' }).stdout?.trim() || 'unavailable';
 
@@ -102,8 +120,8 @@ export function collectSourceProvenance(root = ROOT) {
     dirty,
     dirty_file_count: dirtyFiles.length,
     working_tree_hash: workingTreeHash,
-    source_files_hash: srcFp.sha256,
-    source_files_count: srcFp.file_count,
+    source_files_hash: sourceFilesHash,
+    source_files_count: totalSourceFiles,
     baseline_ref: 'v1.4.0',
     baseline_sha: baselineSha,
     warning: dirty ? 'WARNING: Working tree is dirty; candidate source differs from HEAD commit.' : null,
@@ -116,6 +134,14 @@ export function collectSourceProvenance(root = ROOT) {
   };
 }
 
+export function parseRetryAfterMs(text = '') {
+  const m = String(text || '').match(/retry[-_\s]?after\s*[:=]\s*(\d+(?:\.\d+)?)\s*(s|ms)?/i);
+  if (!m) return null;
+  const val = Number(m[1]);
+  if (!Number.isFinite(val) || val <= 0) return null;
+  return m[2]?.toLowerCase() === 'ms' ? Math.round(val) : Math.round(val * 1000);
+}
+
 export function classifyRunOutcome({ exitCode, stdout = '', stderr = '', parsed = null, parseError = null, wallMs = 0, timeoutMs = 120000 }) {
   const resultError = parsed?.terminal_error_category && parsed.terminal_error_category !== 'other_error'
     ? parsed.terminal_error_category
@@ -123,6 +149,7 @@ export function classifyRunOutcome({ exitCode, stdout = '', stderr = '', parsed 
   const stderrClass = stderr.trim() ? classifyCapturedError(stderr) : null;
   const stdoutClass = stdout.trim() ? classifyCapturedError(stdout.slice(-8192)) : null;
   const errorId = extractErrorId(stderr) || extractErrorId(stdout);
+  const retryAfterMs = parseRetryAfterMs(stderr) || parseRetryAfterMs(stdout);
 
   let category = null;
   if (resultError) category = resultError;
@@ -131,15 +158,18 @@ export function classifyRunOutcome({ exitCode, stdout = '', stderr = '', parsed 
   else if (wallMs >= timeoutMs && exitCode !== 0) category = 'timeout';
   else if (exitCode !== 0 || parsed?.status === 'ERROR' || parseError) {
     category = parsed?.tool_errors > 0 ? 'tool_execution_error' : 'unknown_infrastructure_error';
+  } else if (parsed && parsed.mechanically_complete === false) {
+    category = 'incomplete_capture';
   }
 
-  const infraSuccess = exitCode === 0 && parsed?.status === 'SUCCESS' && !category;
+  const infraSuccess = exitCode === 0 && parsed?.status === 'SUCCESS' && parsed?.mechanically_complete === true && !category;
   const retryable = Boolean(category && RETRYABLE_INFRA_ERRORS.has(category));
   return {
     infra_success: infraSuccess,
     infra_classification: infraSuccess ? 'ok' : category,
     retryable,
-    error_id: errorId
+    error_id: errorId,
+    retry_after_ms: retryAfterMs
   };
 }
 
@@ -465,15 +495,35 @@ export function summarizeExperiment(expDir) {
     };
   }
 
-  const minAcceptedPairs = Math.min(...Object.values(byCondition).map(c => c.correctness.successful_infra_runs));
-  const sampleStatus = minAcceptedPairs >= 5 ? 'SUFFICIENT_SAMPLE' : 'INSUFFICIENT_SAMPLE';
+  const byTaskAndCondition = {};
+  for (const taskId of new Set(attempts.map(a => a.task_id))) {
+    byTaskAndCondition[taskId] = {};
+    for (const cond of new Set(attempts.filter(a => a.task_id === taskId).map(a => a.condition))) {
+      const sub = attempts.filter(a => a.task_id === taskId && a.condition === cond);
+      const ok = sub.filter(a => a.infra_classification === 'ok');
+      const acc = ok.filter(a => a.acceptance_result?.accepted === true);
+      byTaskAndCondition[taskId][cond] = {
+        total_attempts: sub.length,
+        successful_infra_runs: ok.length,
+        task_acceptance_pass: acc.length,
+        task_acceptance_fail: ok.length - acc.length,
+        blocked_infra_runs: sub.length - ok.length,
+        total_tokens_median_accepted: median(acc.map(a => a.usage?.total_tokens))
+      };
+    }
+  }
+
+  const cellCounts = Object.values(byTaskAndCondition).flatMap(t => Object.values(t).map(c => c.successful_infra_runs));
+  const minCellRuns = cellCounts.length ? Math.min(...cellCounts) : 0;
+  const sampleStatus = minCellRuns >= 5 ? 'SUFFICIENT_SAMPLE' : 'INSUFFICIENT_SAMPLE';
 
   return {
     schema: 'pilah-ab-summary-v2',
     generated_at: new Date().toISOString(),
     sample_status: sampleStatus,
     total_attempts: attempts.length,
-    by_condition: byCondition
+    by_condition: byCondition,
+    by_task_and_condition: byTaskAndCondition
   };
 }
 
@@ -515,13 +565,29 @@ async function runLiveExperiment() {
   const provenance = collectSourceProvenance(ROOT);
   if (provenance.warning) console.error(provenance.warning);
 
-  atomicWriteJson(path.join(expDir, 'manifest.json'), {
-    schema: 'pilah-ab-manifest-v2',
-    experiment_id: experimentId,
-    created_at: new Date().toISOString(),
-    source_provenance: provenance,
-    config: { conditions, repeats, timeout_seconds: timeoutSec, max_retries: maxRetries, max_retry_ms: maxRetryMs, model, effort }
-  });
+  const manifestFile = path.join(expDir, 'manifest.json');
+  if (resumeDir) {
+    if (!fs.existsSync(manifestFile)) throw new Error(`Cannot resume: missing manifest at ${manifestFile}`);
+    const prevManifest = JSON.parse(fs.readFileSync(manifestFile, 'utf8'));
+    if (
+      prevManifest.config?.model !== model ||
+      prevManifest.config?.effort !== effort ||
+      prevManifest.config?.repeats !== repeats ||
+      JSON.stringify(prevManifest.config?.conditions) !== JSON.stringify(conditions) ||
+      prevManifest.source_provenance?.source_files_hash !== provenance.source_files_hash ||
+      prevManifest.source_provenance?.working_tree_hash !== provenance.working_tree_hash
+    ) {
+      throw new Error('Refusing --resume: experiment configuration or source provenance differs from original manifest.');
+    }
+  } else {
+    atomicWriteJson(manifestFile, {
+      schema: 'pilah-ab-manifest-v2',
+      experiment_id: experimentId,
+      created_at: new Date().toISOString(),
+      source_provenance: provenance,
+      config: { conditions, repeats, timeout_seconds: timeoutSec, max_retries: maxRetries, max_retry_ms: maxRetryMs, model, effort }
+    });
+  }
 
   const completedKeys = new Set();
   for (const f of fs.readdirSync(attemptsDir).filter(x => x.endsWith('.json'))) {
@@ -622,7 +688,7 @@ async function runLiveExperiment() {
             finalAttempt = { proc, parsed, parseError, outcome, wallMs, startTs, endTs, attempt, stdoutRef, stderrRef };
 
             if (outcome.infra_success || !outcome.retryable || attempt > maxRetries) break;
-            const waitMs = computeBackoffMs(attempt);
+            const waitMs = Math.max(computeBackoffMs(attempt), outcome.retry_after_ms || 0);
             if (totalBackoffMs + waitMs > maxRetryMs) break;
             totalBackoffMs += waitMs;
             await new Promise(r => setTimeout(r, waitMs));
@@ -664,8 +730,11 @@ async function runLiveExperiment() {
             acceptance_result: acceptanceResult
           });
           spawnSync('node', [path.join(ROOT, 'scripts/pilah.mjs'), 'revoke', ws], { encoding: 'utf8' });
+          if (experimentBlocked) break;
         }
+        if (experimentBlocked) break;
       }
+      if (experimentBlocked) break;
     }
 
     const summary = summarizeExperiment(expDir);

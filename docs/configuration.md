@@ -42,6 +42,7 @@ Execute commands via `pilah <command>` (or `node scripts/pilah.mjs <command>`):
 - `pilah impact <workspace> [paths...]`: Calculate direct importers, dependent test files, and static blast radius for specified paths.
 - `pilah integrity <workspace> <task_id> [--complexity low|medium|high]`: Execute a 4-layer deterministic and behavioral task integrity assessment.
 - `pilah tokens [--json] [--limit 10] [--conversation ID] [--usage-file output.json]`: Read and analyze conversation token usage from local Antigravity transcripts without uploading logs.
+- `pilah quota [snapshot|report] [--live] [--account-label name] [--tier free|pro|ultra] [--weekly pct] [--5h pct] [--accepted-tasks n]`: Record and summarize local-first, account-isolated Antigravity quota snapshots (`agy usage --json` or manual) and efficiency metrics.
 - `pilah privacy status <workspace>`: Inspect local workspace-scoped SQLite storage and retention.
 - `pilah privacy purge <workspace> --confirm-purge`: Permanently delete all stored rows for a specific workspace.
 

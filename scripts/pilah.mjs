@@ -22,6 +22,7 @@ import {filterToolOutput, readRawOutputForRecovery, maskToolOutputHistory} from 
 import {compressContextText} from '../src/context-compressor.mjs';
 import {distillCodeSlice} from '../src/context-slices.mjs';
 import {assessTaskIntegrity} from '../src/integrity-verifier.mjs';
+import {captureLiveAgyUsage, recordQuotaSnapshot, summarizeQuotaByAccountAndGroup} from '../src/quota-telemetry.mjs';
 
 // Treat active session metadata as untrusted local input: no symlinks,
 // oversized data or non-object payloads. This may describe a *different*
@@ -57,6 +58,7 @@ Commands:\n  doctor [--public]          inspect runtime, workspace trust and mod
   inspect <workspace>        index project & show code graph coverage
   export-redacted            print privacy-safe aggregate SQLite diagnostics (no workspace paths or text)
   tokens [--json] [--limit 10] [--conversation ID] [--include-subagents] [--usage-file output.json] read all Antigravity conversation usage locally
+  quota [snapshot|report] [--live] [--account-label name] [--tier free|pro|ultra] [--model id] [--effort level] [--weekly pct] [--5h pct] [--accepted-tasks n] local-first quota telemetry
   context-health --conversation ID [--milestone-complete] read-only milestone advice (no recurring hook)
   skeleton [--distill] <workspace> <file...> strip comments via lexer (and distill long bodies with --distill)
   context <workspace> <query> query symbols and feature relations
@@ -340,6 +342,42 @@ try{
       });
     }catch(err){
       print({error:'Failed to fetch GitHub traffic stats',details:err.message});
+    }
+  }
+  else if(cmd==='quota'){
+    const sub=argv[0]||'report';
+    if(sub==='report'){
+      print(summarizeQuotaByAccountAndGroup(dataDir()));
+    }else if(sub==='snapshot'){
+      const live=argv.includes('--live');
+      const val=flag=>{const i=argv.indexOf(flag);return i>=0&&argv[i+1]?argv[i+1]:null};
+      const accountLabel=val('--account-label')||'default';
+      const planTier=val('--tier')||'unknown';
+      const model=val('--model');
+      const effort=val('--effort');
+      const acceptedTasks=Number(val('--accepted-tasks')||0);
+      if(live){
+        const groups=captureLiveAgyUsage();
+        const saved=groups.map(g=>recordQuotaSnapshot(dataDir(),{
+          accountLabel,planTier,model,effort,acceptedTasks,
+          modelGroup:g.group,
+          weeklyRemainingPct:g.weekly_remaining_pct,
+          fiveHourRemainingPct:g.five_hour_remaining_pct,
+          source:'agy_usage_json'
+        }));
+        print({status:'recorded',groups:saved});
+      }else{
+        const w=val('--weekly'),f=val('--5h');
+        const saved=recordQuotaSnapshot(dataDir(),{
+          accountLabel,planTier,model,effort,acceptedTasks,
+          weeklyRemainingPct:w!==null?Number(w):null,
+          fiveHourRemainingPct:f!==null?Number(f):null,
+          source:'manual'
+        });
+        print({status:'recorded',snapshot:saved});
+      }
+    }else{
+      throw new Error('Usage: pilah quota [snapshot|report] ...');
     }
   }
   else if(cmd==='context-health'){
