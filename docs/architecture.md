@@ -60,10 +60,10 @@ By preventing unnecessary tool round-trips, PILAH saves model context tokens whi
 ### C. Hook Lifecycle Pipeline (`scripts/hook.mjs`, `src/hook-status.mjs`)
 - Intercepts Antigravity lifecycle events:
   - `SessionStart`: Injects lightweight operational guidelines (under 350 characters).
-  - `PreInvocation`: Analyzes task activity and warns of repetitive loops without model tokens.
+  - `PreInvocation`: Classifies task complexity deterministically (`src/task-classifier.mjs`) without LLM calls or raw prompt persistence, and updates runtime state.
   - `PostToolUse`: Records bounded metadata events and updates runtime status.
   - `Stop`: Marks task completion cleanly.
-- Maintains runtime state in atomic `pilah-runtime-status.json` with auto-stale demotion after 5 minutes of inactivity.
+- Maintains session-isolated runtime state (`runtime-sessions/<sha256>.json` and `pilah-runtime-status.json`) with auto-stale demotion after 5 minutes of inactivity, plus an inline MCP App status view (`ui://pilah/status.html`) via `io.modelcontextprotocol/ui`.
 
 ---
 
@@ -78,6 +78,7 @@ Queries project symbols, file slices, instruction quality, orchestration advice,
   - `query`: Bounded symbol/relationship search across indexed files and edges.
   - `batch_query`: Hybrid search returning up to 6 symbol signature groups and indexed text matches.
   - `plan`: Retrieve PageRank-scored context files, symbol line windows, workflow complexity, and adaptive strategy.
+  - `assemble`: Assemble a revision-cached, budget-bounded context packet (`src/context-assembly.mjs`) ordered by task, constraints, checkpoint, changed files, dependencies, and tests.
   - `slices`: Fetch up to 6 bounded, secret-redacted `path:start-end` excerpts (with duplicate fragment deduplication).
   - `skeleton`: Return comment-stripped code previews under compact character budgets.
   - `instructions`: Inventory project instruction files (`AGENTS.md`, `CLAUDE.md`, `GEMINI.md`), drift, and failure patterns.

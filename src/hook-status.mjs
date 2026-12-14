@@ -90,6 +90,7 @@ function parseRuntimeRecord(target){
     state,
     activity:isStale?'Stale active state demoted after 5m inactivity':(value.activity||''),
     duration_ms:value.duration_ms??null,
+    complexity:typeof value.complexity==='string'?value.complexity:null,
     conversation_hash:value.conversation_hash||null,
     workspace_name:value.workspace_name||null,
     source:value.source||null,
@@ -99,18 +100,20 @@ function parseRuntimeRecord(target){
   };
 }
 
-export function writeRuntimeStatus(baseDir,{state='Unknown',activity='',durationMs=null,conversationId=null,workspaceRoot=null,source=null,error=null}={}){
+export function writeRuntimeStatus(baseDir,{state='Unknown',activity='',durationMs=null,complexity=null,conversationId=null,workspaceRoot=null,source=null,error=null}={}){
   if(!RUNTIME_STATES.has(state))state='Unknown';
   const root=path.resolve(baseDir);
   fs.mkdirSync(root,{recursive:true,mode:0o700});
   const rootStat=fs.lstatSync(root);
   if(rootStat.isSymbolicLink()||!rootStat.isDirectory())throw Error('Unsafe status directory');
   const convHash=typeof conversationId==='string'&&conversationId.trim()?sha256(conversationId):null;
+  const validComplexities=new Set(['TRIVIAL','SIMPLE','MEDIUM','COMPLEX','CRITICAL','UNKNOWN']);
   const value={
     schema:'pilah-runtime-status-v2',
     state,
     activity:typeof activity==='string'?activity.slice(0,180):'',
     duration_ms:Number.isSafeInteger(durationMs)&&durationMs>=0?durationMs:null,
+    complexity:typeof complexity==='string'&&validComplexities.has(complexity)?complexity:null,
     conversation_hash:convHash,
     workspace_name:typeof workspaceRoot==='string'?path.basename(workspaceRoot).slice(0,80):null,
     source:typeof source==='string'?source.slice(0,40):null,

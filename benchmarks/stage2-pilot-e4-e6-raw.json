@@ -1,0 +1,35 @@
+{
+  "schema": "pilah-stage2-pilot-v1",
+  "timestamp": "2026-12-14T10:49:25.168Z",
+  "account_tier": "free",
+  "model_group": "Gemini Models",
+  "runs": [
+    {
+      "experiment": "E4_hydrogen_medium",
+      "model": "gemini-4-hydrogen-medium",
+      "effort": "medium",
+      "task_id": "T1_simple_bugfix",
+      "order_position": 1,
+      "wall_ms": 31236.6,
+      "exit_code": 0,
+      "infra_classification": "incomplete_capture",
+      "accepted": false,
+      "weekly_before_pct": 10.2972,
+      "weekly_after_pct": 4.7332,
+      "weekly_quota_delta_pct": 5.564,
+      "cache_hit_ratio": 0.7168,
+      "usage": {
+        "input_tokens": 55319,
+        "output_tokens": 586,
+        "total_tokens": 55905,
+        "cache_read_tokens": 139991,
+        "cache_write_tokens": null,
+        "cache_creation_tokens": null,
+        "cache_miss_tokens": null,
+        "thinking_tokens": 175
+      },
+      "duration_seconds": 28.097342662,
+      "tool_calls": 4
+    }
+  ]
+}

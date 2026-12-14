@@ -28,6 +28,7 @@ import {collectReviewDiff} from './review-context.mjs';
 import {readContextSlices} from './context-slices.mjs';
 import {deduplicateContextFragments} from './context-compressor.mjs';
 import {buildCompactContinuityPackage,verifyPostCompactState} from './compact-continuity.mjs';
+import {assembleContext} from './context-assembly.mjs';
 import {ExtensionHost} from './extension-host.mjs';
 import {proposeRiskTests} from './risk-guidance.mjs';
 import {classifyNativeToolFailure} from './native-tool-recovery.mjs';
@@ -181,6 +182,9 @@ export class Engine {
         }
       }
       return {workspace_id:s.wsId,revision:s.revision,read_only:true,...sliced};
+    }
+    if(action==='assemble'){
+      return assembleContext(this,{workspace,task:typeof task?.summary==='string'?task.summary:query,changed:files,query,budgetTokens:budget_tokens});
     }
     if(action==='plan'){
       const s=this.sync(workspace,{verifyIntegrity:true});

@@ -8,6 +8,8 @@ import {getListedTools,validateArgs} from './tools.mjs';
 import {dataDir,getHomeDir,getPilahMode,getCompactMode,getAutoTrustMode,loadAllowlist,loadAntigravityWorkspaces,requireAuthorizedWorkspace} from './security.mjs';
 import {getSessionTokenUsage} from './tokens.mjs';
 import {classifyMcpFailure} from './mcp-diagnostics.mjs';
+import {readRuntimeStatus,writeRuntimeStatus} from './hook-status.mjs';
+import {STATUS_APP_URI,STATUS_APP_MIME,buildStatusSnapshot,renderStatusAppHtml} from './mcp-status-app.mjs';
 
 const server={name:'pilah',version:pkg.version}, engine=new Engine();
 const LEGACY_PROTOCOL='2024-11-05';
@@ -45,6 +47,7 @@ const RESOURCES = [
   {uri:'pilah://tokens/session',name:'PILAH Session Diagnostics',description:'Local session event counts only; model token totals require official Antigravity CLI JSON output.',mimeType:'application/json'},
   {uri:'pilah://workspace/summary',name:'PILAH Workspace Summary',description:'Active workspace graph coverage and estimated source inventory; not model token usage.',mimeType:'application/json'},
   {uri:'pilah://side-questions',name:'PILAH Side Questions',description:'Recorded Antigravity side questions (/btw) and exploration notes.',mimeType:'application/json'},
+  {uri:STATUS_APP_URI,name:'PILAH Inline Status',description:'Lightweight inline status view for PILAH runtime state; no external network or raw prompts.',mimeType:STATUS_APP_MIME},
 ];
 
 function getActiveSession(){
@@ -101,6 +104,13 @@ function readResource(uri){
     const activeWs=getActiveSession()?.workspace;
     if(!activeWs)return {status:'no_active_workspace',reason:'Open an authorized workspace in a session first.'};
     return engine.context({workspace:activeWs,action:'inspect'});
+  }
+  if(uri===STATUS_APP_URI){
+    const active=getActiveSession();
+    const runtime=readRuntimeStatus(engine.store.base,{conversationId:active?.conversationId||null});
+    let authorized=false;
+    if(active?.workspace){try{requireAuthorizedWorkspace(active.workspace);authorized=true}catch{authorized=false}}
+    return {__rawHtml:renderStatusAppHtml(buildStatusSnapshot({runtime,workspaceAuthorized:authorized,mode:getPilahMode()}))};
   }
   throw Object.assign(new Error('Resource not found'),{code:-32002});
 }
@@ -170,13 +180,16 @@ function route(req){
     }
     case 'tools/call':{
       const {name,arguments:args={}}=req.params||{};validateArgs(name,args);
+      const t0=Date.now();
       let result;
       const wsRoot=typeof args.workspace==='string'?args.workspace:null;
+      const convId=getActiveSession()?.conversationId||null;
+      const statusBase=engine.store.base;
       try{
-        if(name==='pilah_context')writeRuntimeStatus(baseDir,{state:'Preparing Context',activity:'Gathering codebase context: '+(args.action||'inspect'),workspaceRoot:wsRoot});
-        else if(name==='pilah_impact')writeRuntimeStatus(baseDir,{state:'Analyzing',activity:'Analyzing blast radius & cross-file impact',workspaceRoot:wsRoot});
-        else if(name==='pilah_verify')writeRuntimeStatus(baseDir,{state:'Verifying',activity:'Verifying evidence & criteria: '+(args.operation||'verify'),workspaceRoot:wsRoot});
-        else if(name==='pilah_evidence')writeRuntimeStatus(baseDir,{state:'Executing',activity:'Updating task evidence: '+(args.operation||'task'),workspaceRoot:wsRoot});
+        if(name==='pilah_context')writeRuntimeStatus(statusBase,{state:'Preparing Context',activity:'Gathering codebase context: '+(args.action||'inspect'),conversationId:convId,workspaceRoot:wsRoot,source:'mcp:tools/call'});
+        else if(name==='pilah_impact')writeRuntimeStatus(statusBase,{state:'Analyzing',activity:'Analyzing blast radius & cross-file impact',conversationId:convId,workspaceRoot:wsRoot,source:'mcp:tools/call'});
+        else if(name==='pilah_verify')writeRuntimeStatus(statusBase,{state:'Verifying',activity:'Verifying evidence & criteria: '+(args.operation||'verify'),conversationId:convId,workspaceRoot:wsRoot,source:'mcp:tools/call'});
+        else if(name==='pilah_evidence')writeRuntimeStatus(statusBase,{state:'Executing',activity:'Updating task evidence: '+(args.operation||'task'),conversationId:convId,workspaceRoot:wsRoot,source:'mcp:tools/call'});
       }catch{}
       switch(name){
         case 'pilah_context':result=engine.context(args);break;
@@ -185,9 +198,34 @@ function route(req){
         case 'pilah_evidence':result=engine.evidence(args);break;
         default:throw new Error('Unknown tool: '+name);
       }
+      const durationMs=Date.now()-t0;
       const text=JSON.stringify(result);
       if(!text)throw new Error('Empty tool response');
       if(Buffer.byteLength(text,'utf8')>64*1024)throw new Error('MCP response exceeds 64 KiB. Narrow the file list, query, or diff range.');
+      try{
+        writeRuntimeStatus(statusBase,{
+          state:name==='pilah_verify'?'Completed':'Waiting',
+          activity:`${name} (${args.action||args.operation||'done'})`,
+          durationMs,
+          complexity:result?.classification?.complexity||null,
+          conversationId:convId,
+          workspaceRoot:wsRoot,
+          source:'mcp:tools/call'
+        });
+      }catch{}
+      const supportsStructured=connectionEra==='modern'||(typeof legacyProtocolVersion==='string'&&legacyProtocolVersion>='2025-06-18');
+      if(supportsStructured){
+        const runtime=readRuntimeStatus(statusBase,{conversationId:convId});
+        const snapshot=buildStatusSnapshot({
+          runtime,
+          workspaceAuthorized:true,
+          mode:getPilahMode(),
+          contextStatus:name==='pilah_context'?'Prepared':'Ready',
+          impact:result?.affected?`${result.affected.length} affected`:(result?.blast_radius!=null?String(result.blast_radius):'On demand'),
+          verification:result?.status||result?.verdict||'Pending',
+        });
+        return {content:[{type:'text',text}],structuredContent:snapshot,isError:false};
+      }
       return {content:[{type:'text',text}],isError:false};
     }
     case 'resources/list':return {resources:RESOURCES};
@@ -195,6 +233,10 @@ function route(req){
       const uri=req.params?.uri;
       if(typeof uri!=='string'||!uri)throw Object.assign(new Error('Missing resource uri'),{code:-32602});
       const payload=readResource(uri);
+      if(payload&&typeof payload.__rawHtml==='string'){
+        if(Buffer.byteLength(payload.__rawHtml,'utf8')>64*1024)throw new Error('MCP resource response exceeds 64 KiB');
+        return {contents:[{uri,mimeType:STATUS_APP_MIME,text:payload.__rawHtml}]};
+      }
       const content=JSON.stringify(payload);
       if(Buffer.byteLength(content,'utf8')>64*1024)throw new Error('MCP resource response exceeds 64 KiB');
       return {contents:[{uri,mimeType:'application/json',text:content}]};
