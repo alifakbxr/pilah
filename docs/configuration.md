@@ -92,5 +92,5 @@ PILAH accurately transitions across 12 distinct states:
 
 - **Runtimes:** Node.js `>= 22.13.0` (evaluated against Node 22, 24, and 26).
 - **Operating Systems:** Linux (Ubuntu, Debian, Fedora, Arch), macOS (Apple Silicon & Intel), Windows 10/11 (PowerShell & Command Prompt with native path handling).
-- **Host Platforms:** Antigravity CLI (`agy`, plain-text MCP + native `statusLine.command`), Google Antigravity IDE (plain-text MCP + lifecycle hooks), Google Antigravity App (inline MCP status resource `ui://pilah/status.html` with refreshed-snapshot semantics; live GUI rendering pending host validation).
+- **Host Platforms:** Antigravity CLI (`agy`, plain-text MCP + native `statusLine.command`), Google Antigravity IDE (plain-text MCP + lifecycle hooks), Google Antigravity App (interactive SEP-1865 MCP App card `ui://pilah/status.html` rendered via `pilah_context` `_meta.ui.resourceUri` with refreshed-snapshot semantics and live `Refresh` action).
 - **Data Protection:** All indexes and metadata reside in a local SQLite database (`node:sqlite`). No data is sent to external services or cloud registries.

@@ -115,6 +115,14 @@ PILAH returns bounded direct importers, dependent test files, and static uncerta
 
 ---
 
+## Troubleshooting & Plugin Reload
+
+- **Updating a local plugin checkout:** Antigravity keeps an already-running MCP server process alive until reloaded. After updating local plugin files, restart/refresh the `pilah_pilah` server from **MCP Servers** settings in Antigravity App.
+- **Inline status card vs raw resource:** In Antigravity App, the interactive status card renders automatically when `pilah_context` runs (via `_meta.ui.resourceUri`). Reading `ui://pilah/status.html` directly via `resources/read` returns raw HTML text. On Antigravity CLI/IDE, PILAH falls back cleanly to plain-text MCP output and optional `statusLine.command`.
+- **Workspace denied errors:** Run `pilah allow /absolute/path/to/repo` and re-check with `pilah doctor`.
+
+---
+
 ## Next Steps
 
 - Consult [Configuration](configuration.md) to set up the CLI statusline, environment variables, and hook modes.

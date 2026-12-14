@@ -6,6 +6,15 @@ PILAH is actively developed on `main`. Security fixes are prioritized for the cu
 
 See [Architecture & System Design](docs/architecture.md#4-security-trust--sandbox-boundaries) for details on workspace authorization, local storage, path traversal defense, and sandbox boundaries.
 
+## Security Boundaries in PILAH 1.5.0
+
+- **Workspace Authorization:** Fail-closed allowlist (`pilah allow` / `pilah revoke`); protected plugin directories cannot be authorized, and revoked workspaces stay denied even when IDE trust exists.
+- **Path & Symlink Defense:** Canonical realpath resolution rejects `../` traversal, absolute escapes, and symlinked targets (`src/path-guard.mjs`).
+- **Session Isolation & Data Minimization:** Runtime state is isolated per conversation hash (`runtime-sessions/<sha256>.json`) under user-private `0o600`/`0o700` storage. Raw prompts and secrets are never persisted or exported.
+- **Local-First / Zero Telemetry:** Zero external runtime dependencies and zero outbound network calls.
+- **MCP App Iframe Hardening (`ui://pilah/status.html`):** Enforces `Content-Security-Policy: default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline';`, escapes all rendered values, validates `ev.source === window.parent` and `jsonrpc === '2.0'`, restricts host style overrides to `--*` custom properties, and caps resource payload size under 8 KiB.
+- **Known Limitations:** PILAH is not a host-level OS sandbox; independent external F01–F18 application security acceptance (`#188`) remains a separate release gate.
+
 ## Reporting a vulnerability
 
 Do not open public issues or pull requests containing vulnerability details, exploit code, private logs, credentials, or user data.

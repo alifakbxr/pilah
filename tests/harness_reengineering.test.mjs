@@ -9,7 +9,8 @@ import { classifyTask, normalizeHookUserInput, buildActivationPolicy } from '../
 import { assembleContext, clearContextAssemblyCache } from '../src/context-assembly.mjs';
 import { Engine } from '../src/engine.mjs';
 import { STATUS_APP_URI, STATUS_APP_MIME, renderStatusAppHtml, buildStatusSnapshot } from '../src/mcp-status-app.mjs';
-import { handleSessionHookEvent } from '../src/hook-session.mjs';
+import { handleSessionHookEvent, recordActiveSession } from '../src/hook-session.mjs';
+import { maskToolOutputHistory } from '../src/output-filter.mjs';
 import { handleHookEvent } from '../scripts/hook.mjs';
 import { readRuntimeStatus } from '../src/hook-status.mjs';
 import { computeQuotaEfficiency, readQuotaTelemetry, recordQuotaSnapshot } from '../src/quota-telemetry.mjs';
@@ -112,6 +113,11 @@ test('MCP inline status app renders safe CSP HTML and updates runtime status via
   assert.ok(html.includes("default-src 'none'"));
   assert.ok(!html.includes('<script>alert(1)</script>'));
   assert.ok(html.includes('&lt;script&gt;alert(1)&lt;/script&gt;'));
+  assert.ok(html.includes("ui/initialize") && html.includes("ui/notifications/initialized"));
+  assert.ok(html.includes("ui/notifications/size-changed"));
+  assert.ok(html.includes("ev.source!==window.parent"));
+  assert.ok(html.includes("d.jsonrpc!=='2.0'"));
+  assert.ok(html.includes("k.startsWith('--')"));
   assert.ok(Buffer.byteLength(html, 'utf8') < 8192);
 
   const { temp, ask, close } = spawnMcp();
@@ -388,4 +394,89 @@ test('PreInvocation wires task-aware activation policy with deduplication and fa
     for (const [k, v] of Object.entries(prev)) if (v === undefined) delete process.env[k]; else process.env[k] = v;
     fs.rmSync(temp, { recursive: true, force: true });
   }
+});
+
+test('compact pilah_impact deduplicates node fields, omits empty boilerplate, and caches per revision', () => {
+  const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'pilah-imp-opt-'));
+  const prevHome = process.env.HOME;
+  const prevData = process.env.PILAH_DATA_DIR;
+  try {
+    const work = path.join(temp, 'proj');
+    fs.mkdirSync(path.join(work, 'src'), { recursive: true });
+    fs.mkdirSync(path.join(temp, '.config', 'pilah'), { recursive: true });
+    fs.writeFileSync(path.join(work, 'package.json'), '{"name":"proj"}');
+    fs.writeFileSync(path.join(work, 'src', 'core.js'), 'export const v = 1;\n');
+    fs.writeFileSync(path.join(work, 'src', 'consumer.js'), 'import { v } from "./core.js";\nexport const out = v + 1;\n');
+    fs.writeFileSync(path.join(temp, '.config', 'pilah', 'allowed-workspaces.json'), JSON.stringify({ version: 1, allowed: [fs.realpathSync(work)] }));
+    process.env.HOME = temp;
+    process.env.PILAH_DATA_DIR = path.join(temp, 'data');
+
+    const engine = new Engine();
+    try {
+      const first = engine.impact({ workspace: work, changed: ['src/core.js'] });
+      assert.equal(first.compact, true);
+      assert.ok(first.affected.some((n) => n.path === 'src/consumer.js'));
+      assert.equal(first.affected[0].id, undefined);
+      assert.equal(first.affected[0].label, undefined);
+      assert.equal(first.entry_point_review, undefined);
+      assert.equal(first.barrel_consumers, undefined);
+      assert.ok(engine._impactCache.size >= 1);
+
+      const second = engine.impact({ workspace: work, changed: ['src/core.js'] });
+      assert.deepEqual(second, first);
+
+      // Mutating a file changes revision and bypasses stale cache
+      fs.writeFileSync(path.join(work, 'src', 'core.js'), 'export const v = 2;\n');
+      const third = engine.impact({ workspace: work, changed: ['src/core.js'] });
+      assert.notEqual(third.revision, first.revision);
+    } finally {
+      engine.close();
+    }
+  } finally {
+    process.env.HOME = prevHome;
+    process.env.PILAH_DATA_DIR = prevData;
+    fs.rmSync(temp, { recursive: true, force: true });
+  }
+});
+
+test('recordActiveSession debounces identical rapid writes while flushing on event change', () => {
+  const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'pilah-sess-debounce-'));
+  try {
+    const ws = path.join(temp, 'ws');
+    fs.mkdirSync(ws, { recursive: true });
+    const basePayload = { hookEventName: 'PreInvocation', conversationId: 'conv-deb-1', cwd: ws, workspacePaths: [ws], invocationNum: 1 };
+    recordActiveSession(basePayload, temp);
+    const file = path.join(temp, 'active-session.json');
+    const first = JSON.parse(fs.readFileSync(file, 'utf8'));
+
+    recordActiveSession(basePayload, temp);
+    const second = JSON.parse(fs.readFileSync(file, 'utf8'));
+    assert.equal(second.updatedAt, first.updatedAt);
+
+    recordActiveSession({ ...basePayload, hookEventName: 'PostInvocation' }, temp);
+    const third = JSON.parse(fs.readFileSync(file, 'utf8'));
+    assert.equal(third.latest.lastHookEvent, 'PostInvocation');
+  } finally {
+    fs.rmSync(temp, { recursive: true, force: true });
+  }
+});
+
+test('maskToolOutputHistory caps older exempt retrieval outputs beyond maxExemptBytes while keeping errors and latest turn', () => {
+  const bigChunk = 'const line = 1;\n'.repeat(2500); // ~40 KB
+  const turns = [
+    { tool: 'read_file', output: bigChunk },
+    { tool: 'read_file', output: 'TypeError: cannot read property x\n' + bigChunk },
+    { tool: 'read_file', output: bigChunk },
+    { tool: 'run_command', output: 'ok' },
+  ];
+  const res = maskToolOutputHistory(turns, {
+    protectionThresholdTokens: 5000,
+    minPrunableTokens: 1000,
+    maxExemptBytes: 45 * 1024,
+  });
+  assert.equal(res.maskedCount, 1);
+  assert.match(res.turns[0].output, /^\[tool_output_masked: read_file/);
+  assert.ok(res.turns[1].output.includes('TypeError:'), 'error-bearing turn must remain unmasked');
+  assert.equal(res.turns[2].output, bigChunk, 'recent exempt retrieval within cap must remain unmasked');
+  assert.equal(res.turns[3].output, 'ok', 'latest turn must remain unmasked');
 });

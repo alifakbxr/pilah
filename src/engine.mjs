@@ -83,7 +83,7 @@ function buildReviewPacket(store,s,changed=[],compact=false){
 }
 
 export class Engine {
-  constructor({store,extensionHost=null}={}) {this.store=store||new Store();this.owned=!store;this.extensions=extensionHost||new ExtensionHost();}
+  constructor({store,extensionHost=null}={}) {this.store=store||new Store();this.owned=!store;this.extensions=extensionHost||new ExtensionHost();this._impactCache=new Map();}
   close(){if(this.owned)this.store.close()}
   sync(workspace,{verifyIntegrity=false}={}){
     const scanStarted=performance.now();
@@ -386,15 +386,30 @@ export class Engine {
     const compact=getCompactMode();
     const s=this.sync(workspace,{verifyIntegrity:true});
     if(parsed&&parsed[2]!==s.revision)throw new Error('Impact page source revision mismatch');
+    const affectedOffset=parsed?.[1]==='a'?pageOffset:0;
+    const relatedTestsOffset=parsed?.[1]==='t'?pageOffset:0;
+    const cappedDepth=Math.min(4,Math.max(1,Number(depth)||3));
+    const preScope=changed.length?sha256(JSON.stringify({changed,depth:cappedDepth})).slice(0,8):null;
+    const cacheKey=preScope?`${s.wsId}:${s.revision}:${preScope}:${affectedOffset}:${relatedTestsOffset}:${summary}:${compact}`:null;
+    if(cacheKey&&!parsed&&this._impactCache.has(cacheKey)){
+      return structuredClone(this._impactCache.get(cacheKey));
+    }
     const res=analyzeImpact(this.store,s.wsId,s.root,{
       changed,depth,
-      affected_offset:parsed?.[1]==='a'?pageOffset:0,
-      related_tests_offset:parsed?.[1]==='t'?pageOffset:0,
+      affected_offset:affectedOffset,
+      related_tests_offset:relatedTestsOffset,
     });
     const scope=sha256(JSON.stringify({
-      changed:res.changed,depth:Math.min(4,Math.max(1,Number(depth)||3))
+      changed:res.changed,depth:cappedDepth
     })).slice(0,8);
     if(parsed&&parsed[3]!==scope)throw new Error('Impact page scope mismatch');
+    const finalCacheKey=`${s.wsId}:${s.revision}:${scope}:${affectedOffset}:${relatedTestsOffset}:${summary}:${compact}`;
+    const cachePut=(val)=>{
+      if(this._impactCache.size>=32){const firstKey=this._impactCache.keys().next().value;this._impactCache.delete(firstKey);}
+      this._impactCache.set(finalCacheKey,structuredClone(val));
+      if(cacheKey&&cacheKey!==finalCacheKey)this._impactCache.set(cacheKey,structuredClone(val));
+      return val;
+    };
     // Continuations remain bounded at 25 affected or 10 tests per call.
     const nextCursor=(type,offset)=>offset===null?null:`${type}:${s.revision}:${scope}:${offset}`;
     res.pagination.affected.next_cursor=nextCursor('a',res.pagination.affected.next_offset);
@@ -403,7 +418,7 @@ export class Engine {
     // Preserve risk, uncertainty, source freshness, and total counts. Never imply
     // this bounded preview is complete coverage.
     if(summary){
-      return {
+      return cachePut({
         revision:s.revision,
         changed:res.changed,
         risk:res.risk,
@@ -417,7 +432,7 @@ export class Engine {
         uncertainty:res.uncertainty,
         incomplete_index:s.skipped.length>0,
         summary:true,
-      };
+      });
     }
     const impactTokens=analyzeWorkspaceTokens(s.index,res.changed);
     const affectedPaths=new Set([...res.changed,...res.affected.map(a=>a.path).filter(Boolean)]);
@@ -426,12 +441,22 @@ export class Engine {
     for(const p of affectedPaths) rawScopeBytes+=fileBytes.get(p)||0;
     if(compact){
       // Never shorten risk/uncertainty language to a misleading ellipsis.
+      if(Array.isArray(res.affected)){
+        res.affected=res.affected.map(({kind,path,label,basis})=>({
+          kind,path,...(label&&label!==path?{label}:{}),basis
+        }));
+      }
       if(res.coverage){
         delete res.coverage.graph_nodes_visited;
         delete res.coverage.traversal_depth;
       }
       if(res.signals&&res.signals.length>2) res.signals=res.signals.slice(0,2);
       if(res.fallback_test_candidates&&res.related_tests.length>0) delete res.fallback_test_candidates;
+      if(res.entry_point_review&&(!res.entry_point_review.entry_points||res.entry_point_review.entry_points.length===0)) delete res.entry_point_review;
+      if(res.barrel_consumers&&Object.keys(res.barrel_consumers).length===0) delete res.barrel_consumers;
+      if(res.direct_importers&&Object.keys(res.direct_importers).length===0) delete res.direct_importers;
+      if(res.heuristic_test_candidates&&res.heuristic_test_candidates.length===0) delete res.heuristic_test_candidates;
+      if(res.direct_dependencies&&res.direct_dependencies.length===0) delete res.direct_dependencies;
     }
     const isLargeScope=(res.affected_total>=6||(res.changed.length+res.affected_total)>=8);
     const payload={
@@ -454,7 +479,7 @@ export class Engine {
       ...(compact?{compact:true}:{}),
     };
     this.store.recordTelemetry(s.wsId,{toolName:'pilah_impact',action:'impact',rawScopeTokens:estimateTokens(rawScopeBytes),responseTokens:estimateTokens(JSON.stringify(payload)),scanStats:s.scan_stats});
-    return payload;
+    return cachePut(payload);
   }
   verify({workspace,operation='plan',criteria=[],changed=[],worker_name,artifact,allow_stale,persist_plan=false,plan_id=null,task_id=null}={}){
     const compact=getCompactMode();

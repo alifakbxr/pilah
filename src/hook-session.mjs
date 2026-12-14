@@ -113,6 +113,13 @@ export function recordActiveSession(payload, baseDir) {
   const prevWs = Array.isArray(prev.workspacePaths) ? prev.workspacePaths.join('|') : '';
   const nextWs = workspacePaths.join('|');
   if (prev.conversationId === convId && prev.transcriptPath === transcriptPath && prevWs === nextWs && prev.cwd === cwd) {
+    const prevTs = Date.parse(prev.updatedAt || 0);
+    const sameObservation = (prev.lastHookEvent || null) === (hookObservation.lastHookEvent || null) &&
+      (prev.invocationNum ?? null) === (hookObservation.invocationNum ?? null) &&
+      (prev.initialNumSteps ?? null) === (hookObservation.initialNumSteps ?? null);
+    if (sameObservation && Number.isFinite(prevTs) && (Date.now() - prevTs) < 15000) {
+      return;
+    }
     const now = new Date().toISOString();
     const byWorkspace = { ...(existing.byWorkspace || {}) };
     for (const ws of workspacePaths) {

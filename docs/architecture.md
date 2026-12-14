@@ -57,13 +57,23 @@ By preventing unnecessary tool round-trips, PILAH saves model context tokens whi
 - Strips repetitive noise from large terminal outputs (`git status`, `git diff`, test runners, compiler logs) before passing them to the model context.
 - **Fail-Safe Error Preservation:** Never drops failure lines, assertion errors, or stack traces.
 
-### C. Hook Lifecycle Pipeline (`scripts/hook.mjs`, `src/hook-status.mjs`)
-- Intercepts Antigravity lifecycle events:
+### C. Hook Lifecycle Pipeline (`scripts/hook.mjs`, `src/hook-session.mjs`, `src/hook-status.mjs`)
+- Intercepts Antigravity lifecycle events (`always-on` default on fresh installations; explicit legacy `on-demand` preserved):
   - `SessionStart`: Injects lightweight operational guidelines (under 350 characters).
-  - `PreInvocation`: Classifies task complexity deterministically (`src/task-classifier.mjs`) without LLM calls or raw prompt persistence, and updates runtime state.
-  - `PostToolUse`: Records bounded metadata events and updates runtime status.
+  - `PreInvocation`: Normalizes the documented `lastUserInput` field (falling back to legacy `prompt`/`userInput` only when absent), classifies task complexity deterministically (`src/task-classifier.mjs`) without LLM calls or raw prompt persistence, builds a deduplicated fail-closed activation policy (`buildActivationPolicy` → `injectSteps` — advisory only; host/model owns tool execution), and updates runtime state.
+  - `PostInvocation`: Transitions runtime status to `Waiting`.
+  - `PreToolUse` / `PostToolUse`: Records bounded metadata-only ledger events and updates runtime status.
   - `Stop`: Marks task completion cleanly.
-- Maintains session-isolated runtime state (`runtime-sessions/<sha256>.json` and `pilah-runtime-status.json`) with auto-stale demotion after 5 minutes of inactivity, plus an inline MCP App status view (`ui://pilah/status.html`) via `io.modelcontextprotocol/ui`.
+- Maintains session-isolated runtime state (`runtime-sessions/<sha256>.json` and `pilah-runtime-status.json`) with atomic writes and auto-stale demotion to `Degraded` after 5 minutes of inactivity.
+
+### D. SEP-1865 Interactive MCP App Status UI (`src/mcp-status-app.mjs`, `src/mcp.mjs`)
+- **Resource & Metadata:** Registered at `ui://pilah/status.html` (`mimeType: text/html;profile=mcp-app`, `_meta.ui.prefersBorder: false`), linked from `pilah_context` via `_meta.ui.resourceUri`.
+- **Two Distinct Access Modes:**
+  - Calling `resources/read` directly on `ui://pilah/status.html` returns the HTML document as a plain text resource.
+  - Invoking a tool declaring `_meta.ui.resourceUri` (`pilah_context`) causes Antigravity App to load the resource inside an isolated interactive MCP App iframe and pass `structuredContent`.
+- **Protocol & Interaction:** Performs the SEP-1865 JSON-RPC 2.0 handshake (`ui/initialize` → `ui/notifications/initialized`), answers `ping`, syncs host theme and `--*` CSS custom properties (`hostContext` & `ui/notifications/host-context-changed`), auto-resizes via `ResizeObserver` (`ui/notifications/size-changed`), handles `ui/notifications/tool-input` and `ui/notifications/tool-result`, and exposes an interactive **Refresh** button (`tools/call` → `pilah_context`) plus collapsible **Runtime details**.
+- **Security Constraints:** Strict CSP (`default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline';`), zero external network/asset fetches, HTML escaping of all runtime values, `ev.source === window.parent` and `jsonrpc === '2.0'` message validation, `--*`-only CSS variable filtering, and `< 8 KiB` payload cap.
+- **Host Fallbacks:** Antigravity CLI uses plain-text MCP output + `scripts/statusline.mjs`; Antigravity IDE uses plain-text MCP output + lifecycle hooks.
 
 ---
 

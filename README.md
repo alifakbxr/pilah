@@ -32,9 +32,14 @@ PILAH solves this with a **native-first** approach:
 3. **Agent Efficiency & Subagent Tax Advisor:** Classifies tasks across 5 complexity tiers (`SIMPLE` to `HIGH_RISK`) and advises against subagent spawning when estimated spawn tax exceeds execution savings (65.7% synthetic payload reduction on routine work; advisory only—Antigravity owns agent selection).
 4. **Compact Continuity:** Distills active task state into budgeted Tier 1/2 bundles (95.6% payload reduction) and verifies file/git state across `/compact` boundaries.
 5. **Exact Direct Importers:** Finds depth-1 consumers and dependent tests in a single call.
-6. **Native Runtime Visibility & Inline MCP Status:** Integrates with Antigravity CLI statusline (`statusLine.command`), session-isolated runtime state (12 lifecycle states), and a lightweight inline MCP status snapshot (`ui://pilah/status.html` via `_meta.ui.resourceUri`) with plain-text fallback for CLI/IDE (live Antigravity App GUI rendering pending host validation).
+6. **Native Runtime Visibility & Interactive MCP Status UI:** Integrates with Antigravity CLI statusline (`statusLine.command`), session-isolated runtime state (12 lifecycle states), and an interactive SEP-1865 MCP App card (`ui://pilah/status.html` via `pilah_context` `_meta.ui.resourceUri`, host theme sync, auto-resize, and `Refresh` tool call) verified on Antigravity Desktop App, with plain-text fallback for CLI/IDE.
 7. **Zero External Runtime Dependencies:** Pure Node.js (`>= 22.13.0`) built-in modules (`node:fs`, `node:path`, `node:crypto`, `node:sqlite`).
-8. **Strict Sandbox Security:** Fail-closed workspace trust model, symlink protection, POSIX `0o600` recovery storage, path traversal defense, and local-only SQLite storage.
+8. **Strict Sandbox Security:** Fail-closed workspace trust model, symlink protection, POSIX `0o600` recovery storage, path traversal defense, no raw prompt persistence/telemetry, and local-only SQLite storage.
+
+### Current Limitations & Measured Evidence
+- **Advisory Activation:** `PreInvocation` classifies tasks (`lastUserInput`) and injects bounded advisory hints for cross-file/high-risk work; Antigravity and the model remain in control of tool execution.
+- **Measured Benchmark Scope (Gemini 4 Neon Medium, 30 accepted trials):** Confirmed 100% zero-call exit on simple single-file tasks (`-7.2%` median latency vs Native) and 100% live `pilah_impact` adoption on 109-file cross-file tasks (`-2` median tool calls, `+2.0%` median latency vs Native). Claims of `10x` speedup or `>90%` quota reduction are **not proven**.
+- **Pending External Gates:** Independent third-party F01–F18 application security acceptance (`#188`) and separate Gemini Hydrogen Free tier benchmark coverage (`#196`) remain open.
 
 ---
 

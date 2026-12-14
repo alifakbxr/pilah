@@ -465,6 +465,7 @@ export function maskToolOutputHistory(turns, {
   minPrunableTokens = 30000,
   protectLatestTurn = true,
   exemptTools = DEFAULT_MASK_EXEMPT_TOOLS,
+  maxExemptBytes = 64 * 1024,
 } = {}) {
   if (!Array.isArray(turns)) throw new Error('turns must be an array');
   const exempt = exemptTools instanceof Set ? exemptTools : new Set(exemptTools || []);
@@ -473,6 +474,7 @@ export function maskToolOutputHistory(turns, {
   if (total === 0) return { turns: cloned, maskedCount: 0, tokensSaved: 0, protectedTokens: 0 };
 
   let keptTokens = 0;
+  let exemptBytesKept = 0;
   const prunableIndices = [];
   let prunableTokens = 0;
 
@@ -480,12 +482,16 @@ export function maskToolOutputHistory(turns, {
     const turn = cloned[i];
     const tool = String(turn.tool || '');
     const content = typeof turn.output === 'string' ? turn.output : '';
+    const bytes = Buffer.byteLength(content, 'utf8');
     const tokens = estTokensApprox(content);
     const isLatest = protectLatestTurn && i === total - 1;
-    const isExempt = exempt.has(tool) || turn.alreadyMasked === true || ERROR_LINE_RE.test(content);
+    const isErrorOrMasked = turn.alreadyMasked === true || ERROR_LINE_RE.test(content);
+    const isExemptTool = exempt.has(tool);
+    const keepExempt = isExemptTool && (maxExemptBytes == null || exemptBytesKept + bytes <= maxExemptBytes);
 
-    if (isLatest || isExempt || keptTokens < protectionThresholdTokens) {
+    if (isLatest || isErrorOrMasked || keepExempt || keptTokens < protectionThresholdTokens) {
       keptTokens += tokens;
+      if (keepExempt) exemptBytesKept += bytes;
     } else if (tokens > 80) {
       prunableIndices.push({ index: i, tokens, chars: content.length, tool: tool || 'tool' });
       prunableTokens += tokens;
