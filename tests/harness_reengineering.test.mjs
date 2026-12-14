@@ -82,18 +82,21 @@ test('assembleContext orders priorities, enforces budget, and invalidates cache 
     process.env.HOME = temp;
     process.env.PILAH_DATA_DIR = dataDir;
     const engine = new Engine(dataDir);
+    try {
+      const first = assembleContext(engine, { workspace: work, task: 'fix run bug', changed: ['src/app.js'], budgetTokens: 1500 });
+      assert.equal(first.cache_hit, false);
+      assert.equal(first.classification.complexity, 'MEDIUM');
+      assert.ok(first.files.some((f) => f.path === 'src/app.js' && f.role === 'changed_file'));
 
-    const first = assembleContext(engine, { workspace: work, task: 'fix run bug', changed: ['src/app.js'], budgetTokens: 1500 });
-    assert.equal(first.cache_hit, false);
-    assert.equal(first.classification.complexity, 'MEDIUM');
-    assert.ok(first.files.some((f) => f.path === 'src/app.js' && f.role === 'changed_file'));
+      const second = assembleContext(engine, { workspace: work, task: 'fix run bug', changed: ['src/app.js'], budgetTokens: 1500 });
+      assert.equal(second.cache_hit, true);
 
-    const second = assembleContext(engine, { workspace: work, task: 'fix run bug', changed: ['src/app.js'], budgetTokens: 1500 });
-    assert.equal(second.cache_hit, true);
-
-    fs.writeFileSync(path.join(work, 'src', 'app.js'), 'import { dep } from "./dep.js";\nexport function run() { return dep + 2; }\n');
-    const third = assembleContext(engine, { workspace: work, task: 'fix run bug', changed: ['src/app.js'], budgetTokens: 1500 });
-    assert.equal(third.cache_hit, false);
+      fs.writeFileSync(path.join(work, 'src', 'app.js'), 'import { dep } from "./dep.js";\nexport function run() { return dep + 2; }\n');
+      const third = assembleContext(engine, { workspace: work, task: 'fix run bug', changed: ['src/app.js'], budgetTokens: 1500 });
+      assert.equal(third.cache_hit, false);
+    } finally {
+      engine.close();
+    }
   } finally {
     process.env.HOME = prevHome;
     process.env.PILAH_DATA_DIR = prevData;

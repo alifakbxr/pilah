@@ -2,7 +2,6 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { createHash } from 'node:crypto';
-import { spawnSync } from 'node:child_process';
 
 function isUnsafeRoot(target) {
   const resolved = path.resolve(target);
@@ -50,12 +49,26 @@ export function computeDirectoryFingerprint(dir) {
 }
 
 function copyTree(srcDir, dstDir) {
-  const res = spawnSync('rsync', ['-a', '--delete', '--exclude=.git', '--exclude=node_modules', srcDir + '/', dstDir + '/'], {
-    encoding: 'utf8'
-  });
-  if (res.status !== 0) {
-    throw new Error(`rsync failed copying ${srcDir} -> ${dstDir}: ${res.stderr || res.error?.message || 'unknown error'}`);
+  fs.mkdirSync(dstDir, { recursive: true, mode: 0o700 });
+  for (const entry of fs.readdirSync(dstDir)) {
+    if (entry === '.git' || entry === 'node_modules') continue;
+    fs.rmSync(path.join(dstDir, entry), { recursive: true, force: true });
   }
+  const srcRoot = path.resolve(srcDir);
+  fs.cpSync(srcRoot, dstDir, {
+    recursive: true,
+    force: true,
+    filter: (item) => {
+      if (path.resolve(item) === srcRoot) return true;
+      const base = path.basename(item);
+      if (base === '.git' || base === 'node_modules') return false;
+      try {
+        return !fs.lstatSync(item).isSymbolicLink();
+      } catch {
+        return false;
+      }
+    }
+  });
 }
 
 export function snapshotPlugin(pluginDir, backupDir) {

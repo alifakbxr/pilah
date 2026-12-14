@@ -97,7 +97,7 @@ test('Phase 3: plugin snapshot, swap, rollback, missing source, and restoration 
   }
 });
 
-test('Phase 3: SIGINT/SIGTERM signal handler restores plugin snapshot before exiting', async () => {
+test('Phase 3: SIGINT/SIGTERM signal handler restores plugin snapshot before exiting', { skip: process.platform === 'win32' }, async () => {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'pilah-sig-test-'));
   try {
     const active = path.join(tmp, 'active');
@@ -183,10 +183,33 @@ test('Phase 2 & 5: crash-safe atomic capture, INSUFFICIENT_SAMPLE summary, and i
 });
 
 test('Phase 4: runDryRunValidation passes all 10 prerequisite checks without inference', () => {
-  const dry = runDryRunValidation({ conditions: ['native', 'v1.4.0', 'pilah-native-first', 'pilah-optimized'] });
-  assert.equal(dry.status, 'passed');
-  assert.equal(dry.checks.length, 10);
-  assert.ok(dry.checks.every(c => c.status === 'PASS'));
+  const tmpRepo = fs.mkdtempSync(path.join(os.tmpdir(), 'pilah-dryrun-repo-'));
+  try {
+    fs.mkdirSync(path.join(tmpRepo, 'src'), { recursive: true });
+    fs.writeFileSync(path.join(tmpRepo, 'plugin.json'), '{"name":"pilah","version":"1.5.0"}\n');
+    fs.writeFileSync(path.join(tmpRepo, 'src', 'engine.mjs'), 'export class Engine {}\n');
+    const git = (...args) => {
+      const r = spawnSync('git', args, { cwd: tmpRepo, encoding: 'utf8' });
+      assert.equal(r.status, 0, r.stderr || r.stdout);
+    };
+    git('init');
+    git('config', 'user.email', 'ci@example.com');
+    git('config', 'user.name', 'CI');
+    git('add', '.');
+    git('commit', '-m', 'init');
+    git('tag', 'v1.4.0');
+
+    const dry = runDryRunValidation({
+      root: tmpRepo,
+      outDir: path.join(tmpRepo, 'runs'),
+      conditions: ['native', 'v1.4.0', 'pilah-native-first', 'pilah-optimized']
+    });
+    assert.equal(dry.status, 'passed', JSON.stringify(dry.checks, null, 2));
+    assert.equal(dry.checks.length, 10);
+    assert.ok(dry.checks.every(c => c.status === 'PASS'));
+  } finally {
+    fs.rmSync(tmpRepo, { recursive: true, force: true });
+  }
 
   assert.deepEqual(resolveConditionPluginAction('native', { v140Dir: '/v140', candidateDir: '/cand' }), { action: 'disable', sourceDir: null });
   assert.deepEqual(resolveConditionPluginAction('v1.4.0', { v140Dir: '/v140', candidateDir: '/cand' }), { action: 'swap', sourceDir: '/v140' });

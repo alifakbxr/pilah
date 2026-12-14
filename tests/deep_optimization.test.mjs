@@ -364,8 +364,14 @@ test('End-to-end runtime wiring: Engine + MCP + CLI + Visual QA + Loop Guard + D
       const statusRes = await rpc({ jsonrpc: '2.0', id: 3, method: 'resources/read', params: { uri: 'pilah://status' } });
       assert.equal(JSON.parse(statusRes.result.contents[0].text).name, 'pilah');
     } finally {
+      try { rl.close(); } catch {}
       try { mcpProc.stdin.end(); } catch {}
-      try { mcpProc.kill(); } catch {}
+      if (mcpProc.exitCode === null) {
+        await new Promise((resolve) => {
+          const t = setTimeout(() => { try { mcpProc.kill(); } catch {} resolve(); }, 3000);
+          mcpProc.once('exit', () => { clearTimeout(t); resolve(); });
+        });
+      }
     }
   } finally {
     for (const [k, v] of Object.entries(old)) if (v === undefined) delete process.env[k]; else process.env[k] = v;
