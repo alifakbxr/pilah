@@ -21,13 +21,14 @@ test('PILAH exposes four lazily registered model-discoverable tools',()=>{
  assert.ok(!server.enabledTools&&!server.disabledTools);
 });
 
-test('Always-On policy explains lazy tool discovery and native-first no-call exit',()=>{
- assert.ok(ALWAYS_ON_POLICY.length<=350);
- assert.match(ALWAYS_ON_POLICY,/Native first; zero calls/i);
- assert.match(ALWAYS_ON_POLICY,/one scoped pilah_context call through call_mcp_tool/i);
- assert.match(ALWAYS_ON_POLICY,/All tools are lazy/i);
- assert.match(ALWAYS_ON_POLICY,/workspace=<trusted project>/);
- assert.match(ALWAYS_ON_POLICY,/No chains without new evidence/);
+test('Always-On policy explains lazy tool discovery, pilah_pilah namespace, and native-first no-call exit',()=>{
+ assert.ok(ALWAYS_ON_POLICY.length<=225);
+ assert.match(ALWAYS_ON_POLICY,/Native first; 0 calls/i);
+ assert.match(ALWAYS_ON_POLICY,/pilah_impact\(workspace,changed\) via call_mcp_tool/i);
+ assert.match(ALWAYS_ON_POLICY,/ServerName:\s*pilah_pilah/);
+ assert.match(ALWAYS_ON_POLICY,/pilah_verify/);
+ assert.match(ALWAYS_ON_POLICY,/Lazy tools/i);
+ assert.match(ALWAYS_ON_POLICY,/no ungrounded chains/i);
 });
 
 test('On-demand skill does not demand PILAH use and documents lazy tool discovery',()=>{

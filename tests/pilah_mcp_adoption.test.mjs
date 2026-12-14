@@ -73,6 +73,7 @@ test('skill and opt-in hook document real host MCP namespace without forcing use
  assert.match(skill,/discover exact server and tool names/);
  assert.match(skill,/Antigravity owns reasoning/);
  assert.match(ALWAYS_ON_POLICY,/call_mcp_tool/);
- assert.match(ALWAYS_ON_POLICY,/All tools are lazy/);
- assert.match(ALWAYS_ON_POLICY,/No chains without new evidence/);
+ assert.match(ALWAYS_ON_POLICY,/ServerName:\s*pilah_pilah/);
+ assert.match(ALWAYS_ON_POLICY,/Lazy tools/i);
+ assert.match(ALWAYS_ON_POLICY,/no ungrounded chains/i);
 });
