@@ -35,7 +35,6 @@ Execute commands via `pilah <command>` (or `node scripts/pilah.mjs <command>`):
 - `pilah compact [on|off|toggle|status]`: Inspect or toggle PILAH compact mode.
 - `pilah autofilter [on|off|toggle|status]`: Toggle automatic PreToolUse output filtering (`--tee --command`) for safe noisy test, lint, build, and git commands when compact mode is also enabled.
 - `pilah skeleton [--distill] <workspace> <file...>`: Strip non-critical comments via native lexer to preview token reductions (with `--distill` collapsing long bodies).
-- `pilah managed-agent --id <id> --description <desc> [--tools ...] [--allowlist ...]`: Generate a domain-allowlisted remote managed-agent YAML manifest.
 
 ### Analysis & Tasks
 - `pilah inspect <workspace>`: Build or update the incremental code graph for a project and display coverage statistics.
@@ -44,20 +43,6 @@ Execute commands via `pilah <command>` (or `node scripts/pilah.mjs <command>`):
 - `pilah tokens [--json] [--limit 10] [--conversation ID] [--usage-file output.json]`: Read and analyze conversation token usage from local Antigravity transcripts without uploading logs.
 - `pilah privacy status <workspace>`: Inspect local workspace-scoped SQLite storage and retention.
 - `pilah privacy purge <workspace> --confirm-purge`: Permanently delete all stored rows for a specific workspace.
-
----
-
-## MCP App Dashboard (`ui://pilah/app.html`)
-
-PILAH provides an embedded MCP App Dashboard accessible directly within Google Antigravity or as an interactive side-pane resource (`ui://pilah/app.html`).
-
-### Key Features:
-- **Human-First Overview:** Displays real-time operating status, active rules (`AGENTS.md`), recommended skills, and recent turn results.
-- **Activity Timeline:** Interactive step-trace timeline with filter pills (`All`, `PILAH Optimization`, `Antigravity Execution`, `Skill Guidance`) and technical JSON details.
-- **Project Context Matrix:** Complete breakdown of active project instructions, task decisions, and context sources (`Used`, `Selected`, `Skipped`).
-- **Performance & Cache Posture:** Honest prompt-cache hit rates, duplicate reads avoided, and masked output token totals.
-- **Settings & Session Switcher:** Policy profile configuration (`native-first`, `deep-review`, `balanced`), 15s auto-refresh toggle, and local Antigravity conversation history browsing.
-- **Advanced Diagnostics:** 5-stage hook pipeline, dual interactive SVG memory graph (Source Graph vs Task Graph), Checker reviews table, and MCP protocol workbench.
 
 ---
 

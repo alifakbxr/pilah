@@ -5,7 +5,6 @@ import {pathToFileURL} from 'node:url';
 import { dataDir, getPilahMode, getCompactMode, getAutoFilterMode, getArtifactAutoSnapshotMode, getHomeDir, requireAuthorizedWorkspace } from '../src/security.mjs';
 import { sanitizeConversationId, vettedTranscript } from '../src/tokens.mjs';
 import { Store } from '../src/storage.mjs';
-import {recommendSkillGuidance} from '../src/skill-guidance.mjs';
 import {ALWAYS_ON_POLICY} from '../src/hook-session.mjs';
 import {gitChanges} from '../src/scanner.mjs';
 import {Engine} from '../src/engine.mjs';
@@ -395,7 +394,7 @@ function recordCommandRun(payload, baseDir) {
   });
 }
 
-export {ALWAYS_ON_POLICY, recommendSkillGuidance};
+export {ALWAYS_ON_POLICY};
 
 export function maybeBuildAutoFilterOverwrite(payload){
   if(process.platform==='win32'||!getAutoFilterMode()||!getCompactMode())return null;

@@ -7,8 +7,6 @@ import {spawnSync} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
 import {parseArtifact,verifyHandoff} from '../src/verification.mjs';
 import {isDirectTestCommand,handleHookEvent,detectSideQuestionInfo} from '../scripts/hook.mjs';
-import {recommendSkillGuidance} from '../src/skill-guidance.mjs';
-import {recommendSkills} from '../src/skill-discovery.mjs';
 import {sha256,authorizeWorkspace,invalidateWorkspaceCache,setPilahMode} from '../src/security.mjs';
 import {Store} from '../src/storage.mjs';
 
@@ -74,7 +72,7 @@ test('#51: hook manifest registers native edit and PreInvocation events',()=>{
  assert.equal(triggers.includes('PreInvocation'),true);
  const pre=groups.flatMap(g=>g.PreInvocation||[]);
  assert.ok(pre.some(x=>x.command==='node ./scripts/pre-invocation-hook.mjs'));
- assert.equal(pre.length,1,'session heartbeat and Skill guidance share one PreInvocation process');
+ assert.equal(pre.length,1,'session heartbeat shares one PreInvocation process');
  const matchers=groups.flatMap(g=>g.PostToolUse||[]).map(x=>x.matcher);
  for(const tool of ['write_file','edit_file','write_to_file','replace_file_content','multi_replace_file_content'])
   assert.ok(matchers.some(m=>new RegExp(m).test(tool)),tool);
@@ -192,30 +190,6 @@ test('#53: TAP bailout, missing plan, TODO and duplicate assertion IDs cannot pa
  ];
  for(const source of data)assert.notEqual(parseArtifact(source,'results.tap').status,'passed',source);
  assert.equal(parseArtifact('TAP version 13\n1..1\nok 1 - fine\n','results.tap').status,'passed');
-});
-
-test('PreInvocation injects one high-confidence Skill hint per changed recommendation only',()=>{
- const x=setup();
- try{
-  const skillDir=path.join(x.work,'.agents','skills','laravel-api');
-  fs.mkdirSync(skillDir,{recursive:true});
-  fs.writeFileSync(path.join(skillDir,'SKILL.md'),'---\nname: laravel-api\ndescription: Laravel API endpoint validation and authorization\n---\n');
-  setPilahMode('always-on');
-  const payload={hookEventName:'PreInvocation',conversationId:'conv-pilah-skill-hook',workspacePaths:[x.work],lastUserInput:'Implement Laravel API endpoint validation and authorization'};
-  const direct=recommendSkills({task:payload.lastUserInput,host:'ide',home:x.home,workspace:x.work});
-  assert.equal(direct.status,'recommended',JSON.stringify(direct));
-  assert.equal(direct.confidence,'high',JSON.stringify(direct));
-  const first=recommendSkillGuidance(payload,x.data,{throwErrors:true});
-  assert.equal(first.injectSteps.length,1);
-  assert.match(first.injectSteps[0].systemMessage.systemMessage,/laravel-api/);
-  assert.doesNotMatch(first.injectSteps[0].systemMessage.systemMessage,/Laravel API endpoint validation and authorization/);
-  const usageStore=new Store(x.data);
-  try{assert.deepEqual(usageStore.getSkillUsage(usageStore.register(x.work)),{},'a recommendation is not learned as actual Skill usage')}finally{usageStore.close()}
-  const repeated=handleHookEvent(payload,{baseDir:x.data});
-  assert.deepEqual(repeated,{});
-  const simple=handleHookEvent({...payload,lastUserInput:'Thanks'}, {baseDir:x.data});
-  assert.deepEqual(simple,{});
- }finally{x.clean()}
 });
 
 test('PreInvocation fails closed for untrusted workspaces and missing task input',()=>{

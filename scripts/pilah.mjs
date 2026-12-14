@@ -13,17 +13,14 @@ import {
   authorizeWorkspace,revokeWorkspace,dataDir,getHomeDir,requireAuthorizedWorkspace,isProtectedRoot,localAntigravityRpcUrl
 } from '../src/security.mjs';
 import {readOfficialAgyUsageFile} from '../src/tokens.mjs';
-import {diagnoseSkillDiscovery} from '../src/skill-discovery.mjs';
 import {scanConversationHistory,attachReportSize,formatConversationReport} from '../src/conversations.mjs';
 import {assessContextHealth} from '../src/context-health.mjs';
-import {routeWorkflow} from '../src/workflow-router.mjs';
 import {checkHost} from './host-check.mjs';
 import {readHookObservations} from '../src/hook-ledger.mjs';
-import {readSkillGuidanceStatus, readRuntimeStatus} from '../src/hook-status.mjs';
+import {readRuntimeStatus} from '../src/hook-status.mjs';
 import {filterToolOutput, readRawOutputForRecovery, maskToolOutputHistory} from '../src/output-filter.mjs';
 import {compressContextText} from '../src/context-compressor.mjs';
 import {distillCodeSlice} from '../src/context-slices.mjs';
-import {generateManagedAgentManifest} from '../src/managed-agent-manifest.mjs';
 import {assessTaskIntegrity} from '../src/integrity-verifier.mjs';
 
 // Treat active session metadata as untrusted local input: no symlinks,
@@ -45,7 +42,6 @@ if(!cmd||['help','--help','-h'].includes(cmd)){
 Commands:\n  doctor [--public]          inspect runtime, workspace trust and mode (redacted sharing option)
   hooks [--limit 15]         show live hook pipeline summary and recent metadata-only events
   filter [--kind auto|git_status|git_diff|git_log|test_output|build_log|search_output|file_listing|package_meta|json_output|generic] [--command cmd] [--tee] [--raw id] [--compress] [--level light|standard|dense] [--mask-history] [--max-lines 80] [--json] compress verbose stdin/file tool output, prose instructions, or JSON turn histories while preserving errors/code
-  managed-agent --id <id> --description <desc> [--tools ...] [--allowlist ...] generate sandboxed remote managed-agent YAML manifest
   integrity <workspace> <task_id> [--complexity low|medium|high] run 4-layer deterministic & behavioral task integrity assessment
   host-check                 explicitly validate CLI and plugin listing; NOT live IDE acceptance
   mode [always-on|on-demand|status] get or set active PILAH mode (default: on-demand)
@@ -59,7 +55,6 @@ Commands:\n  doctor [--public]          inspect runtime, workspace trust and mod
   export-redacted            print privacy-safe aggregate SQLite diagnostics (no workspace paths or text)
   tokens [--json] [--limit 10] [--conversation ID] [--include-subagents] [--usage-file output.json] read all Antigravity conversation usage locally
   context-health --conversation ID [--milestone-complete] read-only milestone advice (no recurring hook)
-  route --profile economy|balanced|deep-review --task simple|cross-file|change-impact|verification|recovery [--risk low|medium|high|critical] [--uncertain] [--unknown-scope] non-executing native-first recommendation
   skeleton [--distill] <workspace> <file...> strip comments via lexer (and distill long bodies with --distill)
   context <workspace> <query> query symbols and feature relations
   impact <workspace> [paths...] analyze impact & calculate tokens affected
@@ -167,22 +162,6 @@ try{
       else process.stdout.write(filtered.output+'\n');
     }
   }
-  else if(cmd==='managed-agent'){
-    let id='',description='',baseAgent='antigravity-preview-09-2026',tools=['code_execution'],allowlistDomains=[];
-    for(let i=0;i<argv.length;i++){
-      if(argv[i]==='--id'&&argv[i+1])id=argv[++i];
-      else if(argv[i].startsWith('--id='))id=argv[i].slice(5);
-      else if(argv[i]==='--description'&&argv[i+1])description=argv[++i];
-      else if(argv[i].startsWith('--description='))description=argv[i].slice(14);
-      else if(argv[i]==='--base-agent'&&argv[i+1])baseAgent=argv[++i];
-      else if(argv[i].startsWith('--base-agent='))baseAgent=argv[i].slice(13);
-      else if(argv[i]==='--tools'&&argv[i+1])tools=argv[++i].split(',').map(x=>x.trim()).filter(Boolean);
-      else if(argv[i].startsWith('--tools='))tools=argv[i].slice(8).split(',').map(x=>x.trim()).filter(Boolean);
-      else if(argv[i]==='--allowlist'&&argv[i+1])allowlistDomains=argv[++i].split(',').map(x=>x.trim()).filter(Boolean);
-      else if(argv[i].startsWith('--allowlist='))allowlistDomains=argv[i].slice(12).split(',').map(x=>x.trim()).filter(Boolean);
-    }
-    process.stdout.write(generateManagedAgentManifest({id,description,baseAgent,tools,allowlistDomains}));
-  }
   else if(cmd==='integrity'){
     let complexity='medium';
     const pos=[];
@@ -205,19 +184,17 @@ try{
     const limit=limitIdx>=0?Math.max(1,Math.min(50,Number(argv[limitIdx+1])||15)):15;
     const base=dataDir();
     const events=readHookObservations(base,{limit});
-    const guidance=readSkillGuidanceStatus(base);
     const counts={SessionStart:0,PreInvocation:0,PreToolUse:0,PostToolUse:0,PostInvocation:0};
     for(const e of events)if(Object.hasOwn(counts,e.event))counts[e.event]++;
     const desc={
       SessionStart:'Injected Always-On policy & initialized session',
-      PreInvocation:'Refreshed turn heartbeat & evaluated Skill routing',
+      PreInvocation:'Refreshed turn heartbeat',
       PreToolUse:'Recorded pre-command test baseline',
       PostToolUse:'Logged metadata-only tool activity & test correlation',
       PostInvocation:'Completed turn heartbeat'
     };
     print({
       mode:getPilahMode(),
-      skill_guidance_status:guidance?.status||'unknown',
       stage_counts:counts,
       recent_events:events.map(e=>({timestamp:e.timestamp,event:e.event,tool:e.tool_name||null,outcome:e.outcome,process:desc[e.event]||'Observed lifecycle event'}))
     });
@@ -252,7 +229,6 @@ try{
       ...(shared?{allowed_workspace_count:allowed.length,antigravity_workspace_count:ide.length}:{settings:settingsPath(),data_dir:dataDir(),allowlist:allowlistPath(),allowed_workspaces:allowed,antigravity_workspaces:ide}),
       ignored_protected_grants:loadAllowlist().filter(isProtectedRoot).length,
       host_validation:{status:'not_checked',next_step:'Run node scripts/pilah.mjs host-check for an explicit native CLI preflight.'},
-      skill_discovery:diagnoseSkillDiscovery(),
       session_usage:{status:'not_collected',reason:'Doctor does not read internal conversation transcripts.'},
       network:'no outbound requests',
       shell_execution:'disabled',
@@ -346,20 +322,6 @@ try{
     }catch(err){
       print({error:'Failed to fetch GitHub traffic stats',details:err.message});
     }
-  }
-  else if(cmd==='route'){
-    const q={};
-    for(let i=0;i<argv.length;i++){
-      const arg=argv[i];
-      if(arg==='--profile'||arg==='--task'||arg==='--risk'){
-        if(!argv[i+1])throw new Error('Missing route value: '+arg);
-        q[arg.slice(2)]=argv[++i];
-      }else if(arg==='--uncertain')q.uncertainty=true;
-      else if(arg==='--unknown-scope')q.scopeKnown=false;
-      else if(arg==='--named-evidence')q.hasNamedEvidence=true;
-      else throw new Error('Unknown route option: '+arg);
-    }
-    print(routeWorkflow(q));
   }
   else if(cmd==='context-health'){
     let conversationId=null,milestoneComplete=false;

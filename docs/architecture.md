@@ -65,17 +65,6 @@ By preventing unnecessary tool round-trips, PILAH saves model context tokens whi
   - `Stop`: Marks task completion cleanly.
 - Maintains runtime state in atomic `pilah-runtime-status.json` with auto-stale demotion after 5 minutes of inactivity.
 
-### D. MCP App Dashboard & Presentation Layer (`src/mcp-app.mjs`, `src/dashboard-model.mjs`)
-- Renders an interactive control panel (`ui://pilah/app.html`) inside Antigravity using pure ESM client-side JavaScript, zero external npm runtime dependencies, and strict CSP (`default-src 'none'`).
-- Organized into 6 human-first views (`Overview`, `Activity`, `Project Context`, `Performance`, `Settings`, `Advanced / Diagnostics`).
-- Answers the 5 core user questions in seconds:
-  1. *Is PILAH working?* (Status Hero Card & badge pills).
-  2. *What is PILAH doing right now?* (Real-time activity text).
-  3. *What information is PILAH preparing?* (Rules, skills, graph nodes, and source matrix).
-  4. *Did anything go wrong or get skipped?* (Recent turn box and skipped source reasons).
-  5. *Is PILAH actually helping?* (Honest cache hit rate, duplicate read prevention, and output token masking).
-- Isolates developer-level diagnostic tools (5-stage hook pipeline, dual SVG graph, MCP workbench, Checker reviews) under `Advanced / Diagnostics`.
-
 ---
 
 ## 3. MCP Tools Specification
@@ -95,7 +84,6 @@ Queries project symbols, file slices, instruction quality, orchestration advice,
   - `freshness`: Check latest verification run freshness against the current source revision.
   - `tokens`: Workspace source-token inventory and local session metadata diagnostics (no fabricated billing savings).
   - `orchestration`: 5-tier complexity classification and subagent spawn-tax recommendation (`single-agent`, `/swarm`, `/teamwork`, `/boost`, `@subagent`).
-  - `intelligence`: Read-only provenance-tagged local signals filtered against secret patterns and packed to `budget_tokens`.
   - `compact_continuity`: Multi-tier continuity bundle for `/compact` boundaries paired with live disk/git verification (`post_compact_verification`).
 
 ### 2. `pilah_impact`

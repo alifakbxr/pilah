@@ -6,7 +6,6 @@ import path from 'node:path';
 import { Engine } from '../src/engine.mjs';
 import { authorizeWorkspace, setAutoFilterMode, setCompactMode } from '../src/security.mjs';
 import { maybeBuildAutoFilterOverwrite } from '../scripts/hook.mjs';
-import { getMcpAppHtml } from '../src/mcp-app.mjs';
 import { filterToolOutput, detectOutputKind } from '../src/output-filter.mjs';
 import { selectAdaptiveStrategy } from '../src/adaptive-strategy.mjs';
 import { assessTaskIntegrity } from '../src/integrity-verifier.mjs';
@@ -272,9 +271,4 @@ test('PreToolUse autofilter is off by default, wraps safe noisy commands when op
   }
 });
 
-test('MCP App dashboard includes live freshness badge and auto-refresh toggle', () => {
-  const html = getMcpAppHtml({ mode: 'always-on', hookActivity: [{ timestamp: new Date().toISOString(), event: 'PreInvocation' }] });
-  assert.ok(html.includes('id="freshness-age"'));
-  assert.ok(html.includes('id="auto-refresh-toggle"'));
-  assert.ok(html.includes('pilah_auto_refresh'));
-});
+

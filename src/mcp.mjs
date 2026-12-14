@@ -8,16 +8,6 @@ import {getListedTools,validateArgs} from './tools.mjs';
 import {dataDir,getHomeDir,getPilahMode,getCompactMode,getAutoTrustMode,loadAllowlist,loadAntigravityWorkspaces,requireAuthorizedWorkspace} from './security.mjs';
 import {getSessionTokenUsage} from './tokens.mjs';
 import {classifyMcpFailure} from './mcp-diagnostics.mjs';
-import {getMcpAppHtml} from './mcp-app.mjs';
-import {readSkillGuidanceStatus, readRuntimeStatus} from './hook-status.mjs';
-import {readHookObservations} from './hook-ledger.mjs';
-import {analyzeCacheAndEfficiency} from './efficiency-engine.mjs';
-import {discoverSkills} from './skill-catalog.mjs';
-import {assessSkillCatalogQuality} from './skill-eval.mjs';
-import {inspectInstructionDrift} from './instruction-drift.mjs';
-import {scanConversationHistory} from './conversations.mjs';
-import {detectToolCallLoop} from './task-audit.mjs';
-import {normalizeSystemStatus,normalizeProjectContext,normalizePerformance,normalizeActivityTimeline} from './dashboard-model.mjs';
 
 const server={name:'pilah',version:pkg.version}, engine=new Engine();
 const LEGACY_PROTOCOL='2024-11-05';
@@ -51,7 +41,6 @@ const answer=(id,result,error,method)=>{
 };
 
 const RESOURCES = [
-  {uri:'ui://pilah/app.html',name:'PILAH Dashboard App',description:'PILAH dashboard entry point. Workspace and runtime data are available only through separately authorized resources.',mimeType:'text/html;profile=mcp-app'},
   {uri:'pilah://status',name:'PILAH Status',description:'Current PILAH modes and redacted workspace counts; no local paths.',mimeType:'application/json'},
   {uri:'pilah://tokens/session',name:'PILAH Session Diagnostics',description:'Local session event counts only; model token totals require official Antigravity CLI JSON output.',mimeType:'application/json'},
   {uri:'pilah://workspace/summary',name:'PILAH Workspace Summary',description:'Active workspace graph coverage and estimated source inventory; not model token usage.',mimeType:'application/json'},
@@ -81,269 +70,7 @@ function getActiveSession(){
   records.sort((a,b)=>Date.parse(b.updatedAt||0)-Date.parse(a.updatedAt||0));
   return records[0]||null;
 }
-function resolveDashboardWorkspace(active){
-  if(active?.workspace){
-    try{return {root:requireAuthorizedWorkspace(active.workspace),source:'active_session'};}
-    catch{}
-  }
-  // The database is durable workspace history. A missing/stale session heartbeat
-  // must not hide indexed records that already belong to an authorized project.
-  const candidates=engine.store.all(
-    'SELECT w.canonical_path FROM workspaces w LEFT JOIN revisions r ON r.id=w.current_revision_id ORDER BY COALESCE(r.created_at,w.created_at) DESC LIMIT 100'
-  );
-  for(const row of candidates){
-    try{return {root:requireAuthorizedWorkspace(row.canonical_path),source:'database_history'};}
-    catch{}
-  }
-  return null;
-}
-
-function readDashboardGuidance(){
-  const bases=[...new Set([engine.store.base,dataDir(),path.join(getHomeDir(),'.config','pilah','data')])];
-  const rows=bases.map(base=>readSkillGuidanceStatus(base)).filter(Boolean);
-  rows.sort((a,b)=>Date.parse(b.updated_at||0)-Date.parse(a.updated_at||0));
-  return rows[0]||null;
-}
-
-function dashboardSnapshot(){
-  const active=getActiveSession();
-  const selectedWorkspace=resolveDashboardWorkspace(active);
-  const mode=getPilahMode();
-  const guidance=readDashboardGuidance();
-  const snapshot={
-    generated_at:new Date().toISOString(),
-    version:server.version,
-    database:{
-      schema_version:Number(engine.store.get("SELECT value FROM meta WHERE key='schema_version'")?.value)||0,
-      sqlite_user_version:Number(engine.store.get('PRAGMA user_version')?.user_version)||0
-    },
-    mode,
-    compact_mode:getCompactMode(),
-    auto_trust:getAutoTrustMode(),
-    authorized_workspace_count:loadAllowlist().length,
-    antigravity_workspace_count:loadAntigravityWorkspaces().length,
-    session:{status:active?'observed':'not_observed',last_seen:active?.updatedAt||null,
-      last_hook_event:active?.lastHookEvent||null,invocation_num:Number.isSafeInteger(active?.invocationNum)?active.invocationNum:null,
-      initial_num_steps:Number.isSafeInteger(active?.initialNumSteps)?active.initialNumSteps:null},
-    hook_activity:readHookObservations(engine.store.base,{conversationId:active?.conversationId||null,limit:30}),
-    skill_guidance:guidance?{status:guidance.status,skills:guidance.skills,updated_at:guidance.updated_at}:{status:'unknown'},
-    workspace:null,
-    graph:{nodes:[],edges:[],counts:{files:0,nodes:0,relations:0,tests:0},status:'unavailable'},
-    tasks:[],
-    activity:[],
-    evidence:{runs:0,passed:0,failed:0,blocked:0,inconclusive:0,stale:0},
-    taskReviews:[],
-    acceptancePlansCount:0,
-    recovery:{incidents:0,hypotheses:0},
-    skills:[],
-    limitations:[
-      'Static source relationships are not runtime call traces.',
-      'MAY_TEST and derived edges are candidates, not verified test coverage.',
-      'Skill usage is caller-attested and does not prove every task step.',
-      'Token and payload estimates are not provider billing or proven savings.'
-    ]
-  };
-  if(!selectedWorkspace?.root)return snapshot;
-  try{
-    const root=selectedWorkspace.root;
-    // The dashboard is a read-only projection. Do not create a workspace row
-    // merely because its UI was opened; indexing/registration belongs to an
-    // explicit PILAH context operation.
-    const registered=engine.store.get('SELECT id FROM workspaces WHERE canonical_path=?',root);
-    if(!registered){
-      snapshot.workspace={name:path.basename(root),revision:null,indexed:false,
-        source:selectedWorkspace.source,registered:false};
-      snapshot.graph.status='empty';
-      // Hook observations are independent of workspace indexing. Keep them visible
-      // even before the first explicit pilah_context inspection registers the project.
-      return snapshot;
-    }
-    const wsId=registered.id;
-    const revision=engine.store.latest(wsId);
-    const counts={
-      files:engine.store.get('SELECT COUNT(*) AS n FROM files WHERE workspace_id=?',wsId)?.n||0,
-      nodes:engine.store.get('SELECT COUNT(*) AS n FROM nodes WHERE workspace_id=?',wsId)?.n||0,
-      relations:engine.store.get('SELECT COUNT(*) AS n FROM edges WHERE workspace_id=?',wsId)?.n||0,
-      tests:engine.store.get("SELECT COUNT(*) AS n FROM nodes WHERE workspace_id=? AND kind='test'",wsId)?.n||0
-    };
-    const nodes=engine.store.all('SELECT id,kind,label,file_path,line,basis FROM nodes WHERE workspace_id=? ORDER BY kind,label LIMIT 240',wsId)
-      .map(n=>({id:n.id,kind:n.kind,label:n.label,path:n.file_path,line:n.line,basis:n.basis}));
-    const ids=new Set(nodes.map(n=>n.id));
-    const edges=engine.store.all('SELECT source,target,kind,basis,state FROM edges WHERE workspace_id=? ORDER BY kind,source LIMIT 480',wsId)
-      .filter(e=>ids.has(e.source)&&ids.has(e.target))
-      .map(e=>({source:e.source,target:e.target,kind:e.kind,basis:e.basis,state:e.state}));
-    const tasks=engine.store.all('SELECT id,goal,status,phase,version,updated_at FROM tasks WHERE workspace_id=? ORDER BY updated_at DESC LIMIT 30',wsId);
-    const taskActivity=engine.store.all(
-      'SELECT task_id,kind,tool_name,target_hash,outcome,created_at FROM task_activity WHERE workspace_id=? ORDER BY created_at DESC LIMIT 30',wsId
-    );
-    const workNodes=[],workEdges=[];
-    const taskIds=tasks.map(task=>task.id);
-    const checkpoints=taskIds.length?engine.store.all(
-      'SELECT task_id,sequence,source_revision,decisions_json,next_action,progress_log_json,created_at FROM task_checkpoints WHERE task_id IN ('+taskIds.map(()=>'?').join(',')+') ORDER BY sequence DESC LIMIT 160',
-      ...taskIds
-    ):[];
-    const latestProgress=new Map();
-    const latestCheckpoints=new Map();
-    for(const cp of checkpoints){
-      let progressLog=null;
-      if(cp.progress_log_json){
-        try{const p=JSON.parse(cp.progress_log_json);if(p&&typeof p==='object')progressLog={done_so_far:p.done_so_far||'',still_broken:p.still_broken||'',next_step:p.next_step||''};}catch{}
-      }
-      if(!latestProgress.has(cp.task_id)&&progressLog)latestProgress.set(cp.task_id,progressLog);
-      if(!latestCheckpoints.has(cp.task_id)){
-        let decisions=[];
-        if(cp.decisions_json){try{const d=JSON.parse(cp.decisions_json);if(Array.isArray(d))decisions=d;}catch{}}
-        latestCheckpoints.set(cp.task_id,{
-          sequence:cp.sequence,
-          source_revision:cp.source_revision||null,
-          decisions,
-          next_action:cp.next_action||null,
-          progress_log:progressLog
-        });
-      }
-    }
-    for(const task of tasks){
-      task.progress_log=latestProgress.get(task.id)||null;
-      task.latest_checkpoint=latestCheckpoints.get(task.id)||null;
-    }
-    let taskReviews=[],acceptancePlansCount=0;
-    try{
-      taskReviews=engine.store.all(
-        'SELECT id,task_id,plan_id,verdict,conversation_linked,source_revision,created_at FROM task_reviews WHERE workspace_id=? ORDER BY created_at DESC LIMIT 30',wsId
-      );
-      acceptancePlansCount=engine.store.get('SELECT COUNT(*) AS n FROM task_acceptance_plans WHERE workspace_id=?',wsId)?.n||0;
-    }catch{}
-    const contextFiles=taskIds.length?engine.store.all(
-      'SELECT task_id,checkpoint_sequence,file_path,role FROM task_context_files WHERE task_id IN ('+taskIds.map(()=>'?').join(',')+') ORDER BY checkpoint_sequence DESC LIMIT 200',
-      ...taskIds
-    ):[];
-    for(const task of tasks){
-      const taskId='task:'+task.id;
-      workNodes.push({id:taskId,kind:'task',label:task.goal.slice(0,90),status:task.status,phase:task.phase});
-    }
-    for(const cp of checkpoints){
-      const taskId='task:'+cp.task_id,cpId='checkpoint:'+cp.task_id+':'+cp.sequence;
-      workNodes.push({id:cpId,kind:'checkpoint',label:'Checkpoint '+cp.sequence,revision:cp.source_revision,created_at:cp.created_at});
-      workEdges.push({source:taskId,target:cpId,kind:'HAS_CHECKPOINT',basis:'recorded',state:'observed'});
-    }
-    for(const file of contextFiles){
-      const cpId='checkpoint:'+file.task_id+':'+file.checkpoint_sequence;
-      const fileId='taskfile:'+file.task_id+':'+file.checkpoint_sequence+':'+file.file_path;
-      if(!checkpoints.some(cp=>cp.task_id===file.task_id&&cp.sequence===file.checkpoint_sequence))continue;
-      workNodes.push({id:fileId,kind:'file',label:file.file_path,path:file.file_path,role:file.role});
-      workEdges.push({source:cpId,target:fileId,kind:'CAPTURED_FILE',basis:'recorded',state:'observed'});
-    }
-    const incidents=engine.store.all('SELECT id,title,state,related_paths_json,created_at FROM incidents WHERE workspace_id=? ORDER BY created_at DESC LIMIT 25',wsId);
-    for(const incident of incidents){
-      const incidentId='incident:'+incident.id;
-      workNodes.push({id:incidentId,kind:'incident',label:incident.title.slice(0,90),status:incident.state,created_at:incident.created_at});
-      let related=[];try{related=JSON.parse(incident.related_paths_json||'[]')}catch{}
-      for(const rel of Array.isArray(related)?related.slice(0,20):[]){
-        if(typeof rel!=='string')continue;
-        const fileId='incidentfile:'+incident.id+':'+rel;
-        workNodes.push({id:fileId,kind:'file',label:rel,path:rel});
-        workEdges.push({source:incidentId,target:fileId,kind:'RELATES_TO',basis:'recorded',state:'observed'});
-      }
-    }
-    const hypotheses=engine.store.all('SELECT id,incident_id,description,status,parent_hypothesis_id,created_at FROM hypotheses WHERE workspace_id=? ORDER BY created_at DESC LIMIT 40',wsId);
-    for(const hypothesis of hypotheses){
-      const hypothesisId='hypothesis:'+hypothesis.id;
-      workNodes.push({id:hypothesisId,kind:'hypothesis',label:hypothesis.description.slice(0,90),status:hypothesis.status,created_at:hypothesis.created_at});
-      if(hypothesis.incident_id&&incidents.some(x=>x.id===hypothesis.incident_id))
-        workEdges.push({source:hypothesisId,target:'incident:'+hypothesis.incident_id,kind:'INVESTIGATES',basis:'recorded',state:'observed'});
-      if(hypothesis.parent_hypothesis_id&&hypotheses.some(x=>x.id===hypothesis.parent_hypothesis_id))
-        workEdges.push({source:hypothesisId,target:'hypothesis:'+hypothesis.parent_hypothesis_id,kind:'CHILD_HYPOTHESIS',basis:'recorded',state:'observed'});
-    }
-    const skillRows=engine.store.all('SELECT skill_name,source,usage_count,last_used_at FROM skill_usage WHERE workspace_id=? ORDER BY last_used_at DESC LIMIT 30',wsId);
-    const activity=engine.store.all('SELECT tool_name,action,raw_scope_tokens,response_tokens,tokens_saved,created_at,scan_duration_ms,scan_read_files,scan_reused_files FROM telemetry WHERE workspace_id=? ORDER BY created_at DESC LIMIT 30',wsId);
-    const runs=engine.store.all('SELECT verdict,COUNT(*) AS n FROM runs WHERE workspace_id=? GROUP BY verdict',wsId);
-    const recovery={
-      incidents:engine.store.get('SELECT COUNT(*) AS n FROM incidents WHERE workspace_id=?',wsId)?.n||0,
-      hypotheses:engine.store.get('SELECT COUNT(*) AS n FROM hypotheses WHERE workspace_id=?',wsId)?.n||0
-    };
-    const evidence={runs:0,passed:0,failed:0,blocked:0,inconclusive:0,stale:0};
-    for(const row of runs){evidence.runs+=row.n;if(Object.hasOwn(evidence,row.verdict))evidence[row.verdict]=row.n}
-    snapshot.workspace={name:path.basename(root),revision:revision?.id||null,indexed:counts.files>0,source:selectedWorkspace.source,registered:true};
-    snapshot.graph={nodes,edges,counts,status:counts.nodes?'available':'empty'};
-    snapshot.tasks=tasks;
-    snapshot.taskActivity=taskActivity;
-    snapshot.taskReviews=taskReviews;
-    snapshot.acceptancePlansCount=acceptancePlansCount;
-    snapshot.workGraph={nodes:workNodes.slice(0,240),edges:workEdges.slice(0,480),counts:{nodes:workNodes.length,relations:workEdges.length},status:workNodes.length?'available':'empty'};
-    snapshot.skills=skillRows;
-    snapshot.activity=activity;
-    snapshot.evidence=evidence;
-    snapshot.recovery=recovery;
-
-    let skillsDiscovery=null,skillsEval=null,instructionDrift=null;
-    try{
-      skillsDiscovery=discoverSkills({workspace:root});
-      skillsEval=assessSkillCatalogQuality(skillsDiscovery.skills);
-    }catch{}
-    try{
-      instructionDrift=inspectInstructionDrift(root);
-    }catch{}
-    snapshot.skillsCatalog={
-      discovered:skillsDiscovery?.skills||[],
-      quality:skillsEval||null
-    };
-    snapshot.instructionDrift=instructionDrift;
-
-    let recentConversations=[];
-    try{
-      const history=scanConversationHistory({dataDirPath:engine.store.base,limit:8,onlyLatest:false});
-      recentConversations=history.recent_conversations||[];
-    }catch{}
-    snapshot.conversations=recentConversations;
-    snapshot.active_conversation_id=active?.conversationId||null;
-
-    const totalReads=activity.reduce((n,x)=>n+(x.scan_read_files||0),0);
-    const totalReused=activity.reduce((n,x)=>n+(x.scan_reused_files||0),0);
-    const repeatedReads=Math.max(0,totalReads-totalReused);
-
-    const activeModel=active?.modelName||recentConversations.find(c=>c.active)?.model||null;
-    const loopEvents=taskActivity.slice().reverse().map(a=>({tool:a.tool_name,args:{kind:a.kind,target_hash:a.target_hash},status:a.outcome}));
-    const loopGuard=loopEvents.length?detectToolCallLoop(loopEvents):null;
-
-    snapshot.efficiency=analyzeCacheAndEfficiency({
-      repeatedReads,
-      mcpCalls:activity.length,
-      workerCount:0,
-      skillsLoaded:skillRows.length,
-      verificationPassed:evidence.runs>0?(evidence.passed===evidence.runs):null,
-      model:activeModel,
-      loopGuard
-    });
-  }catch(err){
-    const authErr=/not authorized|Protected workspace|denied/i.test(String(err?.message||''));
-    snapshot.workspace={status:authErr?'not_authorized':'snapshot_error'};
-    snapshot.graph.status=authErr?'not_authorized':'snapshot_error';
-  }
-
-  const baseDir=dataDir();
-  snapshot.runtime=readRuntimeStatus(baseDir)||{state:'Enabled',activity:'Idle'};
-  snapshot.mcpDiagnostics={
-    server_name:server.name,
-    version:server.version,
-    tools_count:4,
-    lazy_tools:['pilah_context','pilah_impact','pilah_verify','pilah_evidence'],
-    schema_bytes:Buffer.byteLength(JSON.stringify(getListedTools()),'utf8'),
-    zero_dependencies:true,
-    protocol_version:MODERN_PROTOCOL,
-    supported_protocols:SUPPORTED_PROTOCOLS
-  };
-  snapshot.normalized={
-    system:normalizeSystemStatus(snapshot),
-    context:normalizeProjectContext(snapshot),
-    performance:normalizePerformance(snapshot),
-    timelineCount:normalizeActivityTimeline(snapshot).length
-  };
-
-  return snapshot;
-}
-
 function readResource(uri){
-  if(uri==='ui://pilah/app.html')return {type:'html',html:getMcpAppHtml(dashboardSnapshot())};
   if(uri==='pilah://status'){
     return {
       name:'pilah',version:server.version,mode:getPilahMode(),compact_mode:getCompactMode(),
@@ -439,16 +166,7 @@ function route(req){
   switch(req.method){
     case 'ping':return {};
     case 'tools/list':{
-      const tools=getListedTools().map(t=>{
-        if(t.name==='pilah_context'){
-          return {...t,_meta:{
-            ui:{resourceUri:'ui://pilah/app.html'},
-            'com.google.antigravity/ui':{entrypoints:[{type:'global',title:'PILAH Dashboard'},{type:'aux_pane',title:'PILAH Dashboard'}]}
-          }};
-        }
-        return t;
-      });
-      return {tools};
+      return {tools:getListedTools()};
     }
     case 'tools/call':{
       const {name,arguments:args={}}=req.params||{};validateArgs(name,args);
@@ -477,7 +195,6 @@ function route(req){
       const uri=req.params?.uri;
       if(typeof uri!=='string'||!uri)throw Object.assign(new Error('Missing resource uri'),{code:-32602});
       const payload=readResource(uri);
-      if(payload?.type==='html')return {contents:[{uri,mimeType:'text/html;profile=mcp-app',text:payload.html}]};
       const content=JSON.stringify(payload);
       if(Buffer.byteLength(content,'utf8')>64*1024)throw new Error('MCP resource response exceeds 64 KiB');
       return {contents:[{uri,mimeType:'application/json',text:content}]};

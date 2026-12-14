@@ -12,7 +12,6 @@ import {
 import { compressContextText, deduplicateContextFragments } from '../src/context-compressor.mjs';
 import { classifyTaskComplexity, estimateSubagentTax, adviseOrchestration } from '../src/orchestration-advisor.mjs';
 import { buildCompactContinuityPackage, verifyPostCompactState } from '../src/compact-continuity.mjs';
-import { gatherContextIntelligence } from '../src/data-intelligence.mjs';
 import { Store } from '../src/storage.mjs';
 import { startTask, checkpointTask } from '../src/task-continuity.mjs';
 import { runOptimizationSuite } from '../benchmarks/optimization-suite.mjs';
@@ -135,17 +134,6 @@ test('Compact continuity & Antigravity Data Intelligence: builds budget package,
     assert.equal(post.verified, false);
     assert.deepEqual(post.verified_files, ['app.mjs']);
     assert.deepEqual(post.missing_files, ['deleted.mjs']);
-
-    const intel = gatherContextIntelligence({
-      store,
-      workspaceId: wsId,
-      workspaceRoot: wsDir,
-      query: 'continuity',
-      maxTokens: 800
-    });
-    assert.ok(intel.selected.length > 0);
-    assert.ok(intel.estimated_tokens <= 800);
-    assert.equal(intel.privacy_posture, 'read_only_local_metadata_and_workspace_verified_only');
   } finally {
     store.close();
     fs.rmSync(tmpDir, { recursive: true, force: true });
@@ -338,22 +326,6 @@ test('End-to-end runtime wiring: Engine + MCP + CLI + Visual QA + Loop Guard + D
     assert.equal(skelDistillOut.files[0].distilled.distilled, true);
     assert.ok(skelDistillOut.files[0].distilled.content.includes('body distilled'));
 
-    const agentCli = spawnSync(process.execPath, [
-      'scripts/pilah.mjs', 'managed-agent',
-      '--id', 'pilah-verifier',
-      '--description', 'Read-only verification sandbox agent',
-      '--tools', 'code_execution,url_context',
-      '--allowlist', 'api.github.com'
-    ], {
-      cwd: path.resolve('.'),
-      env,
-      encoding: 'utf8',
-      timeout: 10000
-    });
-    assert.equal(agentCli.status, 0, agentCli.stderr);
-    assert.match(agentCli.stdout, /id: "pilah-verifier"/);
-    assert.match(agentCli.stdout, /- domain: "api\.github\.com"/);
-
     // 6b. Engine + ExtensionHost integration
     const { ExtensionHost } = await import('../src/extension-host.mjs');
     const host = new ExtensionHost();
@@ -388,11 +360,9 @@ test('End-to-end runtime wiring: Engine + MCP + CLI + Visual QA + Loop Guard + D
     try {
       await rpc({ jsonrpc: '2.0', id: 1, method: 'initialize', params: { protocolVersion: '2025-03-26', capabilities: {}, clientInfo: { name: 'audit', version: '1.0' } } });
       const htmlRes = await rpc({ jsonrpc: '2.0', id: 2, method: 'resources/read', params: { uri: 'ui://pilah/app.html' } });
-      const html = htmlRes.result.contents[0].text;
-      assert.ok(html.includes('Wire decisions to MCP dashboard snapshot'), 'Dashboard snapshot must surface SQLite task checkpoint decisions');
-      assert.ok(html.includes('identical_tool_loop'), 'Dashboard snapshot must surface live detectToolCallLoop status');
-      assert.ok(html.includes('gemini-4-hydrogen'), 'Dashboard snapshot must surface active model profile');
-      assert.ok(html.includes('"normalized":{"system"'), 'Dashboard snapshot must include dashboard-model normalized state');
+      assert.equal(htmlRes.error.code, -32002);
+      const statusRes = await rpc({ jsonrpc: '2.0', id: 3, method: 'resources/read', params: { uri: 'pilah://status' } });
+      assert.equal(JSON.parse(statusRes.result.contents[0].text).name, 'pilah');
     } finally {
       try { mcpProc.stdin.end(); } catch {}
       try { mcpProc.kill(); } catch {}

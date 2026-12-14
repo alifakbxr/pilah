@@ -54,9 +54,6 @@ jobs:
       - name: Run Test Suite
         run: npm test
 
-      - name: Run Skill Routing Benchmark
-        run: npm run benchmark:skills
-
       - name: Run Context Retrieval Benchmark
         run: npm run benchmark:context
 

@@ -26,7 +26,6 @@ import {planContext} from './context-planner.mjs';
 import {planTaskWorkflow} from './task-workflow.mjs';
 import {collectReviewDiff} from './review-context.mjs';
 import {readContextSlices} from './context-slices.mjs';
-import {gatherContextIntelligence} from './data-intelligence.mjs';
 import {deduplicateContextFragments} from './context-compressor.mjs';
 import {buildCompactContinuityPackage,verifyPostCompactState} from './compact-continuity.mjs';
 import {ExtensionHost} from './extension-host.mjs';
@@ -163,10 +162,6 @@ export class Engine {
     const compact=getCompactMode();
     if(action==='query'&&query.length>160)throw new Error('query must be at most 160 characters');
     if(action==='orchestration'){requireAuthorizedWorkspace(workspace);return adviseOrchestration(task)}
-    if(action==='intelligence'){
-      const s=this.sync(workspace,{verifyIntegrity:false});
-      return {workspace_id:s.wsId,read_only:true,...gatherContextIntelligence({store:this.store,workspaceId:s.wsId,workspaceRoot:s.root,dataDirPath:this.store.base,query,maxTokens:budget_tokens||1000})};
-    }
     if(action==='compact_continuity'){
       const s=this.sync(workspace,{verifyIntegrity:false});
       const pkg=buildCompactContinuityPackage(this.store,s.wsId,{maxTokens:budget_tokens||1200,activeFiles:files});

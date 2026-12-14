@@ -6,7 +6,6 @@ import { sanitizeConversationId } from '../src/tokens.mjs';
 import { Store } from '../src/storage.mjs';
 import { observeTaskToolEvent } from '../src/task-activity.mjs';
 import { recordHookObservation } from '../src/hook-ledger.mjs';
-import { recordObservedSkillUse } from '../src/skill-usage.mjs';
 
 function handleFileHook(payload, baseDir) {
   if (!payload || typeof payload !== 'object') return {};
@@ -14,9 +13,6 @@ function handleFileHook(payload, baseDir) {
   try { recordHookObservation(payload, { baseDir, event }); } catch (error) { debugLog('hook_ledger', error); }
 
   const toolName = payload?.toolCall?.name || payload?.toolName || '';
-  if (toolName === 'read_file' || toolName === 'view_file') {
-    try { recordObservedSkillUse(payload, baseDir); } catch (error) { debugLog('skill_usage', error); }
-  }
   const args = payload?.toolCall?.args || payload?.toolArgs || payload?.toolInput || payload?.arguments || {};
   const workspaces = Array.isArray(payload?.workspacePaths) ? payload.workspacePaths : [];
   const candidates = [args?.Cwd || args?.cwd, payload?.cwd, ...workspaces].filter(p => typeof p === 'string');

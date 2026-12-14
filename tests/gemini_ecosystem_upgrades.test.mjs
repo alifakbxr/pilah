@@ -3,12 +3,9 @@ import assert from 'node:assert/strict';
 import { detectToolCallLoop } from '../src/task-audit.mjs';
 import { maskToolOutputHistory } from '../src/output-filter.mjs';
 import { getModelProfile, GEMINI_MODEL_PROFILES } from '../src/tokens.mjs';
-import { analyzeCacheAndEfficiency } from '../src/efficiency-engine.mjs';
 import { adviseOrchestration } from '../src/orchestration-advisor.mjs';
 import { assessVisualQaReport } from '../src/browser-evidence.mjs';
 import { distillCodeSlice } from '../src/context-slices.mjs';
-import { getMcpAppHtml } from '../src/mcp-app.mjs';
-import { generateManagedAgentManifest } from '../src/managed-agent-manifest.mjs';
 
 test('P0: detectToolCallLoop distinguishes productive 20-file batch from stuck identical loop', () => {
   const batchEvents = Array.from({ length: 20 }, (_, i) => ({
@@ -64,16 +61,9 @@ test('P0: maskToolOutputHistory preserves latest turn, exempt tools, and error l
   assert.equal(res.turns[4].output, 'latest turn output', 'latest turn must be protected');
 });
 
-test('P0: Gemini 4/3.5 model profiles integrate into efficiency engine', () => {
+test('P0: Gemini 4/3.5 model profiles integrate into token metrics', () => {
   assert.equal(GEMINI_MODEL_PROFILES['gemini-4-carbon'].context_window_tokens, 1_000_000);
   assert.equal(getModelProfile('gemini-4-hydrogen').recommended_subagent_cap, 4);
-  const eff = analyzeCacheAndEfficiency({
-    inputTokens: 1000,
-    cacheReadTokens: 4000,
-    model: 'gemini-4-neon',
-  });
-  assert.equal(eff.derived.model_profile.id, 'gemini-4-neon');
-  assert.equal(eff.derived.model_profile.tier, 'frontier-fast');
 });
 
 test('P1: adviseOrchestration enforces straggler cutoff, primary quotes, and model subagent cap', () => {
@@ -130,36 +120,4 @@ test('P1: distillCodeSlice preserves signatures and compacts verbose function bo
   assert.ok(res.distilled_lines <= 20);
   assert.match(res.content, /export function processItems/);
   assert.match(res.content, /body distilled/);
-});
-
-test('P2: MCP App dashboard HTML includes Loop Guard, Masked tool tokens, and Model tier profile', () => {
-  const html = getMcpAppHtml({
-    efficiency: {
-      derived: {
-        masked_tokens_saved: 12500,
-        loop_guard: { loop_detected: false },
-        model_profile: { id: 'gemini-4-hydrogen', tier: 'balanced-agentic' },
-      },
-    },
-  });
-  assert.match(html, /Masked tool tokens/);
-  assert.match(html, /Loop guard/);
-  assert.match(html, /Model tier profile/);
-});
-
-test('P3: generateManagedAgentManifest emits valid YAML and rejects unsafe wildcard allowlists', () => {
-  const yaml = generateManagedAgentManifest({
-    id: 'pilah-verifier',
-    description: 'Verification sandbox agent',
-    allowlistDomains: ['api.github.com', '*.npmjs.org'],
-  });
-  assert.match(yaml, /base_agent: antigravity-preview-09-2026/);
-  assert.match(yaml, /- domain: "api\.github\.com"/);
-  assert.throws(() =>
-    generateManagedAgentManifest({
-      id: 'bad-agent',
-      description: 'Unsafe wildcard',
-      allowlistDomains: ['*'],
-    })
-  );
 });

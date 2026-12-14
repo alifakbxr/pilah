@@ -38,10 +38,6 @@ PILAH maintains strict automated verification gates. Before submitting any chang
   ```bash
   npm run mcp:check
   ```
-- **Skill Routing Benchmark:**
-  ```bash
-  npm run benchmark:skills
-  ```
 - **Release Structure & Contract Validation:**
   ```bash
   node scripts/check-release.mjs

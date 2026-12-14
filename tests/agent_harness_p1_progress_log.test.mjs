@@ -98,8 +98,8 @@ test('schema v2 populated store upgrades transactionally to v3 and v3 reopen is 
   }finally{db.close()}
 
   store=new Store(f.data);
-  assert.equal(store.get("SELECT value FROM meta WHERE key='schema_version'").value,'3');
-  assert.equal(store.get('PRAGMA user_version').user_version,3);
+  assert.equal(store.get("SELECT value FROM meta WHERE key='schema_version'").value,'4');
+  assert.equal(store.get('PRAGMA user_version').user_version,4);
   assert.ok(store.get("SELECT 1 AS found FROM sqlite_master WHERE type='table' AND name='task_reviews'"));
   assert.ok(store.get("SELECT 1 AS found FROM sqlite_master WHERE type='table' AND name='task_verification_links'"));
   assert.ok(store.get("SELECT 1 AS found FROM pragma_table_info('task_checkpoints') WHERE name='progress_log_json'"));
@@ -118,7 +118,7 @@ test('schema v2 populated store upgrades transactionally to v3 and v3 reopen is 
   store.close();store=null;
 
   store=new Store(f.data);
-  assert.equal(store.get("SELECT value FROM meta WHERE key='schema_version'").value,'3');
+  assert.equal(store.get("SELECT value FROM meta WHERE key='schema_version'").value,'4');
   assert.equal(getTask(store,workspaceId,{taskId:task.task_id}).task.latest_checkpoint.progress_log,null);
  }finally{
   store?.close();
@@ -137,11 +137,11 @@ test('empty schema v2 store upgrades to a complete schema v3',()=>{
    db.exec('PRAGMA user_version=2');
   }finally{db.close()}
   store=new Store(f.data);
-  assert.equal(store.get("SELECT value FROM meta WHERE key='schema_version'").value,'3');
+  assert.equal(store.get("SELECT value FROM meta WHERE key='schema_version'").value,'4');
   for(const table of ['tasks','task_checkpoints','task_reviews','task_verification_links','acceptance_plans']){
    assert.ok(store.get("SELECT 1 AS found FROM sqlite_master WHERE type='table' AND name=?",table),table+' must exist after upgrade');
   }
-  assert.equal(store.get('PRAGMA user_version').user_version,3);
+  assert.equal(store.get('PRAGMA user_version').user_version,4);
  }finally{
   store?.close();
   fs.rmSync(f.root,{recursive:true,force:true});

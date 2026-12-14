@@ -7,46 +7,29 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
-## [1.5.0] - 2026-12-10
+## [1.5.0] - 2026-12-14
 
 ### Added
-- **Forensic Runtime Audit & Optimization Hardening (2026-12-14):**
-  - Completed comprehensive forensic runtime trace and call graph analysis across all 82 ESM files and lifecycle hooks (`SessionStart`, `PreInvocation`, `PreToolUse`, `PostToolUse`).
-  - Identified and resolved the AutoFilter reality gap: surfaced `auto_filter` status and advisory directly in `pilah doctor` (`scripts/pilah.mjs`), and verified Layer B command-aware output filtering (`git status` 78.5% compression, `node --test` 83.2% compression).
-  - Streamlined `ALWAYS_ON_POLICY` in `src/hook-session.mjs` (312 B -> 215 B, -31.1% SessionStart token tax) and deduplicated its export into `scripts/hook.mjs`.
-  - Consolidated `PostToolUse` `read_file`/`view_file` hooks by integrating `recordObservedSkillUse` into `scripts/file-hook.mjs` and removing the redundant `skill-usage-hook.mjs` spawn from `hooks.json` (-50% hook process spawns on file reads).
-  - Clarified token accounting methodology: explicitly separated local character heuristic proxies (`chars / 4`) from official provider billing tokens and prompt caching economics.
-  - Published comprehensive forensic reports: `AUDIT_SUMMARY.md`, `RUNTIME_TRACE.md`, `TOKEN_COST_AUDIT.md`, `BOTTLENECKS.md`, `FEATURE_EFFECTIVENESS.md`, `BENCHMARK_BASELINE.md`, `OPTIMIZATION_PLAN.md`, `BENCHMARK_AFTER.md`, and `SECURITY_REVIEW.md`.
+- **Multi-Layer Token & Context Optimization:**
+  - **Input Compression (`src/context-compressor.mjs`):** Deterministic prose compression (`compressContextText`) preserving code blocks, inline code, paths, commands, and security directives, plus SHA-256 cross-turn fragment deduplication (`deduplicateContextFragments`).
+  - **Command-Aware Output Filtering & Tee Recovery (`src/output-filter.mjs`):** Command-aware filtering (`git_log`, `git_status`, `git_diff`, `test_output`, `build_log`, `search_output`, `file_listing`, `package_meta`, `json_output`), backward tool-history masking (`pilah filter --mask-history`), and bounded Tee raw output recovery (`pilah filter --raw <id>`, `0o600` permissions, 50-file circular retention).
+  - **Targeted Slicing & Distillation (`src/context-slices.mjs`):** Bounded `path:start-end` slices (`pilah_context(action="slices")`) and signature-preserving body distillation (`pilah skeleton --distill`).
+  - **Orchestration & Adaptive Strategy (`src/orchestration-advisor.mjs`, `src/adaptive-strategy.mjs`):** 5-tier complexity classification and subagent spawn-tax guardrails (`pilah_context(action="orchestration")`).
+  - **Compact Continuity (`src/compact-continuity.mjs`):** Token-budgeted task continuity bundles and post-compact filesystem/git drift verification (`pilah_context(action="compact_continuity")`).
+  - **Task Integrity & Loop Detection (`src/integrity-verifier.mjs`, `src/task-audit.mjs`):** 4-layer deterministic task integrity checks (`pilah integrity`) and argument-aware tool loop detection (`pilah_evidence(operation="task_loop_check")`).
+  - **Native Runtime Statusline (`scripts/statusline.mjs`, `src/hook-status.mjs`):** 9-state runtime lifecycle tracking (`pilah-runtime-status.json`) for Antigravity CLI `statusLine.command`.
+  - **Visual & Browser Verification (`src/browser-evidence.mjs`):** Deterministic grading of browser/contrast QA reports in `pilah_verify(operation="assess_browser")`.
+  - **Extension Host (`src/extension-host.mjs`):** Permission-scoped local extension hooks integrated into `Engine.sync()`.
 
-- **Multi-Layer Token Optimization Engine (Layers A–E):**
-  - **Layer A (Semantic Instruction Compression):** Implemented `src/context-compressor.mjs` (`compressContextText`, `deduplicateContextFragments`) with 100% verbatim preservation of code blocks, inline code, paths, commands, and security directives (42.0% input reduction).
-  - **Layer B (Command-Aware Output Reducers & Tee Recovery):** Upgraded `src/output-filter.mjs` with command-aware filtering (`git log`, `git status`, test runners, file listings, build logs, search outputs, package metadata) achieving 74.8% to 95.7% token reduction, tool-history masking (`pilah filter --mask-history`), and CLI compression (`pilah filter --compress [--level]`). Added RTK-style Tee Raw Output store (`saveRawOutputForRecovery`) with circular 50-file retention, POSIX `0o600` permissions, traversal guards, and single-line recovery hints (`pilah filter --raw <id>`).
-  - **Layer C (Targeted Slicing & Context Deduplication):** Added `deduplicateContextFragments` using SHA-256 fingerprinting to eliminate repeated context reads (57.0% reduction) and targeted line-window slicing (`pilah skeleton --distill`) with deterministic distillation of long code slices.
-  - **Runtime & CLI Parity Wiring:** Wired `ExtensionHost` into `Engine` initialization and `sync()`, wired `verifyPostCompactState` into `compact_continuity`, `detectToolCallLoop` into `task_loop_check` and efficiency telemetry, `assessVisualQaReport` into `pilah_verify(assess_browser)`, added `pilah managed-agent` CLI manifest scaffolding (`src/managed-agent-manifest.mjs`), and enriched `dashboardSnapshot()` with normalized model payloads (`src/dashboard-model.mjs`), latest checkpoint, decisions, next action, and dynamic tool schema byte sizing.
-  - **Layer D (Agent Efficiency & Subagent Tax Router):** Added `src/orchestration-advisor.mjs` with 5-tier task complexity routing (`SIMPLE`, `STANDARD`, `COMPLEX`, `PARALLELIZABLE`, `HIGH_RISK`) and subagent spawn tax calculation (`estimateSubagentTax`) saving 65.7% tokens on routine tasks.
-  - **Layer E (Compact Continuity & State Verification):** Added `src/compact-continuity.mjs` with 3-tier token-budgeted state distillation (95.6% reduction) and post-compact filesystem/git drift verification (`verifyPostCompactState`).
-  - **Antigravity Data Intelligence:** Added read-only `src/data-intelligence.mjs` (`gatherContextIntelligence`) with provenance tracking, confidence decay scoring, and strict secret filtering.
-  - **Benchmarking & Validation:** Added `benchmarks/optimization-suite.mjs` measuring 12 reproducible developer workloads (74.2% overall weighted reduction) with 100% quality invariant preservation, and comprehensive test suite (`tests/deep_optimization.test.mjs`).
-  - **Comprehensive Technical Documentation:** Added 6 technical specifications in `docs/`: `RESEARCH_REFERENCE_PROJECTS.md`, `TOKEN_OPTIMIZATION_ARCHITECTURE.md`, `ANTIGRAVITY_DATA_INTELLIGENCE.md`, `COMPACT_CONTINUITY.md`, `AGENT_EFFICIENCY.md`, and `BENCHMARK_METHODOLOGY.md`.
-- **PILAH Dashboard UI/UX Audit & Total Refactor (`ui://pilah/app.html`):**
-  - Completely redesigned the MCP App Dashboard from an internal 8-tab diagnostic view into a minimal, human-readable 6-section Information Architecture (`Overview`, `Activity`, `Project Context`, `Performance`, `Settings`, `Advanced / Diagnostics`).
-  - Implemented `src/dashboard-model.mjs` pure presentation model (`normalizeSystemStatus`, `normalizeProjectContext`, `normalizePerformance`, `normalizeActivityTimeline`) with zero external runtime dependencies.
-  - Added real-time instruction drift detection (`inspectInstructionDrift`) and local conversation switcher (`scanConversationHistory`).
-  - Added responsive side-rail to narrow panel layouts (`@container (max-width: 480px)` and `@media (max-width: 860px)`) supporting narrow Antigravity side-panes down to 320px.
-  - Enforced complete light/dark theme CSS variable parity (`:root` and `@media (prefers-color-scheme: dark)`).
-  - Isolated developer diagnostic tools (5-stage hook lifecycle pipeline, dual SVG memory graph, MCP workbench, Checker audit reviews) cleanly under `Advanced / Diagnostics`.
-  - Added 15-scenario verification test suite (`tests/dashboard_refactor.test.mjs`) and Playwright headless Chrome visual verification suite.
-- **Native Runtime Visibility & CLI Statusline:**
-  - Implemented `scripts/statusline.mjs` and `scripts/statusline.sh` providing native statusline integration for Antigravity CLI (`agy`) via `statusLine.command`.
-  - Added 9-state runtime lifecycle (`Enabled`, `Idle`, `Analyzing`, `Preparing Context`, `Executing`, `Verifying`, `Completed`, `Error`, `Disabled`) with atomic state file (`pilah-runtime-status.json`) and 5-minute stale auto-demotion.
-- **Adaptive Optimization Profiles:**
-  - Added `selectAdaptiveStrategy` with explicit task complexity profiles (`minimal`, `standard`, `advanced`, `intensive`) and worker-cost guardrails.
-- **Efficiency Engine:**
-  - Added prompt cache hit-rate tracking (latest turn vs cumulative), repeated file read detection, and user-only `PreInvocation` cache-TTL advisories.
-- **Skill Quality Rubric:**
-  - Added deterministic clean-room skill evaluation (`assessSkillCatalogQuality`) for validating skill triggers and scope boundaries.
-- **Documentation Overhaul:**
-  - Consolidated documentation into a clean 3-guide core structure (`getting-started.md`, `configuration.md`, `architecture.md`), removing 40+ obsolete research notes, competitor analyses, and internal backlog files.
+### Changed
+- **Database Schema (`v3 -> v4`):** Removed obsolete skill-tracking tables (`skill_usage`, `skill_recommendation_state`) via safe transactional migration in `src/storage.mjs` while preserving all workspace, graph, task, review, and evidence data.
+- **Lifecycle Hooks:** Simplified `PreInvocation` and `PostToolUse` hooks to eliminate duplicate skill-catalog scanning and dashboard overhead; streamlined `ALWAYS_ON_POLICY` in `src/hook-session.mjs`.
+- **Documentation:** Consolidated documentation to the core guides (`README.md`, `docs/README.md`, `docs/getting-started.md`, `docs/configuration.md`, `docs/architecture.md`, `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, `CHANGELOG.md`, `SECURITY.md`).
+
+### Removed
+- Removed Skill Discovery & Routing (`skill-catalog`, `skill-discovery`, `skill-ranking`, `skill-metadata-cache`, `skill-usage`, `skill-eval`, `capability-router`, `skill-guidance`, `scripts/skill-usage-hook.mjs`), which is handled natively by Antigravity.
+- Decommissioned the MCP App Dashboard (`src/mcp-app.mjs`, `src/dashboard-model.mjs`, `ui://pilah/app.html`).
+- Removed unused wrapper modules (`managed-agent-manifest`, `workflow-router`, `data-intelligence`, `efficiency-engine`) and obsolete benchmark/test files.
 
 ---
 

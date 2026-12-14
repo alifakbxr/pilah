@@ -28,14 +28,13 @@ PILAH solves this with a **native-first** approach:
 ## Key Capabilities
 
 1. **Incremental Code Graph (`O(|changed|)`):** Single-file modifications patch SQLite in `< 15ms` rather than rebuilding the full project graph.
-2. **Multi-Layer Optimization Engine (Layers A–E):** Deterministic local compression of inputs (42.0% reduction), command-aware output filtering with Tee raw recovery (74.8% to 95.7% reduction), targeted code slicing (97.6% reduction), and cross-turn SHA-256 fragment deduplication (57.0% reduction), achieving an aggregate **74.2% weighted token reduction** across 12 measured workloads.
-3. **Agent Efficiency & Subagent Tax Router:** Classifies tasks across 5 complexity tiers (`SIMPLE` to `HIGH_RISK`) and blocks subagent spawning when spawn tax exceeds execution savings (saving 65.7% on routine work).
-4. **Compact Continuity & Read-Only Data Intelligence:** Distills active task state into budgeted Tier 1/2 bundles (95.6% reduction), verifies file/git state across `/compact` boundaries, and gathers local context intelligence with strict secret exclusion.
+2. **Multi-Layer Optimization Engine (Layers A–E):** Deterministic local compression of inputs (42.0% payload reduction), command-aware output filtering with Tee raw recovery (74.8% to 95.7% payload reduction), targeted code slicing (97.6% payload reduction), and cross-turn SHA-256 fragment deduplication (57.0% payload reduction), achieving **74.2% weighted payload reduction** across 12 local synthetic benchmark workloads (`ceil(chars/4)` proxy; not provider billing telemetry).
+3. **Agent Efficiency & Subagent Tax Router:** Classifies tasks across 5 complexity tiers (`SIMPLE` to `HIGH_RISK`) and blocks subagent spawning when spawn tax exceeds execution savings (65.7% synthetic payload reduction on routine work).
+4. **Compact Continuity:** Distills active task state into budgeted Tier 1/2 bundles (95.6% payload reduction) and verifies file/git state across `/compact` boundaries.
 5. **Exact Direct Importers:** Finds depth-1 consumers and dependent tests in a single call.
-6. **Refactored MCP App Dashboard:** Minimal, intuitive 6-section control center (`ui://pilah/app.html`) answering core status, activity, context, and performance questions in 5 seconds.
-7. **Native Runtime Visibility:** Integrates directly with Antigravity CLI statusline (`statusLine.command`) and conversation progress indicators with 9 accurate runtime states.
-8. **Zero External Runtime Dependencies:** Pure Node.js (`>= 22.13.0`) built-in modules (`node:fs`, `node:path`, `node:crypto`, `node:sqlite`).
-9. **Strict Sandbox Security:** Fail-closed workspace trust model, symlink protection, POSIX `0o600` recovery storage, path traversal defense, and local-only SQLite storage.
+6. **Native Runtime Visibility:** Integrates directly with Antigravity CLI statusline (`statusLine.command`) and conversation progress indicators with 9 accurate runtime states.
+7. **Zero External Runtime Dependencies:** Pure Node.js (`>= 22.13.0`) built-in modules (`node:fs`, `node:path`, `node:crypto`, `node:sqlite`).
+8. **Strict Sandbox Security:** Fail-closed workspace trust model, symlink protection, POSIX `0o600` recovery storage, path traversal defense, and local-only SQLite storage.
 
 ---
 
@@ -89,7 +88,7 @@ PILAH exposes 4 compact tools via stdio:
 
 | Tool | Purpose | Primary Inputs |
 | :--- | :--- | :--- |
-| `pilah_context` | Code graph queries, slices, intelligence, compact continuity, orchestration | `workspace`, `action`, `task`, `query`, `budget_tokens` |
+| `pilah_context` | Code graph queries, slices, compact continuity, orchestration | `workspace`, `action`, `task`, `query`, `budget_tokens` |
 | `pilah_impact` | Change blast-radius analysis & direct importers | `workspace`, `changed`, `depth`, `summary`, `cursor` |
 | `pilah_verify` | Test evidence assessment & handoff verification | `workspace`, `operation`, `criteria`, `artifact` |
 | `pilah_evidence` | Task lifecycle, checkpoints & Maker-Checker progress | `workspace`, `operation`, `task_id`, `progress_log` |
@@ -119,16 +118,13 @@ PILAH exposes 4 compact tools via stdio:
 
 ## Documentation
 
+- [Documentation Index](docs/README.md): Overview of available guides.
 - [Getting Started](docs/getting-started.md): Installation options, workspace authorization, and first walkthrough.
 - [Configuration & CLI](docs/configuration.md): Environment variables, statusline integration, and compatibility.
 - [Architecture & Design](docs/architecture.md): Operating philosophy, incremental SQLite graph, output filter, and tool contracts.
-- [Research & Reference Projects](docs/RESEARCH_REFERENCE_PROJECTS.md): Comparative source analysis of RTK, Caveman, and AGY Fast.
-- [Token Optimization Architecture](docs/TOKEN_OPTIMIZATION_ARCHITECTURE.md): Layers A–E specification, output reducers, and Tee recovery.
-- [Antigravity Data Intelligence](docs/ANTIGRAVITY_DATA_INTELLIGENCE.md): Read-only context signals, safety boundaries, and confidence scoring.
-- [Compact Continuity & Memory](docs/COMPACT_CONTINUITY.md): Continuity tiers, post-compact state verification, and host limits.
-- [Agent Efficiency & Orchestration](docs/AGENT_EFFICIENCY.md): 5-tier complexity routing and subagent spawn tax avoidance.
-- [Benchmark Methodology](docs/BENCHMARK_METHODOLOGY.md): 12 reproducible workloads, formulas, and raw measurements.
 - [Contributing](CONTRIBUTING.md): Development guide, running tests, and code standards.
+- [Security](SECURITY.md): Supported versions and vulnerability reporting.
+- [Code of Conduct](CODE_OF_CONDUCT.md): Community standards.
 - [Changelog](CHANGELOG.md): Version history and release notes.
 
 ---

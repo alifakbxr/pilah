@@ -5,7 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import {spawnSync} from 'node:child_process';
 
-test('combined PreInvocation hook records Continue Chat heartbeat and guidance status in one process',()=>{
+test('combined PreInvocation hook records Continue Chat heartbeat without writing skill guidance status',()=>{
   const root=fs.mkdtempSync(path.join(os.tmpdir(),'pilah-preinvoke-'));
   const home=path.join(root,'home'),data=path.join(root,'plugin-data'),workspace=path.join(root,'workspace');
   fs.mkdirSync(home,{recursive:true});fs.mkdirSync(workspace,{recursive:true});
@@ -22,9 +22,7 @@ test('combined PreInvocation hook records Continue Chat heartbeat and guidance s
     const active=JSON.parse(fs.readFileSync(path.join(data,'active-session.json'),'utf8'));
     assert.equal(active.latest.conversationId,'continue-chat-12345678');
     assert.equal(active.latest.workspacePaths[0],workspace);
-    const status=JSON.parse(fs.readFileSync(path.join(data,'skill-guidance-status.json'),'utf8'));
-    assert.equal(status.status,'disabled');
-    assert.ok(status.updated_at);
+    assert.equal(fs.existsSync(path.join(data,'skill-guidance-status.json')),false);
   }finally{fs.rmSync(root,{recursive:true,force:true})}
 });
 
