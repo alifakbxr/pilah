@@ -56,6 +56,37 @@ test('Phase 1: classifies 503 capacity, 429 rate limit, quota, timeout, permissi
   const b2 = computeBackoffMs(2, { rand: () => 0.5 });
   assert.equal(b1, 1000);
   assert.equal(b2, 2000);
+
+  // agy 1.5.30 omits denied_actions under --dangerously-skip-permissions; allow only when stderr captured cleanly
+  const agy1530Ok = classifyRunOutcome({
+    exitCode: 0,
+    parsed: {
+      status: 'SUCCESS',
+      response_present: true,
+      stderr_captured: true,
+      stderr_error_category: null,
+      tool_errors: 0,
+      mechanically_complete: false,
+      mechanical_reasons: ['denied_actions_not_reported']
+    }
+  });
+  assert.equal(agy1530Ok.infra_success, true);
+  assert.equal(agy1530Ok.infra_classification, 'ok');
+
+  const uncapturedStderr = classifyRunOutcome({
+    exitCode: 0,
+    parsed: {
+      status: 'SUCCESS',
+      response_present: true,
+      stderr_captured: false,
+      stderr_error_category: null,
+      tool_errors: 0,
+      mechanically_complete: false,
+      mechanical_reasons: ['denied_actions_not_reported']
+    }
+  });
+  assert.equal(uncapturedStderr.infra_success, false);
+  assert.equal(uncapturedStderr.infra_classification, 'incomplete_capture');
 });
 
 test('Phase 3: plugin snapshot, swap, rollback, missing source, and restoration failure handling', () => {

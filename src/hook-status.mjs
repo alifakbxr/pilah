@@ -45,6 +45,7 @@ function atomicWriteJson(target,value){
 function pruneOldSessions(sessionsDir,keepFile){
   try{
     const names=fs.readdirSync(sessionsDir).filter(n=>/^[a-f0-9]{64}\.json$/.test(n));
+    if(names.length<MAX_SESSIONS)return;
     const entries=[];
     const now=Date.now();
     for(const name of names){

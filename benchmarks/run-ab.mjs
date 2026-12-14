@@ -152,6 +152,19 @@ export function classifyRunOutcome({ exitCode, stdout = '', stderr = '', parsed 
   const errorId = extractErrorId(stderr) || extractErrorId(stdout);
   const retryAfterMs = parseRetryAfterMs(stderr) || parseRetryAfterMs(stdout);
 
+  const onlyMissingDeniedActions = Boolean(
+    parsed &&
+    parsed.mechanically_complete === false &&
+    parsed.status === 'SUCCESS' &&
+    parsed.response_present === true &&
+    parsed.stderr_captured === true &&
+    parsed.stderr_error_category === null &&
+    (parsed.tool_errors || 0) === 0 &&
+    Array.isArray(parsed.mechanical_reasons) &&
+    parsed.mechanical_reasons.length === 1 &&
+    parsed.mechanical_reasons[0] === 'denied_actions_not_reported'
+  );
+
   let category = null;
   if (resultError) category = resultError;
   else if (stderrClass && stderrClass !== 'other_error') category = stderrClass;
@@ -159,11 +172,11 @@ export function classifyRunOutcome({ exitCode, stdout = '', stderr = '', parsed 
   else if (wallMs >= timeoutMs && exitCode !== 0) category = 'timeout';
   else if (exitCode !== 0 || parsed?.status === 'ERROR' || parseError) {
     category = parsed?.tool_errors > 0 ? 'tool_execution_error' : 'unknown_infrastructure_error';
-  } else if (parsed && parsed.mechanically_complete === false) {
+  } else if (parsed && parsed.mechanically_complete === false && !onlyMissingDeniedActions) {
     category = 'incomplete_capture';
   }
 
-  const infraSuccess = exitCode === 0 && parsed?.status === 'SUCCESS' && parsed?.mechanically_complete === true && !category;
+  const infraSuccess = exitCode === 0 && parsed?.status === 'SUCCESS' && (parsed?.mechanically_complete === true || onlyMissingDeniedActions) && !category;
   const retryable = Boolean(category && RETRYABLE_INFRA_ERRORS.has(category));
   return {
     infra_success: infraSuccess,

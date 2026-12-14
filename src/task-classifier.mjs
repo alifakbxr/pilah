@@ -13,7 +13,7 @@ const DEBUG_RE = /\b(debug|bug|crash|stack\s*trace|exception|failing\s+test|root
 const MEDIUM_RE = /\b(bug|fix|feature|implement|add|update|test|regression|endpoint|handler|component|hook|integrat|verify|debug)\b/i;
 const DOCS_ONLY_RE = /\b(readme|changelog|docs?|documentation|markdown|comment|comments|docstring|jsdoc|license|contributing)\b|\.md\b/i;
 const CODE_TARGET_RE = /\b(src\/|scripts\/|tests\/|endpoint|handler|component|hook|function|class|module|api|database|sql|test|bug|feature|implement)\b|\.(?:[cm]?js|tsx?|py|go|rs|php|java|rb|sql)\b/i;
-const NON_CODING_RE = /^(?:hi|hello|hey|thanks|thank\s+you|ok|okay|got\s+it|sounds\s+good|great|good\s+(?:morning|afternoon|evening)|continue|proceed|approve|yes|no|sure)[.!?,\s]*$/i;
+const NON_CODING_RE = /^(?:(?:hi|hello|hey|thanks|thank\s+you|ok|okay|got\s+it|sounds\s+good|looks\s+good|great|good\s+(?:morning|afternoon|evening)|continue|proceed|approve|yes|no|sure)(?:[\s,!.-]+(?:continue|proceed|approve|thanks|thank\s+you|please))?[.!?,\s]*|what\s+time\s+is\s+it\b[^]{0,80})$/i;
 const SIMPLE_RE = /\b(typo|rename|comment|format|lint|explain|locate|find|where\s+is|show|read|check)\b/i;
 
 const MAX_CLASSIFIER_INPUT = 4000;

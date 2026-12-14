@@ -67,14 +67,16 @@ export function recordHookObservation(payload,{baseDir,event,source='hook',durat
   const fd=fs.openSync(file,flags,0o600);
   try{fs.writeFileSync(fd,JSON.stringify(row)+'\n')}finally{fs.closeSync(fd)}
   try{
-    const files=fs.readdirSync(dir).filter(name=>/^\d+-[a-f0-9-]+\.json$/i.test(name)).sort().reverse();
+    const files=fs.readdirSync(dir).filter(name=>/^\d+-[a-f0-9-]+\.json$/i.test(name));
     const cutoff=Date.now()-MAX_AGE_MS;
-    for(let i=0;i<files.length;i++){
-      const full=path.join(dir,files[i]);
-      try{
-        const stat=fs.lstatSync(full);
-        if(!stat.isFile()||stat.isSymbolicLink()||i>=MAX_EVENTS||stat.mtimeMs<cutoff)fs.unlinkSync(full);
-      }catch{}
+    if(files.length>MAX_EVENTS||files.some(name=>Number(name.slice(0,name.indexOf('-')))<cutoff)){
+      files.sort().reverse();
+      for(let i=0;i<files.length;i++){
+        const ts=Number(files[i].slice(0,files[i].indexOf('-')));
+        if(i>=MAX_EVENTS||!Number.isFinite(ts)||ts<cutoff){
+          try{fs.unlinkSync(path.join(dir,files[i]))}catch{}
+        }
+      }
     }
   }catch{}
   return row;
