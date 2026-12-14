@@ -3,7 +3,7 @@
   "tools": [
     {
       "name": "pilah_context",
-      "description": "Graph",
+      "description": "Code graph context",
       "inputSchema": {
         "type": "object",
         "additionalProperties": false,
@@ -143,7 +143,7 @@
     },
     {
       "name": "pilah_impact",
-      "description": "Impact",
+      "description": "Cross-file impact",
       "inputSchema": {
         "type": "object",
         "additionalProperties": false,
@@ -177,7 +177,7 @@
     },
     {
       "name": "pilah_verify",
-      "description": "Verify",
+      "description": "Verify evidence",
       "inputSchema": {
         "type": "object",
         "additionalProperties": false,
@@ -302,7 +302,7 @@
     },
     {
       "name": "pilah_evidence",
-      "description": "Tasks",
+      "description": "Task checkpoints",
       "inputSchema": {
         "type": "object",
         "additionalProperties": false,

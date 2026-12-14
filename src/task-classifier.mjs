@@ -58,6 +58,34 @@ export function recommendedPipelineFor(complexity) {
 }
 
 /**
+ * Deterministic task-aware activation policy consumed by PreInvocation.
+ * Returns null injectMessage for TRIVIAL/SIMPLE/MEDIUM/UNKNOWN tasks or when
+ * mode !== 'always-on' or workspace is unauthorized, keeping simple work zero-overhead.
+ */
+export function buildActivationPolicy(classification, { mode = 'always-on', workspaceAuthorized = false } = {}) {
+  const complexity = classification?.complexity || 'UNKNOWN';
+  const pipeline = classification?.recommended_pipeline || recommendedPipelineFor(complexity);
+  if (mode !== 'always-on' || !workspaceAuthorized) {
+    return { action: 'native_only', pipeline, injectMessage: null };
+  }
+  if (complexity === 'CRITICAL') {
+    return {
+      action: 'suggest_impact_and_verify',
+      pipeline,
+      injectMessage: '[PILAH:CRITICAL] High-risk task: call pilah_impact(workspace,changed) and pilah_verify(operation="plan",persist_plan:true) via call_mcp_tool (ServerName: pilah_pilah).'
+    };
+  }
+  if (complexity === 'COMPLEX') {
+    return {
+      action: 'suggest_impact',
+      pipeline,
+      injectMessage: '[PILAH:COMPLEX] Cross-file task: call pilah_impact(workspace,changed) via call_mcp_tool (ServerName: pilah_pilah) before multi-file edits to map consumers/tests.'
+    };
+  }
+  return { action: 'native_only', pipeline, injectMessage: null };
+}
+
+/**
  * Deterministic, local-only task complexity classifier.
  * Never reads transcripts, never stores raw prompts, and never invokes an LLM.
  */

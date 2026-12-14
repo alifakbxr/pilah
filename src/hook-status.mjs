@@ -96,12 +96,13 @@ function parseRuntimeRecord(target){
     workspace_name:value.workspace_name||null,
     source:value.source||null,
     error:value.error||null,
+    last_hint_hash:typeof value.last_hint_hash==='string'?value.last_hint_hash:null,
     updated_at:value.updated_at,
     is_stale:isStale
   };
 }
 
-export function writeRuntimeStatus(baseDir,{state='Unknown',activity='',durationMs=null,complexity=null,conversationId=null,workspaceRoot=null,source=null,error=null}={}){
+export function writeRuntimeStatus(baseDir,{state='Unknown',activity='',durationMs=null,complexity=null,lastHintHash=null,conversationId=null,workspaceRoot=null,source=null,error=null}={}){
   if(!RUNTIME_STATES.has(state))state='Unknown';
   const root=path.resolve(baseDir);
   fs.mkdirSync(root,{recursive:true,mode:0o700});
@@ -119,6 +120,7 @@ export function writeRuntimeStatus(baseDir,{state='Unknown',activity='',duration
     workspace_name:typeof workspaceRoot==='string'?path.basename(workspaceRoot).slice(0,80):null,
     source:typeof source==='string'?source.slice(0,40):null,
     error:typeof error==='string'?error.slice(0,240):null,
+    last_hint_hash:typeof lastHintHash==='string'&&/^[a-f0-9]{8,64}$/.test(lastHintHash)?lastHintHash:null,
     updated_at:new Date().toISOString()
   };
   if(convHash){

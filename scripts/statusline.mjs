@@ -19,7 +19,8 @@ function renderStatusLine() {
     activity: 'No observed runtime activity'
   };
 
-  const termWidth = Number.isInteger(cliInput.terminal_width) ? cliInput.terminal_width : 100;
+  const rawWidth = cliInput.terminal_width ?? cliInput.terminal?.width;
+  const termWidth = Number.isInteger(rawWidth) ? rawWidth : 100;
   const state = runtime.state || 'Unknown';
   const activity = runtime.activity ? ` · ${runtime.activity}` : '';
   const dur = runtime.duration_ms != null ? ` (${runtime.duration_ms}ms)` : '';

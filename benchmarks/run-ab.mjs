@@ -549,15 +549,18 @@ export function summarizeExperiment(expDir) {
   };
 }
 
-function countEvents(jsonl) {
+export function countEvents(jsonl) {
   let toolCalls = 0, pilahMcpCalls = 0;
   for (const line of String(jsonl || '').split(/\r?\n/).filter(Boolean)) {
     try {
       const ev = JSON.parse(line);
-      if (ev.event === 'step_update' && ev.step_update?.state === 'DONE' && ev.step_update?.step_type === 'tool_call') {
+      const su = ev.step_update;
+      if (ev.event === 'step_update' && su?.state === 'DONE' && (su.step_type === 'tool_call' || su.step_type === 'tool')) {
         toolCalls++;
-        const tc = ev.step_update?.tool_call || ev.step_update;
-        if (isPilahMcpCall({ name: tc?.name || tc?.tool_name || '', args: tc?.args || tc?.arguments })) pilahMcpCalls++;
+        const tc = su.tool_call || su.tool_info || su;
+        const name = tc?.name || su.tool_name || '';
+        const args = tc?.parameters || tc?.args || tc?.arguments || {};
+        if (isPilahMcpCall({ name, args })) pilahMcpCalls++;
       }
     } catch {}
   }

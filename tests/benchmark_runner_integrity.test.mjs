@@ -12,6 +12,7 @@ import {
   summarizeExperiment,
   runDryRunValidation,
   resolveConditionPluginAction,
+  countEvents,
   atomicWriteJson,
   BENCHMARK_TASKS
 } from '../benchmarks/run-ab.mjs';
@@ -267,4 +268,12 @@ test('Phase 7: summarizeExperiment computes p90 only when sample size >= 5', () 
   } finally {
     fs.rmSync(tmp, { recursive: true, force: true });
   }
+});
+
+test('Phase 7: countEvents detects agy 1.5.30 step_type=tool call_mcp_tool invocations', () => {
+  const jsonl = [
+    JSON.stringify({ event: 'step_update', step_update: { state: 'DONE', step_type: 'tool', tool_name: 'read_file', tool_info: { name: 'read_file', parameters: { Path: '/tmp/a.js' } } } }),
+    JSON.stringify({ event: 'step_update', step_update: { state: 'DONE', step_type: 'tool', tool_name: 'call_mcp_tool', tool_info: { name: 'call_mcp_tool', parameters: { ServerName: 'pilah_pilah', ToolName: 'pilah_impact', Arguments: { workspace: '/tmp', changed: ['src/a.js'] } } } } })
+  ].join('\n');
+  assert.deepEqual(countEvents(jsonl), { toolCalls: 2, pilahMcpCalls: 1 });
 });

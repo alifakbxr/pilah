@@ -5,7 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { classifyTask, normalizeHookUserInput } from '../src/task-classifier.mjs';
+import { classifyTask, normalizeHookUserInput, buildActivationPolicy } from '../src/task-classifier.mjs';
 import { assembleContext, clearContextAssemblyCache } from '../src/context-assembly.mjs';
 import { Engine } from '../src/engine.mjs';
 import { STATUS_APP_URI, STATUS_APP_MIME, renderStatusAppHtml, buildStatusSnapshot } from '../src/mcp-status-app.mjs';
@@ -341,5 +341,51 @@ test('MCP status snapshot distinguishes refreshed, stale, unavailable, and error
     assert.equal(ws1Status?.state, 'Enabled');
   } finally {
     await close();
+  }
+});
+
+test('PreInvocation wires task-aware activation policy with deduplication and fail-closed authorization', () => {
+  const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'pilah-act-pol-'));
+  const ws = path.join(temp, 'proj');
+  const data = path.join(temp, 'data');
+  const prev = { HOME: process.env.HOME, USERPROFILE: process.env.USERPROFILE, PILAH_DATA_DIR: process.env.PILAH_DATA_DIR };
+  try {
+    fs.mkdirSync(ws, { recursive: true });
+    fs.mkdirSync(path.join(temp, '.config', 'pilah'), { recursive: true });
+    fs.writeFileSync(path.join(temp, '.config', 'pilah', 'allowed-workspaces.json'), JSON.stringify({ version: 1, allowed: [fs.realpathSync(ws)] }));
+    process.env.HOME = temp;
+    process.env.USERPROFILE = temp;
+    process.env.PILAH_DATA_DIR = data;
+
+    // Simple task -> no injection
+    const simpleOut = handleSessionHookEvent({
+      hookEventName: 'PreInvocation', conversationId: 'conv-act-1', cwd: ws, workspacePaths: [ws],
+      lastUserInput: 'fix typo in README'
+    }, { baseDir: data });
+    assert.deepEqual(simpleOut, {});
+
+    // Complex cross-file task -> injects pilah_impact hint once, deduplicates on repeat
+    const complexPayload = {
+      hookEventName: 'PreInvocation', conversationId: 'conv-act-1', cwd: ws, workspacePaths: [ws],
+      lastUserInput: 'refactor cross-module shared money interface across all consumers'
+    };
+    const firstComplex = handleSessionHookEvent(complexPayload, { baseDir: data });
+    assert.ok(Array.isArray(firstComplex.injectSteps));
+    assert.match(firstComplex.injectSteps[0].systemMessage.systemMessage, /pilah_impact/);
+    const secondComplex = handleSessionHookEvent(complexPayload, { baseDir: data });
+    assert.deepEqual(secondComplex, {});
+
+    // Unauthorized workspace -> fail closed (no injection even for CRITICAL)
+    const unauthWs = path.join(temp, 'unauth');
+    fs.mkdirSync(unauthWs, { recursive: true });
+    const unauthOut = handleSessionHookEvent({
+      hookEventName: 'PreInvocation', conversationId: 'conv-act-2', cwd: unauthWs, workspacePaths: [unauthWs],
+      lastUserInput: 'security auth migration audit'
+    }, { baseDir: data });
+    assert.deepEqual(unauthOut, {});
+    assert.equal(buildActivationPolicy({ complexity: 'CRITICAL' }, { mode: 'on-demand', workspaceAuthorized: true }).injectMessage, null);
+  } finally {
+    for (const [k, v] of Object.entries(prev)) if (v === undefined) delete process.env[k]; else process.env[k] = v;
+    fs.rmSync(temp, { recursive: true, force: true });
   }
 });
