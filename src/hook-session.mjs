@@ -192,7 +192,8 @@ export function handleSessionHookEvent(payload, { baseDir = dataDir() } = {}) {
         state: 'Enabled',
         activity: 'Session initialized',
         conversationId: convId,
-        workspaceRoot: wsRoot
+        workspaceRoot: wsRoot,
+        source: 'hook:SessionStart'
       });
     } catch {}
     if (getPilahMode() !== 'always-on') return {};
@@ -204,9 +205,10 @@ export function handleSessionHookEvent(payload, { baseDir = dataDir() } = {}) {
     try {
       writeRuntimeStatus(baseDir, {
         state: 'Preparing Context',
-        activity: 'Analyzing task prompt and context',
+        activity: 'Turn started',
         conversationId: convId,
-        workspaceRoot: wsRoot
+        workspaceRoot: wsRoot,
+        source: 'hook:PreInvocation'
       });
     } catch {}
     return {};
@@ -216,10 +218,12 @@ export function handleSessionHookEvent(payload, { baseDir = dataDir() } = {}) {
     recordActiveSession(payload, baseDir);
     try {
       writeRuntimeStatus(baseDir, {
-        state: 'Executing',
-        activity: 'Model invocation complete',
+        state: payload?.error ? 'Error' : 'Waiting',
+        activity: payload?.error ? 'Model invocation failed' : 'Model turn finished; awaiting next action',
         conversationId: convId,
-        workspaceRoot: wsRoot
+        workspaceRoot: wsRoot,
+        source: 'hook:PostInvocation',
+        error: typeof payload?.error === 'string' ? payload.error : null
       });
     } catch {}
     return {};
@@ -234,6 +238,7 @@ export function handleSessionHookEvent(payload, { baseDir = dataDir() } = {}) {
           activity: typeof payload.error === 'string' ? payload.error : 'Execution loop error',
           conversationId: convId,
           workspaceRoot: wsRoot,
+          source: 'hook:Stop',
           error: typeof payload.error === 'string' ? payload.error : 'Error'
         });
       } else if (payload?.fullyIdle) {
@@ -241,14 +246,16 @@ export function handleSessionHookEvent(payload, { baseDir = dataDir() } = {}) {
           state: 'Completed',
           activity: 'Task completed',
           conversationId: convId,
-          workspaceRoot: wsRoot
+          workspaceRoot: wsRoot,
+          source: 'hook:Stop'
         });
       } else {
         writeRuntimeStatus(baseDir, {
           state: 'Idle',
           activity: 'Awaiting next turn',
           conversationId: convId,
-          workspaceRoot: wsRoot
+          workspaceRoot: wsRoot,
+          source: 'hook:Stop'
         });
       }
     } catch {}

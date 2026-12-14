@@ -17,7 +17,7 @@ import {scanConversationHistory,attachReportSize,formatConversationReport} from 
 import {assessContextHealth} from '../src/context-health.mjs';
 import {checkHost} from './host-check.mjs';
 import {readHookObservations} from '../src/hook-ledger.mjs';
-import {readRuntimeStatus} from '../src/hook-status.mjs';
+import {readRuntimeStatus, listRuntimeSessions} from '../src/hook-status.mjs';
 import {filterToolOutput, readRawOutputForRecovery, maskToolOutputHistory} from '../src/output-filter.mjs';
 import {compressContextText} from '../src/context-compressor.mjs';
 import {distillCodeSlice} from '../src/context-slices.mjs';
@@ -40,6 +40,9 @@ function print(obj){process.stdout.write(JSON.stringify(obj,null,2)+'\n')}
 if(!cmd||['help','--help','-h'].includes(cmd)){
   console.log(`PILAH CLI - Project Intelligence, Logic, Analysis & Handoffs\n
 Commands:\n  doctor [--public]          inspect runtime, workspace trust and mode (redacted sharing option)
+  status [--json] [--conversation ID] show current runtime state (session-isolated when --conversation is set)
+  activity [--limit 20] [--conversation ID] show recent runtime sessions and event ledger
+  trace [--limit 20] [--conversation ID] alias for activity
   hooks [--limit 15]         show live hook pipeline summary and recent metadata-only events
   filter [--kind auto|git_status|git_diff|git_log|test_output|build_log|search_output|file_listing|package_meta|json_output|generic] [--command cmd] [--tee] [--raw id] [--compress] [--level light|standard|dense] [--mask-history] [--max-lines 80] [--json] compress verbose stdin/file tool output, prose instructions, or JSON turn histories while preserving errors/code
   integrity <workspace> <task_id> [--complexity low|medium|high] run 4-layer deterministic & behavioral task integrity assessment
@@ -79,13 +82,28 @@ try{
     print(exportRedacted());
   }
   else if(cmd==='status'){
-    const runtime=readRuntimeStatus(dataDir());
+    const convIdx=argv.indexOf('--conversation');
+    const conversationId=convIdx>=0?argv[convIdx+1]:null;
+    const runtime=readRuntimeStatus(dataDir(),{conversationId});
     if(argv.includes('--json')){
-      print(runtime||{state:'Enabled',activity:'Idle',duration_ms:null,updated_at:new Date().toISOString()});
+      print(runtime||{state:'Unknown',activity:'No observed runtime activity',duration_ms:null,updated_at:null});
     }else{
-      const r=runtime||{state:'Enabled',activity:'Idle'};
+      const r=runtime||{state:'Unknown',activity:'No observed runtime activity'};
       process.stdout.write(`PILAH Runtime Status: ${r.state}${r.activity?' ('+r.activity+')':''}\nUpdated: ${r.updated_at||'N/A'}\n`);
     }
+  }
+  else if(cmd==='activity'||cmd==='trace'){
+    const limitIdx=argv.indexOf('--limit');
+    const limit=limitIdx>=0?Math.max(1,Math.min(100,Number(argv[limitIdx+1])||20)):20;
+    const convIdx=argv.indexOf('--conversation');
+    const conversationId=convIdx>=0?argv[convIdx+1]:null;
+    const base=dataDir();
+    print({
+      mode:getPilahMode(),
+      current:readRuntimeStatus(base,{conversationId})||{state:'Unknown',activity:'No observed runtime activity'},
+      sessions:listRuntimeSessions(base,{limit:10}),
+      events:readHookObservations(base,{conversationId,limit})
+    });
   }
   else if(cmd==='statusline'){
     let cliInput = {};
@@ -95,9 +113,10 @@ try{
         if (raw) cliInput = JSON.parse(raw);
       }
     } catch {}
-    const runtime = readRuntimeStatus(dataDir()) || { state: 'Enabled', activity: 'Idle' };
+    const convId = cliInput.conversation_id || cliInput.conversationId || null;
+    const runtime = readRuntimeStatus(dataDir(), { conversationId: convId }) || { state: 'Unknown', activity: 'No observed runtime activity' };
     const termWidth = Number.isInteger(cliInput.terminal_width) ? cliInput.terminal_width : 100;
-    const state = runtime.state || 'Idle';
+    const state = runtime.state || 'Unknown';
     const activity = runtime.activity ? ` · ${runtime.activity}` : '';
     const dur = runtime.duration_ms != null ? ` (${runtime.duration_ms}ms)` : '';
     let out;
@@ -106,7 +125,7 @@ try{
     } else if (termWidth < 100 && activity.length > 30) {
       out = `[PILAH] ⚡ ${state}${activity.slice(0, 30)}…${dur}`;
     } else {
-      const icon = state === 'Idle' || state === 'Enabled' || state === 'Completed' ? '🟢' : state === 'Error' ? '🔴' : '⚡';
+      const icon = state === 'Idle' || state === 'Enabled' || state === 'Completed' || state === 'Waiting' ? '🟢' : state === 'Error' || state === 'Degraded' ? '🔴' : state === 'Unknown' || state === 'Disabled' ? '⚪' : '⚡';
       out = `[PILAH] ${icon} ${state}${activity}${dur}`;
     }
     process.stdout.write(out + '\n');

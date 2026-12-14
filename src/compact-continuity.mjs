@@ -112,7 +112,9 @@ export function buildCompactContinuityPackage(store, workspaceId, {
     droppedImportant = true;
   }
 
-  const compressed = compressContextText(rendered, { level: 'standard', maxChars: maxTokens * 4 });
+  const compressed = compressContextText(rendered, { level: 'standard' });
+  const estimatedTokens = estTokens(compressed.output);
+  const budgetOverflow = estimatedTokens > maxTokens;
 
   return {
     schema: 'pilah-compact-continuity-v1',
@@ -120,8 +122,11 @@ export function buildCompactContinuityPackage(store, workspaceId, {
     critical,
     important,
     dropped_important_for_budget: droppedImportant,
+    budget_overflow: budgetOverflow,
     rendered: compressed.output,
-    estimated_tokens: estTokens(compressed.output),
+    estimated_tokens: estimatedTokens,
+    token_estimate_method: 'heuristic_chars_div_4',
+    actual_provider_tokens: null,
     budget_tokens: maxTokens,
     native_compact_limitation: 'Antigravity /compact runs inside the host runtime without a pre-compact hook; generate or inspect this continuity package explicitly before/after compaction.'
   };

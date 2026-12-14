@@ -141,6 +141,30 @@ export class Store {
       }
       this.db.exec(DDL);
       this.db.exec('DROP INDEX IF EXISTS skill_usage_recent; DROP TABLE IF EXISTS skill_usage; DROP INDEX IF EXISTS skill_recommendation_recent; DROP TABLE IF EXISTS skill_recommendation_state;');
+      const taskActRow=this.db.prepare("SELECT sql FROM sqlite_master WHERE type='table' AND name='task_activity'").get();
+      if(taskActRow?.sql&&!taskActRow.sql.includes("'unknown'")){
+        this.db.exec(`
+          CREATE TABLE task_activity_v4 (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            task_id TEXT NOT NULL,
+            workspace_id TEXT NOT NULL,
+            conversation_id TEXT NOT NULL,
+            checkpoint_sequence INTEGER NOT NULL DEFAULT 0,
+            kind TEXT NOT NULL CHECK(kind IN ('file_read','file_write','terminal_command')),
+            tool_name TEXT NOT NULL,
+            target_hash TEXT NOT NULL,
+            outcome TEXT NOT NULL CHECK(outcome IN ('started','completed','failed','unknown')),
+            error_hash TEXT,
+            created_at TEXT NOT NULL,
+            FOREIGN KEY(task_id) REFERENCES tasks(id) ON DELETE CASCADE,
+            FOREIGN KEY(workspace_id) REFERENCES workspaces(id) ON DELETE CASCADE
+          );
+          INSERT INTO task_activity_v4 SELECT * FROM task_activity;
+          DROP TABLE task_activity;
+          ALTER TABLE task_activity_v4 RENAME TO task_activity;
+          CREATE INDEX IF NOT EXISTS task_activity_recent ON task_activity(task_id,created_at DESC);
+        `);
+      }
       for(const [table,columns] of DECLARED_COLUMNS){
         const current=new Set(this.db.prepare(`PRAGMA table_info("${table}")`).all().map(row=>row.name));
         const missing=columns.filter(column=>!current.has(column.name)).map(column=>column.name);
@@ -296,7 +320,7 @@ export class Store {
     if(typeof conversationId!=='string'||! /^[A-Za-z0-9._:-]{4,128}$/.test(conversationId))return null;
     if(typeof targetHash!=='string'||! /^[a-f0-9]{64}$/.test(targetHash))return null;
     if(errorHash!==null&&(typeof errorHash!=='string'||! /^[a-f0-9]{64}$/.test(errorHash)))return null;
-    if(!['completed','failed'].includes(outcome))return null;
+    if(!['started','completed','failed','unknown'].includes(outcome))return null;
     const linked=this.get('SELECT a.task_id FROM task_agents a JOIN tasks t ON t.id=a.task_id WHERE a.conversation_id=? AND t.workspace_id=? AND a.status=\'active\'',conversationId,workspaceId);
     if(!linked)return null;
     const checkpoint=this.get('SELECT COALESCE(MAX(sequence),0) AS sequence FROM task_checkpoints WHERE task_id=?',linked.task_id);

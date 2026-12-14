@@ -3,8 +3,8 @@ import path from 'node:path';
 import { createHash } from 'node:crypto';
 
 const ANSI_RE = /\x1b\[[0-9;]*[A-Za-z]/g;
-const ERROR_LINE_RE = /(?:\b(?:error|err!|fail(?:ed|ure)?|exception|fatal|panic|traceback|assertionerror|typeerror|referenceerror|syntaxerror|uncaught|not ok)\b|^\s*(?:✖|✘|×|✗|at\s+\S+\s*\(|TS\d{4}:|E\d{4}:))/i;
-const SUMMARY_LINE_RE = /^(?:\s*(?:ℹ|#)?\s*(?:tests?|suites?|pass(?:ed)?|fail(?:ed)?|skipped|duration_ms|Test Suites|Ran \d+ tests|OK|FAILED|\d+ passed|\d+ failed)\b|Summary:|Total:)/i;
+const ERROR_LINE_RE = /(?:\b(?:error|err!|fail(?:ed|ure)?|exception|fatal|panic|traceback|assertionerror|typeerror|referenceerror|syntaxerror|uncaught|not ok|parse error|warning:)\b|^\s*(?:✖|✘|×|✗|⨯|at\s+\S+\s*\(|#\d+\s+\S+\(\d+\)|TS\d{4}:|E\d{4}:|FAIL\s+))/i;
+const SUMMARY_LINE_RE = /^(?:\s*(?:ℹ|#)?\s*(?:tests?|suites?|pass(?:ed)?|fail(?:ed)?|skipped|duration_ms|Test Suites|Ran \d+ tests|Tests:\s+\d+|Assertions:\s+\d+|OK\s*\(|FAILED|\d+ passed|\d+ failed)\b|Summary:|Total:|Errors:\s+\d+)/i;
 const PASS_NOISE_RE = /^\s*(?:✔|✓|ok\s+\d+|PASS\s+|\.{3,}|\[ok\])/;
 const PROGRESS_NOISE_RE = /^\s*(?:downloading|fetching|resolving|unpacking|compiling\s+\S+\.\.\.|\[[=\-#\s>]+\]\s*\d+%|\d+%\s+building|npm notice|npm http)/i;
 
@@ -25,8 +25,8 @@ export function detectOutputKind(text, command = '') {
     if (/\bgit\s+(?:diff|show)\b/.test(cmd)) return 'git_diff';
     if (/\bgit\s+log\b/.test(cmd)) return 'git_log';
     if (/^(?:ls|find|tree|dir)\b/.test(cmd)) return 'file_listing';
-    if (/\b(?:npm\s+(?:test|t)|vitest|jest|pytest|go\s+test|cargo\s+test|node\s+--test|playwright\s+test)\b/.test(cmd)) return 'test_output';
-    if (/\b(?:tsc|vite|webpack|cargo\s+(?:build|check)|go\s+(?:build|vet)|eslint|ruff|npm\s+run\s+(?:build|lint|check))\b/.test(cmd)) return 'build_log';
+    if (/\b(?:npm\s+(?:test|t)|vitest|jest|pytest|go\s+test|cargo\s+test|node\s+--test|playwright\s+test|phpunit|artisan\s+test|pest)\b/.test(cmd)) return 'test_output';
+    if (/\b(?:tsc|vite|webpack|cargo\s+(?:build|check)|go\s+(?:build|vet)|eslint|ruff|composer|npm\s+run\s+(?:build|lint|check))\b/.test(cmd)) return 'build_log';
     if (/^(?:grep|rg|ag|ack|git\s+grep)\b/.test(cmd)) return 'search_output';
     if (/\b(?:npm\s+(?:ls|list|outdated|audit)|pip\s+list|cargo\s+tree)\b/.test(cmd)) return 'package_meta';
   }
@@ -35,7 +35,7 @@ export function detectOutputKind(text, command = '') {
   if (/^diff --git\s+a\//m.test(sample) || /^@@\s+-\d+(?:,\d+)?\s+\+\d+(?:,\d+)?\s+@@/m.test(sample)) return 'git_diff';
   if (/^(?:commit\s+[0-9a-f]{7,40}\b.*\nAuthor:\s+)/m.test(sample)) return 'git_log';
   if (/^(?:On branch |Changes not staged for commit:|Untracked files:|##\s+\S+|(?:[ MADRCU?!]{2})\s+\S+)/m.test(sample) && !/^[^:\n]+:\d+:/m.test(sample)) return 'git_status';
-  if (/(?:^|\n)\s*(?:✔|✖|ok\s+\d+|not ok\s+\d+|PASS\s+|FAIL\s+|ℹ\s+tests\s+\d+|Test Suites:|\d+\s+passed)/m.test(sample)) return 'test_output';
+  if (/(?:^|\n)\s*(?:✔|✖|⨯|✓|ok\s+\d+|not ok\s+\d+|PASS\s+|FAIL\s+|ℹ\s+tests\s+\d+|Test Suites:|PHPUnit\s+\d+|\d+\s+passed)/m.test(sample)) return 'test_output';
   if (/(?:^|\n)[^\s:][^:\n]{1,200}:\d+(?::\d+)?:\s*/m.test(sample) && !/\b(?:error|warning)\s+TS\d+/i.test(sample)) return 'search_output';
   if (/(?:error\s+TS\d+|npm ERR!|Build failed|webpack|vite\s+v|tsc\b|cargo\s+build|go\s+build|Compiling\s+)/i.test(sample)) return 'build_log';
   if (/^(?:total\s+\d+\n)?(?:[-dlrwxs]{10}\s+\d+\s+\S+\s+\S+\s+\d+\s+)/m.test(sample) || /^(?:├──|└──|│\s+)/m.test(sample)) {

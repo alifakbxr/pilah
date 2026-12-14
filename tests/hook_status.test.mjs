@@ -22,11 +22,26 @@ test('runtime status is bounded, private and excludes raw conversation IDs and w
  }finally{fs.rmSync(root,{recursive:true,force:true})}
 });
 
-test('invalid runtime state falls back to Idle',()=>{
+test('invalid runtime state falls back to Unknown',()=>{
  const root=fs.mkdtempSync(path.join(os.tmpdir(),'pilah-hook-status-invalid-'));
  try{
   const result=writeRuntimeStatus(root,{state:'RawPromptLeak',activity:'ok'});
-  assert.equal(result.state,'Idle');
-  assert.equal(readRuntimeStatus(root).state,'Idle');
+  assert.equal(result.state,'Unknown');
+  assert.equal(readRuntimeStatus(root).state,'Unknown');
+ }finally{fs.rmSync(root,{recursive:true,force:true})}
+});
+
+test('concurrent sessions remain isolated by conversationId',()=>{
+ const root=fs.mkdtempSync(path.join(os.tmpdir(),'pilah-session-iso-'));
+ try{
+  writeRuntimeStatus(root,{state:'Analyzing',activity:'Session A impact',conversationId:'conv-A'});
+  writeRuntimeStatus(root,{state:'Verifying',activity:'Session B verify',conversationId:'conv-B'});
+  const a=readRuntimeStatus(root,{conversationId:'conv-A'});
+  const b=readRuntimeStatus(root,{conversationId:'conv-B'});
+  assert.equal(a.state,'Analyzing');
+  assert.equal(a.activity,'Session A impact');
+  assert.equal(b.state,'Verifying');
+  assert.equal(b.activity,'Session B verify');
+  assert.equal(readRuntimeStatus(root,{conversationId:'conv-missing'}),null);
  }finally{fs.rmSync(root,{recursive:true,force:true})}
 });

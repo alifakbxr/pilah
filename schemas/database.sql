@@ -149,7 +149,7 @@ CREATE TABLE IF NOT EXISTS task_activity (
   kind TEXT NOT NULL CHECK(kind IN ('file_read','file_write','terminal_command')),
   tool_name TEXT NOT NULL,
   target_hash TEXT NOT NULL,
-  outcome TEXT NOT NULL CHECK(outcome IN ('completed','failed')),
+  outcome TEXT NOT NULL CHECK(outcome IN ('started','completed','failed','unknown')),
   error_hash TEXT,
   created_at TEXT NOT NULL,
   FOREIGN KEY(task_id) REFERENCES tasks(id) ON DELETE CASCADE,

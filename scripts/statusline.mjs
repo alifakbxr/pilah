@@ -13,10 +13,14 @@ function renderStatusLine() {
   } catch {}
 
   const base = dataDir();
-  const runtime = readRuntimeStatus(base) || { state: 'Enabled', activity: 'Idle' };
+  const convId = cliInput.conversation_id || cliInput.conversationId || null;
+  const runtime = readRuntimeStatus(base, { conversationId: convId }) || {
+    state: 'Unknown',
+    activity: 'No observed runtime activity'
+  };
 
   const termWidth = Number.isInteger(cliInput.terminal_width) ? cliInput.terminal_width : 100;
-  const state = runtime.state || 'Idle';
+  const state = runtime.state || 'Unknown';
   const activity = runtime.activity ? ` · ${runtime.activity}` : '';
   const dur = runtime.duration_ms != null ? ` (${runtime.duration_ms}ms)` : '';
 
@@ -27,13 +31,20 @@ function renderStatusLine() {
     return `[PILAH] ⚡ ${state}${activity.slice(0, 30)}…${dur}`;
   }
 
-  const icon = state === 'Idle' || state === 'Enabled' || state === 'Completed' ? '🟢' : state === 'Error' ? '🔴' : '⚡';
+  const icon =
+    state === 'Idle' || state === 'Enabled' || state === 'Completed' || state === 'Waiting'
+      ? '🟢'
+      : state === 'Error' || state === 'Degraded'
+        ? '🔴'
+        : state === 'Unknown' || state === 'Disabled'
+          ? '⚪'
+          : '⚡';
   return `[PILAH] ${icon} ${state}${activity}${dur}`;
 }
 
 try {
   process.stdout.write(renderStatusLine() + '\n');
 } catch {
-  process.stdout.write('[PILAH] Enabled\n');
+  process.stdout.write('[PILAH] Unknown\n');
 }
 process.exit(0);

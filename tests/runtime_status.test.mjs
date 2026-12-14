@@ -68,7 +68,7 @@ test('runtime status: enforces privacy, safe permissions, and bounded size', () 
   }
 });
 
-test('runtime status: auto-demotes stale executing state (>5m) to Idle', () => {
+test('runtime status: auto-demotes stale executing state (>5m) to Degraded', () => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'pilah-runtime-stale-'));
   const data = path.join(root, 'data');
   try {
@@ -87,9 +87,8 @@ test('runtime status: auto-demotes stale executing state (>5m) to Idle', () => {
 
     const read = readRuntimeStatus(data);
     assert.ok(read);
-    // Should be automatically demoted to Idle to avoid stale UI indicators
-    assert.equal(read.state, 'Idle');
-    assert.equal(read.activity, 'Idle');
+    assert.equal(read.state, 'Degraded');
+    assert.match(read.activity, /Stale active state demoted/);
     assert.equal(read.is_stale, true);
   } finally {
     fs.rmSync(root, {recursive: true, force: true});

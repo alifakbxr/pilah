@@ -8,9 +8,9 @@ This document covers all configurable environment variables, settings, CLI comma
 
 | Variable | Type / Default | Description |
 | :--- | :--- | :--- |
-| `PILAH_MODE` | `on-demand` \| `always-on` (default: `on-demand`) | Operational mode for hooks. `on-demand` runs lightweight checks only when requested; `always-on` injects guidance banners during `SessionStart` and `PreInvocation`. |
-| `PILAH_DATA_DIR` | File path (default: `~/.local/share/pilah` or OS equivalent) | Path where PILAH stores local SQLite databases (`pilah.sqlite`), runtime status, and task logs. |
-| `PILAH_MCP_SCHEMA_PROFILE` | `minimal` \| `standard` (default: `minimal`) | MCP tool definition profile. `minimal` uses a compact schema (`5,393` bytes raw / `5,582` bytes with MCP UI metadata) to minimize model prompt token overhead; `standard` exposes `5,797` bytes with expanded schema bounds. |
+| `PILAH_MODE` | `on-demand` \| `always-on` (default: `on-demand`) | Operational mode for hooks. `on-demand` records lightweight local metadata; `always-on` injects the compact `SessionStart` guideline. |
+| `PILAH_DATA_DIR` | File path (default: `~/.local/share/pilah` or OS equivalent) | Path where PILAH stores local SQLite databases (`pilah.sqlite`), session-isolated runtime status, and task logs. |
+| `PILAH_MCP_SCHEMA_PROFILE` | `minimal` \| `standard` (default: `minimal`) | MCP tool definition profile. `minimal` uses a compact schema (`5,378` bytes across 4 tools) to minimize model prompt token overhead; `standard` exposes expanded schema bounds. |
 | `PILAH_AUTOFILTER` | `0` \| `1` (default: `0`) | When enabled (`1`), pre-compresses noisy test and git command outputs automatically before returning to model context. |
 
 ---
@@ -21,7 +21,8 @@ Execute commands via `pilah <command>` (or `node scripts/pilah.mjs <command>`):
 
 ### Diagnostics & Lifecycle
 - `pilah doctor [--public]`: Inspect Node runtime, database health, workspace trust list, and active hook mode. With `--public`, prints a privacy-sanitized report safe for sharing.
-- `pilah status [--json]`: Show current PILAH runtime state (`Enabled`, `Idle`, `Analyzing`, `Preparing Context`, `Executing`, `Verifying`, `Completed`, `Error`, `Disabled`) and active task duration.
+- `pilah status [--json] [--conversation ID]`: Show current PILAH runtime state (`Enabled`, `Idle`, `Analyzing`, `Preparing Context`, `Executing`, `Verifying`, `Waiting`, `Completed`, `Error`, `Degraded`, `Disabled`, `Unknown`) and active task duration.
+- `pilah activity [--limit 20] [--conversation ID]` / `pilah trace`: Show recent isolated runtime sessions and metadata-only event ledger records.
 - `pilah hooks [--limit 15]`: Display live hook pipeline summary and recent metadata-only lifecycle events.
 - `pilah host-check`: Run local fail-closed Antigravity CLI and plugin discovery preflight checks.
 
@@ -77,9 +78,12 @@ PILAH accurately transitions across 9 distinct states:
 4. `Preparing Context`: Filtering and ranking symbols (`pilah_context`).
 5. `Executing`: Recording task execution or evidence (`pilah_evidence`).
 6. `Verifying`: Evaluating test evidence or handoffs (`pilah_verify`).
-7. `Completed`: Session or task completed cleanly.
-8. `Error`: Tool or hook execution encountered a failure.
-9. `Disabled`: Plugin toggled off or inactive.
+7. `Waiting`: Model turn complete (`PostInvocation`); awaiting next action.
+8. `Completed`: Session or task completed cleanly.
+9. `Error`: Tool or hook execution encountered a failure.
+10. `Degraded`: Stale active state demoted after 5 minutes of inactivity.
+11. `Disabled`: Plugin toggled off or inactive.
+12. `Unknown`: No observed runtime state for the requested session.
 
 ---
 
