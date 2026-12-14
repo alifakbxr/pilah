@@ -33,7 +33,7 @@ test('PILAH skill, rule and Always-On instruction have tight measured character 
  const skill=read('skills/pilah/SKILL.md'),rule=read('rules/AGENTS.md');
  assert.ok(skill.length<=3000,'Skill too large: '+skill.length+' chars');
  assert.ok(rule.length<=260,'Permanent rule too large: '+rule.length+' chars');
- assert.ok(ALWAYS_ON_POLICY.length<=350,'Always-On policy too large: '+ALWAYS_ON_POLICY.length+' chars');
+ assert.ok(ALWAYS_ON_POLICY.length<=225,'Always-On policy too large: '+ALWAYS_ON_POLICY.length+' chars');
  assert.match(skill,/0 calls/);
  assert.match(skill,/Second call only/);
  for(const name of ['pilah_context','pilah_impact','pilah_verify','pilah_evidence'])

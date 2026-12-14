@@ -1,0 +1,99 @@
+{
+  "$schema": "pilah-requirement-ledger-v1",
+  "project": "PILAH",
+  "version": "1.5.0",
+  "branch": "feat/v1.5.0-enhancements",
+  "commit_sha": "85899c54f3c94825a091cc673d1177d0856e4690",
+  "requirements": [
+    {
+      "id": "REQ-001",
+      "source": "Core Architecture / Engine Wiring",
+      "description": "Engine facade must initialize ExtensionHost and wire verifyPostCompactState, deduplicateContextFragments, assessVisualQaReport, and detectToolCallLoop.",
+      "status": "VERIFIED",
+      "location": "src/engine.mjs",
+      "test_evidence": "tests/deep_optimization.test.mjs:162",
+      "runtime_proof": "npm run check (629/629 tests pass)"
+    },
+    {
+      "id": "REQ-002",
+      "source": "MCP Server Contract",
+      "description": "MCP server must support dual-era stdio protocol (2026-07-28 and legacy 2024-10-07..2025-11-25) with schema budget <= 6,200 bytes.",
+      "status": "VERIFIED",
+      "location": "src/mcp.mjs, src/tools.mjs",
+      "test_evidence": "tests/behavioral_mcp_e2e.test.mjs",
+      "runtime_proof": "npm run mcp:check (5,582 bytes, 6/6 protocols passed)"
+    },
+    {
+      "id": "REQ-003",
+      "source": "Layer A: Instruction Compression",
+      "description": "Semantic instruction compressor must achieve input reduction while preserving 100% of code blocks, inline code, paths, commands, and security directives.",
+      "status": "VERIFIED",
+      "location": "src/context-compressor.mjs",
+      "test_evidence": "tests/deep_optimization.test.mjs:1",
+      "runtime_proof": "npm run benchmark:optimization (42.0% reduction)"
+    },
+    {
+      "id": "REQ-004",
+      "source": "Layer B: Output Optimization & Tee Recovery",
+      "description": "Command-aware output reducers for git log, git status, test runners, build logs, and search output with POSIX 0o600 Tee raw output recovery store.",
+      "status": "VERIFIED",
+      "location": "src/output-filter.mjs, scripts/hook.mjs",
+      "test_evidence": "tests/deep_optimization.test.mjs:180",
+      "runtime_proof": "npm run benchmark:optimization (74.8% - 95.7% reduction)"
+    },
+    {
+      "id": "REQ-005",
+      "source": "Layer C: Context Deduplication & Slicing",
+      "description": "SHA-256 fingerprint deduplication of repeated context fragments and line-window slicing with AST-like signature preservation (distillCodeSlice).",
+      "status": "VERIFIED",
+      "location": "src/context-slices.mjs, src/context-compressor.mjs",
+      "test_evidence": "tests/deep_optimization.test.mjs:320",
+      "runtime_proof": "npm run benchmark:optimization (57.0% - 97.6% reduction)"
+    },
+    {
+      "id": "REQ-006",
+      "source": "Layer D: Task Complexity & Subagent Tax Router",
+      "description": "5-tier task complexity routing (SIMPLE, STANDARD, COMPLEX, PARALLELIZABLE, HIGH_RISK) and subagent spawn tax estimation.",
+      "status": "VERIFIED",
+      "location": "src/orchestration-advisor.mjs",
+      "test_evidence": "tests/efficiency_skills_orchestration.test.mjs",
+      "runtime_proof": "npm run check"
+    },
+    {
+      "id": "REQ-007",
+      "source": "Layer E: Compact Continuity & Drift Verification",
+      "description": "3-tier token-budgeted state distillation for compact recovery and post-compact filesystem/git drift verification.",
+      "status": "VERIFIED",
+      "location": "src/compact-continuity.mjs",
+      "test_evidence": "tests/deep_optimization.test.mjs:220",
+      "runtime_proof": "npm run benchmark:optimization (95.6% reduction)"
+    },
+    {
+      "id": "REQ-008",
+      "source": "CLI Tools & Statusline Integration",
+      "description": "CLI router supporting inspect, skeleton --distill, filter --mask-history, managed-agent, and statusline script for agy statusLine.command.",
+      "status": "VERIFIED",
+      "location": "scripts/pilah.mjs, scripts/statusline.mjs",
+      "test_evidence": "tests/runtime_status.test.mjs",
+      "runtime_proof": "node scripts/statusline.mjs (outputs [PILAH] Enabled)"
+    },
+    {
+      "id": "REQ-009",
+      "source": "Always-On Engineering Harness Core Architecture",
+      "description": "Transform PILAH from voluntary native-first MCP calls into an Always-On Event-Driven Core Runtime with multi-host adapters (Antigravity App, CLI, IDE, ACP, Claude Code, Codex).",
+      "status": "PARTIAL",
+      "location": "src/engine.mjs, hooks.json, scripts/hook.mjs",
+      "test_evidence": "tests/harness_upgrade.test.mjs",
+      "runtime_proof": "Hooks intercept run_command & file reads, but core event engine adapter layer is pending full Always-On refactor."
+    },
+    {
+      "id": "REQ-010",
+      "source": "Zero-Model Local Deterministic Fast-Path",
+      "description": "Deterministic local computation for simple tasks and statusline rendering when model provider quota is exhausted (RESOURCE_EXHAUSTED 429 / 0% quota).",
+      "status": "VERIFIED",
+      "location": "scripts/statusline.mjs, src/output-filter.mjs, src/security.mjs",
+      "test_evidence": "tests/runtime_status.test.mjs",
+      "runtime_proof": "Statusline and local CLI tools execute in <5ms without model calls during live 429 quota exhaustion."
+    }
+  ]
+}

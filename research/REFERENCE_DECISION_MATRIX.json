@@ -1,0 +1,62 @@
+{
+  "$schema": "pilah-reference-decision-matrix-v1",
+  "project": "PILAH",
+  "decisions": [
+    {
+      "candidate": "pi-mono -> Stdout Takeover Guard (output-guard.ts)",
+      "repository": "https://github.com/badlogic/pi-mono",
+      "license": "MIT",
+      "decision": "ADAPT",
+      "rationale": "Redirect process.stdout.write to process.stderr in JSON/RPC mode to prevent log corruption on stdout. Essential for PILAH CLI and statusline cleanliness in zero-dependency Node.js ESM.",
+      "security_caveat": "Ensure error traces do not echo sensitive workspace credentials."
+    },
+    {
+      "candidate": "pi-mono -> Extension Event Lifecycle & Types",
+      "repository": "https://github.com/badlogic/pi-mono",
+      "license": "MIT",
+      "decision": "ADAPT",
+      "rationale": "Adapt Pi's session, tool-call, and provider-request event lifecycle into PILAH's internal ExtensionHost contract.",
+      "security_caveat": "All extension hooks must be permission-gated and sandbox-constrained."
+    },
+    {
+      "candidate": "OpenHands SDK -> StuckDetector (stuck_detector.py)",
+      "repository": "https://github.com/OpenHands/software-agent-sdk",
+      "license": "MIT",
+      "decision": "ADAPT",
+      "rationale": "Re-implement OpenHands's 5-pattern loop and monologue detector inside PILAH's detectToolCallLoop (src/efficiency-engine.mjs). Operates deterministically without model calls.",
+      "security_caveat": "Scan only windowed event indices (max 20) to prevent memory overhead."
+    },
+    {
+      "candidate": "OpenHands SDK -> SecurityAnalyzerBase (analyzer.py)",
+      "repository": "https://github.com/OpenHands/software-agent-sdk",
+      "license": "MIT",
+      "decision": "ADAPT",
+      "rationale": "Adopt 4-tier risk classification (HIGH, MEDIUM, LOW, UNKNOWN) in PILAH's path-guard and PreToolUse hook to enforce user confirmation policies.",
+      "security_caveat": "Default to Ask or Deny on UNKNOWN high-risk shell commands."
+    },
+    {
+      "candidate": "OpenHands SDK -> Full Python Runtime & Heavy Pip Stack",
+      "repository": "https://github.com/OpenHands/software-agent-sdk",
+      "license": "MIT",
+      "decision": "REJECT",
+      "rationale": "PILAH is committed to a zero-external-dependency Node.js ESM architecture (>=22.13.0). Importing Python Docker/Apptainer wrappers adds unacceptable supply-chain and memory overhead.",
+      "security_caveat": "N/A"
+    },
+    {
+      "candidate": "RTK -> Command-Aware Output Reducers & Tee Recovery Store",
+      "repository": "https://github.com/rtk-ai/rtk",
+      "license": "MIT",
+      "decision": "ADOPT",
+      "rationale": "Fully integrated into PILAH src/output-filter.mjs and scripts/hook.mjs. Achieves 74.8% to 95.7% token reduction on test/git/build outputs with single-line recovery hints.",
+      "security_caveat": "Enforce POSIX 0o600 file permissions and path traversal checks on raw output files."
+    },
+    {
+      "candidate": "Caveman -> Semantic Instruction Compression",
+      "repository": "https://github.com/juliusbrussee/caveman",
+      "license": "MIT",
+      "decision": "ADOPT",
+      "rationale": "Integrated into PILAH src/context-compressor.mjs (compressContextText). Achieves 42% input reduction while preserving code blocks and security directives.",
+      "security_caveat": "Never strip security directives or path constraints during compression."
+    }
+  ]
+}

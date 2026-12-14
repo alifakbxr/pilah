@@ -304,6 +304,8 @@ export function runOptimizationSuite() {
     ));
     store.close();
 
+    const totalBaselineChars = results.reduce((n, r) => n + r.baseline_chars, 0);
+    const totalOptimizedChars = results.reduce((n, r) => n + r.optimized_chars, 0);
     const totalBaselineTokens = results.reduce((n, r) => n + r.baseline_tokens_est, 0);
     const totalOptimizedTokens = results.reduce((n, r) => n + r.optimized_tokens_est, 0);
     const aggregateReductionPct = totalBaselineTokens > 0
@@ -317,8 +319,11 @@ export function runOptimizationSuite() {
       workloads: results,
       aggregate: {
         workload_count: results.length,
+        total_baseline_chars: totalBaselineChars,
+        total_optimized_chars: totalOptimizedChars,
         total_baseline_tokens_est: totalBaselineTokens,
         total_optimized_tokens_est: totalOptimizedTokens,
+        token_estimation_method: 'ceil(chars/4)_local_heuristic',
         weighted_reduction_pct: aggregateReductionPct,
         all_invariants_preserved: results.every(r => r.quality_preserved)
       },

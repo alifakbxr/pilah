@@ -29,6 +29,7 @@ import {readContextSlices} from './context-slices.mjs';
 import {gatherContextIntelligence} from './data-intelligence.mjs';
 import {deduplicateContextFragments} from './context-compressor.mjs';
 import {buildCompactContinuityPackage,verifyPostCompactState} from './compact-continuity.mjs';
+import {ExtensionHost} from './extension-host.mjs';
 import {proposeRiskTests} from './risk-guidance.mjs';
 import {classifyNativeToolFailure} from './native-tool-recovery.mjs';
 import {recordRcaIncident,addRcaHypothesis,assessRcaHypothesis,listRcaIncidents,listRcaHypotheses,deleteRcaIncident} from './rca.mjs';
@@ -82,7 +83,7 @@ function buildReviewPacket(store,s,changed=[],compact=false){
 }
 
 export class Engine {
-  constructor({store}={}) {this.store=store||new Store();this.owned=!store;}
+  constructor({store,extensionHost=null}={}) {this.store=store||new Store();this.owned=!store;this.extensions=extensionHost||new ExtensionHost();}
   close(){if(this.owned)this.store.close()}
   sync(workspace,{verifyIntegrity=false}={}){
     const scanStarted=performance.now();
@@ -146,7 +147,11 @@ export class Engine {
         });
       }
     }
-    return {root,wsId,revision,index,git,snapshot,skipped:index.skipped,scan_stats:{...index.scan_stats,incremental_rebuild:incrementalRebuild,parsed_files:parsedFiles,sync_duration_ms:Math.round((performance.now()-scanStarted)*100)/100},source_integrity_complete:index.integrityComplete!==false};
+    const result={root,wsId,revision,index,git,snapshot,skipped:index.skipped,scan_stats:{...index.scan_stats,incremental_rebuild:incrementalRebuild,parsed_files:parsedFiles,sync_duration_ms:Math.round((performance.now()-scanStarted)*100)/100},source_integrity_complete:index.integrityComplete!==false};
+    if(this.extensions&&this.extensions.list().length>0){
+      result.extension_advisories=this.extensions.runIntegrityAnalyzers({workspace_id:wsId,revision,file_count:index.files.length,incremental_rebuild:incrementalRebuild});
+    }
+    return result;
   }
   resolveMeta(workspace){
     const root=requireAuthorizedWorkspace(workspace),wsId=this.store.register(root);

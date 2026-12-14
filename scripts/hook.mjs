@@ -6,6 +6,7 @@ import { dataDir, getPilahMode, getCompactMode, getAutoFilterMode, getArtifactAu
 import { sanitizeConversationId, vettedTranscript } from '../src/tokens.mjs';
 import { Store } from '../src/storage.mjs';
 import {recommendSkillGuidance} from '../src/skill-guidance.mjs';
+import {ALWAYS_ON_POLICY} from '../src/hook-session.mjs';
 import {gitChanges} from '../src/scanner.mjs';
 import {Engine} from '../src/engine.mjs';
 import {CANDIDATE_ARTIFACTS} from '../src/verification.mjs';
@@ -394,9 +395,7 @@ function recordCommandRun(payload, baseDir) {
   });
 }
 
-export const ALWAYS_ON_POLICY = '[PILAH Always-On] Active.\n• Simple edit: Native first; zero calls.\n• Cross-file risk: one scoped pilah_context call through call_mcp_tool (workspace=<trusted project>). All tools are lazy; check /mcp cached schema first.\n• Guardrails: No chains without new evidence. Cite trace for claims; local PASS is not E2E.';
-
-export {recommendSkillGuidance};
+export {ALWAYS_ON_POLICY, recommendSkillGuidance};
 
 export function maybeBuildAutoFilterOverwrite(payload){
   if(process.platform==='win32'||!getAutoFilterMode()||!getCompactMode())return null;

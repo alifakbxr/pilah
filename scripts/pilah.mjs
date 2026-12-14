@@ -20,9 +20,10 @@ import {routeWorkflow} from '../src/workflow-router.mjs';
 import {checkHost} from './host-check.mjs';
 import {readHookObservations} from '../src/hook-ledger.mjs';
 import {readSkillGuidanceStatus, readRuntimeStatus} from '../src/hook-status.mjs';
-import {filterToolOutput, readRawOutputForRecovery} from '../src/output-filter.mjs';
+import {filterToolOutput, readRawOutputForRecovery, maskToolOutputHistory} from '../src/output-filter.mjs';
 import {compressContextText} from '../src/context-compressor.mjs';
 import {distillCodeSlice} from '../src/context-slices.mjs';
+import {generateManagedAgentManifest} from '../src/managed-agent-manifest.mjs';
 import {assessTaskIntegrity} from '../src/integrity-verifier.mjs';
 
 // Treat active session metadata as untrusted local input: no symlinks,
@@ -43,7 +44,8 @@ if(!cmd||['help','--help','-h'].includes(cmd)){
   console.log(`PILAH CLI - Project Intelligence, Logic, Analysis & Handoffs\n
 Commands:\n  doctor [--public]          inspect runtime, workspace trust and mode (redacted sharing option)
   hooks [--limit 15]         show live hook pipeline summary and recent metadata-only events
-  filter [--kind auto|git_status|git_diff|git_log|test_output|build_log|search_output|file_listing|package_meta|json_output|generic] [--command cmd] [--tee] [--raw id] [--compress] [--level light|standard|dense] [--max-lines 80] [--json] compress verbose stdin/file tool output while preserving errors/code
+  filter [--kind auto|git_status|git_diff|git_log|test_output|build_log|search_output|file_listing|package_meta|json_output|generic] [--command cmd] [--tee] [--raw id] [--compress] [--level light|standard|dense] [--mask-history] [--max-lines 80] [--json] compress verbose stdin/file tool output, prose instructions, or JSON turn histories while preserving errors/code
+  managed-agent --id <id> --description <desc> [--tools ...] [--allowlist ...] generate sandboxed remote managed-agent YAML manifest
   integrity <workspace> <task_id> [--complexity low|medium|high] run 4-layer deterministic & behavioral task integrity assessment
   host-check                 explicitly validate CLI and plugin listing; NOT live IDE acceptance
   mode [always-on|on-demand|status] get or set active PILAH mode (default: on-demand)
@@ -124,7 +126,7 @@ try{
     }
   }
   else if(cmd==='filter'){
-    let kind='auto',command='',maxLines=80,maxChars=6000,asJson=false,filePath=null,rawId=null,useTee=false,compress=false,level='standard';
+    let kind='auto',command='',maxLines=80,maxChars=6000,asJson=false,filePath=null,rawId=null,useTee=false,compress=false,level='standard',maskHistory=false;
     for(let i=0;i<argv.length;i++){
       if(argv[i]==='--kind'&&argv[i+1])kind=argv[++i];
       else if(argv[i].startsWith('--kind='))kind=argv[i].slice(7);
@@ -134,6 +136,7 @@ try{
       else if(argv[i].startsWith('--raw='))rawId=argv[i].slice(6);
       else if(argv[i]==='--tee')useTee=true;
       else if(argv[i]==='--compress')compress=true;
+      else if(argv[i]==='--mask-history')maskHistory=true;
       else if(argv[i]==='--level'&&argv[i+1])level=argv[++i];
       else if(argv[i].startsWith('--level='))level=argv[i].slice(8);
       else if(argv[i]==='--max-lines'&&argv[i+1])maxLines=Number(argv[++i]);
@@ -146,6 +149,11 @@ try{
     if(rawId){
       const rawOut=readRawOutputForRecovery(rawId,{teeDir:path.join(dataDir(),'raw_output')});
       process.stdout.write(rawOut+(rawOut.endsWith('\n')?'':'\n'));
+    }else if(maskHistory){
+      const raw=filePath?fs.readFileSync(filePath,'utf8'):fs.readFileSync(0,'utf8');
+      const turns=JSON.parse(raw);
+      const masked=maskToolOutputHistory(turns);
+      print(masked);
     }else if(compress){
       const raw=filePath?fs.readFileSync(filePath,'utf8'):fs.readFileSync(0,'utf8');
       const compressed=compressContextText(raw,{level,maxChars});
@@ -158,6 +166,22 @@ try{
       if(asJson)print(filtered);
       else process.stdout.write(filtered.output+'\n');
     }
+  }
+  else if(cmd==='managed-agent'){
+    let id='',description='',baseAgent='antigravity-preview-09-2026',tools=['code_execution'],allowlistDomains=[];
+    for(let i=0;i<argv.length;i++){
+      if(argv[i]==='--id'&&argv[i+1])id=argv[++i];
+      else if(argv[i].startsWith('--id='))id=argv[i].slice(5);
+      else if(argv[i]==='--description'&&argv[i+1])description=argv[++i];
+      else if(argv[i].startsWith('--description='))description=argv[i].slice(14);
+      else if(argv[i]==='--base-agent'&&argv[i+1])baseAgent=argv[++i];
+      else if(argv[i].startsWith('--base-agent='))baseAgent=argv[i].slice(13);
+      else if(argv[i]==='--tools'&&argv[i+1])tools=argv[++i].split(',').map(x=>x.trim()).filter(Boolean);
+      else if(argv[i].startsWith('--tools='))tools=argv[i].slice(8).split(',').map(x=>x.trim()).filter(Boolean);
+      else if(argv[i]==='--allowlist'&&argv[i+1])allowlistDomains=argv[++i].split(',').map(x=>x.trim()).filter(Boolean);
+      else if(argv[i].startsWith('--allowlist='))allowlistDomains=argv[i].slice(12).split(',').map(x=>x.trim()).filter(Boolean);
+    }
+    process.stdout.write(generateManagedAgentManifest({id,description,baseAgent,tools,allowlistDomains}));
   }
   else if(cmd==='integrity'){
     let complexity='medium';
@@ -221,6 +245,8 @@ try{
       ...(shared?{}:{node_binary:process.execPath,...nodeVersionManagerAdvisory(process.execPath)}),
       mode:getPilahMode(),
       compact_mode:getCompactMode()?'enabled':'disabled',
+      auto_filter:getAutoFilterMode()?'enabled':'disabled',
+      ...(getAutoFilterMode()?{}:{auto_filter_advisory:'Layer B command compression is inactive. Run "pilah autofilter on" to compress noisy test/git outputs (70-83% reduction).'}),
       artifact_auto_snapshot:getArtifactAutoSnapshotMode()?'enabled':'disabled',
       auto_trust:getAutoTrustMode(),
       ...(shared?{allowed_workspace_count:allowed.length,antigravity_workspace_count:ide.length}:{settings:settingsPath(),data_dir:dataDir(),allowlist:allowlistPath(),allowed_workspaces:allowed,antigravity_workspaces:ide}),

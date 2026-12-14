@@ -73,12 +73,13 @@ Investigation of the `google-gemini` organization (`demolab`, `gemini-cli`, `gem
 | Component | Ecosystem Inspiration | PILAH Module & Runtime Integration | Status |
 | :--- | :--- | :--- | :--- |
 | **Argument-Aware Loop Detector** | `gemini-cli` loop detection | `src/task-audit.mjs` (`detectToolCallLoop`) wired into `pilah_evidence(task_loop_check)` and MCP Dashboard snapshot | **Wired** |
-| **Backward Scanned Output Masking** | `gemini-cli` tool masking | `src/output-filter.mjs` (`maskToolOutputHistory`) with `50k` protection / `30k` prunable thresholds and error exemption | **Library helper** (client histories are internal to Antigravity runtime) |
+| **Backward Scanned Output Masking** | `gemini-cli` tool masking | `src/output-filter.mjs` (`maskToolOutputHistory`), CLI `pilah filter --mask-history` | **Wired** (CLI JSON turn masking; host chat histories remain internal to Antigravity) |
 | **Gemini Model Catalog Profiles** | Gemini 4 / 3.6 model specs | `src/tokens.mjs` (`GEMINI_MODEL_PROFILES`, `getModelProfile`) wired into `efficiency-engine.mjs` & `orchestration-advisor.mjs` | **Wired** |
 | **Subagent Straggler Budgets** | `demolab/skills/deep-research` | `src/orchestration-advisor.mjs` (`subagent_budget`: step caps, straggler cutoff, primary quote requirement) | **Wired** |
 | **Visual Contrast QA Grader** | `demolab/skills/nano-banana-parallax` | `src/browser-evidence.mjs` (`assessVisualQaReport`) wired into `pilah_verify(operation="assess_browser")` | **Wired** |
 | **Signature-Preserving Slice Distillation** | Context window budgeting | `src/context-slices.mjs` (`distillCodeSlice`) wired into `readContextSlices(..., { distill })` & `pilah skeleton --distill` | **Wired** |
-| **Remote Managed Agent Manifest** | `gemini-managed-agents-templates` | `src/managed-agent-manifest.mjs` (`generateManagedAgentManifest`) strict allowlist generator | **Library helper** (tested; not exposed as CLI subcommand) |
+| **Remote Managed Agent Manifest** | `gemini-managed-agents-templates` | `src/managed-agent-manifest.mjs` (`generateManagedAgentManifest`) wired into `pilah managed-agent` | **Wired** |
+| **Extension Host (`ExtensionHost`)** | Modular extension hooks | `src/extension-host.mjs` integrated on `Engine({ extensionHost })` during `sync()` | **Wired** |
 
 ---
 

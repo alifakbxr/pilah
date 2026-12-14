@@ -299,6 +299,76 @@ test('End-to-end runtime wiring: Engine + MCP + CLI + Visual QA + Loop Guard + D
     assert.equal(rawCli.status, 0, rawCli.stderr);
     assert.ok(rawCli.stdout.includes('pass 29'));
 
+    const bigTurnOutput = 'ok line\n'.repeat(25000);
+    const maskCli = spawnSync(process.execPath, ['scripts/pilah.mjs', 'filter', '--mask-history'], {
+      cwd: path.resolve('.'),
+      env,
+      input: JSON.stringify([
+        { tool: 'read_file', output: 'ok line\n'.repeat(18000) },
+        { tool: 'read_file', output: 'ok line\n'.repeat(18000) },
+        { tool: 'read_file', output: bigTurnOutput },
+        { tool: 'read_file', output: 'latest turn' }
+      ]),
+      encoding: 'utf8',
+      timeout: 10000
+    });
+    assert.equal(maskCli.status, 0, maskCli.stderr);
+    const maskOut = JSON.parse(maskCli.stdout);
+    assert.equal(maskOut.maskedCount, 2);
+    assert.equal(maskOut.turns[3].output, 'latest turn');
+
+    const distillFixture = path.join(ws, 'src', 'sample-distill.mjs');
+    fs.writeFileSync(
+      distillFixture,
+      `${Array.from({ length: 28 }, (_, i) => `export function fn${i}() {\n  const x = ${i};\n  return x;\n}`).join('\n')}\n`,
+      'utf8'
+    );
+    const skelDistillCli = spawnSync(
+      process.execPath,
+      ['scripts/pilah.mjs', 'skeleton', '--distill', ws, 'src/sample-distill.mjs'],
+      {
+        cwd: path.resolve('.'),
+        env,
+        encoding: 'utf8',
+        timeout: 10000
+      }
+    );
+    assert.equal(skelDistillCli.status, 0, skelDistillCli.stderr);
+    const skelDistillOut = JSON.parse(skelDistillCli.stdout);
+    assert.equal(skelDistillOut.files[0].distilled.distilled, true);
+    assert.ok(skelDistillOut.files[0].distilled.content.includes('body distilled'));
+
+    const agentCli = spawnSync(process.execPath, [
+      'scripts/pilah.mjs', 'managed-agent',
+      '--id', 'pilah-verifier',
+      '--description', 'Read-only verification sandbox agent',
+      '--tools', 'code_execution,url_context',
+      '--allowlist', 'api.github.com'
+    ], {
+      cwd: path.resolve('.'),
+      env,
+      encoding: 'utf8',
+      timeout: 10000
+    });
+    assert.equal(agentCli.status, 0, agentCli.stderr);
+    assert.match(agentCli.stdout, /id: "pilah-verifier"/);
+    assert.match(agentCli.stdout, /- domain: "api\.github\.com"/);
+
+    // 6b. Engine + ExtensionHost integration
+    const { ExtensionHost } = await import('../src/extension-host.mjs');
+    const host = new ExtensionHost();
+    host.register({ id: 'audit-ext', version: '1.0.0', permissions: ['integrity_analyzer'] }, ctx => {
+      ctx.addIntegrityAnalyzer(snap => ({ file_count: snap.file_count }));
+    });
+    const extEngine = new Engine({ extensionHost: host });
+    try {
+      const extSync = extEngine.sync(ws, { verifyIntegrity: true });
+      assert.equal(extSync.extension_advisories[0].extension_id, 'audit-ext');
+      assert.ok(extSync.extension_advisories[0].advisory.file_count >= 3);
+    } finally {
+      extEngine.close();
+    }
+
     // 7. Live MCP stdio dashboard includes latest_checkpoint decisions & normalized model
     fs.writeFileSync(path.join(dataDir, 'active-session.json'), JSON.stringify({
       latest: { conversationId: 'conv-wire-1234', workspacePaths: [ws], modelName: 'gemini-4-hydrogen', updatedAt: new Date().toISOString() },

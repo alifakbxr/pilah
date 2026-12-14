@@ -31,10 +31,11 @@ Execute commands via `pilah <command>` (or `node scripts/pilah.mjs <command>`):
 - `pilah autotrust [antigravity-trust|active-only|project-markers|off]`: Configure workspace auto-trust policy.
 
 ### Performance & Filtering
-- `pilah filter [--kind auto|git_status|git_diff|git_log|test_output|build_log|search_output|file_listing|package_meta|json_output|generic] [--command cmd] [--tee] [--raw id] [--compress] [--level light|standard|dense] [--max-lines 80] [--json]`: Compress verbose CLI output (or prose instructions via `--compress`) while preserving error messages, stack traces, and safety rules. With `--tee`, persists raw output in `$PILAH_DATA_DIR/raw_output/` (`0o600`) for retrieval via `--raw <id>`.
+- `pilah filter [--kind auto|git_status|git_diff|git_log|test_output|build_log|search_output|file_listing|package_meta|json_output|generic] [--command cmd] [--tee] [--raw id] [--compress] [--level light|standard|dense] [--mask-history] [--max-lines 80] [--json]`: Compress verbose CLI output, prose instructions (`--compress`), or JSON turn histories (`--mask-history`) while preserving error messages, stack traces, and safety rules. With `--tee`, persists raw output in `$PILAH_DATA_DIR/raw_output/` (`0o600`) for retrieval via `--raw <id>`.
 - `pilah compact [on|off|toggle|status]`: Inspect or toggle PILAH compact mode.
 - `pilah autofilter [on|off|toggle|status]`: Toggle automatic PreToolUse output filtering (`--tee --command`) for safe noisy test, lint, build, and git commands when compact mode is also enabled.
 - `pilah skeleton [--distill] <workspace> <file...>`: Strip non-critical comments via native lexer to preview token reductions (with `--distill` collapsing long bodies).
+- `pilah managed-agent --id <id> --description <desc> [--tools ...] [--allowlist ...]`: Generate a domain-allowlisted remote managed-agent YAML manifest.
 
 ### Analysis & Tasks
 - `pilah inspect <workspace>`: Build or update the incremental code graph for a project and display coverage statistics.

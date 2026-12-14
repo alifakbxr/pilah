@@ -58,6 +58,7 @@ export function recommendSkillGuidance(payload,baseDir,{throwErrors=false,onStat
   const taskState=saved.status==='found'?saved.task:null;
   const checkpoint=taskState?.latest_checkpoint;
   const recovery=taskState?null:recoveryStatus(store,workspaceId,{conversationId}).checkpoint;
+  if(isTrivialPromptFastPath(latestInput)&&!taskState&&!recovery){report('trivial_fast_path');return{}}
   const continuity=[taskState?.goal||recovery?.task_summary,taskState?.phase,
    checkpoint?.next_action||recovery?.next_steps?.[0],
    ...(Array.isArray(checkpoint?.pending)?checkpoint.pending.slice(0,3):[]),

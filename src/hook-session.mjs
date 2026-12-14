@@ -6,7 +6,7 @@ import { Store } from './storage.mjs';
 import { recordHookObservation } from './hook-ledger.mjs';
 import { writeRuntimeStatus } from './hook-status.mjs';
 
-export const ALWAYS_ON_POLICY = '[PILAH Always-On] Active.\n• Simple edit: Native first; zero calls.\n• Cross-file risk: one scoped pilah_context call through call_mcp_tool (workspace=<trusted project>). All tools are lazy; check /mcp cached schema first.\n• Guardrails: No chains without new evidence. Cite trace for claims; local PASS is not E2E.';
+export const ALWAYS_ON_POLICY = '[PILAH] Native first; zero calls for simple edits. Cross-file risk: one scoped pilah_context call through call_mcp_tool (workspace=<trusted project>). All tools are lazy. No chains without new evidence; cite trace.';
 
 export function writeJsonSecure(filePath, obj) {
   const dir = path.dirname(filePath);
