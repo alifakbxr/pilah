@@ -47,7 +47,7 @@ const RESOURCES = [
   {uri:'pilah://tokens/session',name:'PILAH Session Diagnostics',description:'Local session event counts only; model token totals require official Antigravity CLI JSON output.',mimeType:'application/json'},
   {uri:'pilah://workspace/summary',name:'PILAH Workspace Summary',description:'Active workspace graph coverage and estimated source inventory; not model token usage.',mimeType:'application/json'},
   {uri:'pilah://side-questions',name:'PILAH Side Questions',description:'Recorded Antigravity side questions (/btw) and exploration notes.',mimeType:'application/json'},
-  {uri:STATUS_APP_URI,name:'PILAH Inline Status',description:'Lightweight inline status view for PILAH runtime state; no external network or raw prompts.',mimeType:STATUS_APP_MIME},
+  {uri:STATUS_APP_URI,name:'PILAH Inline Status',description:'Lightweight interactive inline status view for PILAH runtime state; no external network or raw prompts.',mimeType:STATUS_APP_MIME,_meta:{ui:{prefersBorder:false}}},
 ];
 
 function normalizeWorkspaceKey(value){
