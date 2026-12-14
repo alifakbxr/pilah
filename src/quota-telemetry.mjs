@@ -69,6 +69,10 @@ export function computeQuotaEfficiency({
   weeklyAfter = null,
   fiveHourBefore = null,
   fiveHourAfter = null,
+  weeklyResetBefore = null,
+  weeklyResetAfter = null,
+  fiveHourResetBefore = null,
+  fiveHourResetAfter = null,
   acceptedTasks = 0,
   uncachedInputTokens = null,
   cacheReadTokens = null,
@@ -81,8 +85,17 @@ export function computeQuotaEfficiency({
   const wB = num(weeklyBefore), wA = num(weeklyAfter);
   const fB = num(fiveHourBefore), fA = num(fiveHourAfter);
 
-  const weeklyDelta = (wB !== null && wA !== null) ? Number((wB - wA).toFixed(6)) : 'UNKNOWN';
-  const fiveHourDelta = (fB !== null && fA !== null) ? Number((fB - fA).toFixed(6)) : 'UNKNOWN';
+  const weeklyReset = (wB !== null && wA !== null && wA > wB) ||
+    (typeof weeklyResetBefore === 'string' && typeof weeklyResetAfter === 'string' && weeklyResetBefore !== weeklyResetAfter);
+  const fiveHourReset = (fB !== null && fA !== null && fA > fB) ||
+    (typeof fiveHourResetBefore === 'string' && typeof fiveHourResetAfter === 'string' && fiveHourResetBefore !== fiveHourResetAfter);
+
+  const weeklyDelta = weeklyReset
+    ? 'RESET'
+    : ((wB !== null && wA !== null) ? Number((wB - wA).toFixed(6)) : 'UNKNOWN');
+  const fiveHourDelta = fiveHourReset
+    ? 'RESET'
+    : ((fB !== null && fA !== null) ? Number((fB - fA).toFixed(6)) : 'UNKNOWN');
 
   const tasks = Number.isInteger(acceptedTasks) && acceptedTasks > 0 ? acceptedTasks : 0;
   const usableWeeklyDelta = typeof weeklyDelta === 'number' && weeklyDelta > 0 ? weeklyDelta : null;
@@ -124,19 +137,23 @@ export function readQuotaTelemetry(baseDir = dataDir()) {
   const target = path.join(path.resolve(baseDir), QUOTA_FILE);
   try {
     const st = fs.lstatSync(target);
-    if (st.isSymbolicLink() || !st.isFile() || st.size > MAX_BYTES) return { schema: 'pilah-quota-telemetry-v1', entries: [] };
+    if (st.isSymbolicLink() || !st.isFile() || st.size > MAX_BYTES) return { schema: 'pilah-quota-telemetry-v1', entries: [], status: 'invalid' };
     const parsed = JSON.parse(fs.readFileSync(target, 'utf8'));
     if (parsed?.schema !== 'pilah-quota-telemetry-v1' || !Array.isArray(parsed.entries)) {
-      return { schema: 'pilah-quota-telemetry-v1', entries: [] };
+      return { schema: 'pilah-quota-telemetry-v1', entries: [], status: 'invalid' };
     }
     return parsed;
-  } catch {
-    return { schema: 'pilah-quota-telemetry-v1', entries: [] };
+  } catch (err) {
+    if (err?.code === 'ENOENT') return { schema: 'pilah-quota-telemetry-v1', entries: [] };
+    return { schema: 'pilah-quota-telemetry-v1', entries: [], status: 'corrupted' };
   }
 }
 
 export function recordQuotaSnapshot(baseDir = dataDir(), entry = {}) {
   const current = readQuotaTelemetry(baseDir);
+  if (current.status === 'corrupted' || current.status === 'invalid') {
+    throw new Error(`Refusing to overwrite ${current.status} quota telemetry file`);
+  }
   const sanitized = {
     id: randomUUID(),
     timestamp: new Date().toISOString(),
@@ -147,7 +164,9 @@ export function recordQuotaSnapshot(baseDir = dataDir(), entry = {}) {
     conversation_hash: entry.conversationId ? sha256(String(entry.conversationId)).slice(0, 16) : null,
     model_group: typeof entry.modelGroup === 'string' ? entry.modelGroup.slice(0, 64) : 'Gemini Models',
     weekly_remaining_pct: typeof entry.weeklyRemainingPct === 'number' ? entry.weeklyRemainingPct : null,
+    weekly_reset_time: typeof entry.weeklyResetTime === 'string' ? entry.weeklyResetTime.slice(0, 40) : null,
     five_hour_remaining_pct: typeof entry.fiveHourRemainingPct === 'number' ? entry.fiveHourRemainingPct : null,
+    five_hour_reset_time: typeof entry.fiveHourResetTime === 'string' ? entry.fiveHourResetTime.slice(0, 40) : null,
     uncached_input_tokens: typeof entry.uncachedInputTokens === 'number' ? entry.uncachedInputTokens : null,
     cache_read_tokens: typeof entry.cacheReadTokens === 'number' ? entry.cacheReadTokens : null,
     output_tokens: typeof entry.outputTokens === 'number' ? entry.outputTokens : null,
@@ -191,6 +210,10 @@ export function summarizeQuotaByAccountAndGroup(baseDir = dataDir()) {
       weeklyAfter: last?.weekly_remaining_pct,
       fiveHourBefore: first?.five_hour_remaining_pct,
       fiveHourAfter: last?.five_hour_remaining_pct,
+      weeklyResetBefore: first?.weekly_reset_time,
+      weeklyResetAfter: last?.weekly_reset_time,
+      fiveHourResetBefore: first?.five_hour_reset_time,
+      fiveHourResetAfter: last?.five_hour_reset_time,
       acceptedTasks: totalAccepted,
       uncachedInputTokens: last?.uncached_input_tokens,
       cacheReadTokens: last?.cache_read_tokens

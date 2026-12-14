@@ -11,6 +11,7 @@ import { Engine } from '../src/engine.mjs';
 import { STATUS_APP_URI, STATUS_APP_MIME, renderStatusAppHtml, buildStatusSnapshot } from '../src/mcp-status-app.mjs';
 import { handleSessionHookEvent } from '../src/hook-session.mjs';
 import { readRuntimeStatus } from '../src/hook-status.mjs';
+import { computeQuotaEfficiency, readQuotaTelemetry, recordQuotaSnapshot } from '../src/quota-telemetry.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -165,4 +166,35 @@ test('PreInvocation hook persists task complexity without storing raw prompts', 
   } finally {
     fs.rmSync(temp, { recursive: true, force: true });
   }
+});
+
+test('quota telemetry detects reset windows and refuses to overwrite corrupted files', () => {
+  const eff = computeQuotaEfficiency({
+    weeklyBefore: 4.73,
+    weeklyAfter: 100,
+    fiveHourBefore: 20,
+    fiveHourAfter: 100,
+    weeklyResetBefore: '2026-12-14T00:00:00Z',
+    weeklyResetAfter: '2026-12-21T00:00:00Z',
+    acceptedTasks: 2,
+  });
+  assert.equal(eff.weekly_quota_delta, 'RESET');
+  assert.equal(eff.five_hour_quota_delta, 'RESET');
+  assert.equal(eff.quota_per_accepted_task, null);
+
+  const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'pilah-quota-corrupt-'));
+  try {
+    fs.writeFileSync(path.join(temp, 'quota-telemetry.json'), '{bad json');
+    const read = readQuotaTelemetry(temp);
+    assert.equal(read.status, 'corrupted');
+    assert.throws(() => recordQuotaSnapshot(temp, { weeklyRemainingPct: 10 }), /Refusing to overwrite corrupted/);
+  } finally {
+    fs.rmSync(temp, { recursive: true, force: true });
+  }
+});
+
+test('hooks.json registers Stop lifecycle handler', () => {
+  const hooks = JSON.parse(fs.readFileSync(path.join(ROOT, 'hooks.json'), 'utf8'));
+  const stopHooks = hooks['pilah-session-telemetry']?.Stop;
+  assert.ok(Array.isArray(stopHooks) && stopHooks.length > 0, 'Stop hook must be registered in hooks.json');
 });
