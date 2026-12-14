@@ -2,9 +2,9 @@
 
 ## Scope and supported versions
 
-PILAH is actively developed on `main`. Security fixes are prioritized for the current maintained source and latest published release where applicable. Older versions are not guaranteed security updates. Check [releases](https://github.com/alifakbxr/pilah/releases), [build status](BUILD_STATUS.md), and the [release process](docs/RELEASE.md) before relying on a version; source availability is not proof of registry publication or security acceptance.
+PILAH is actively developed on `main`. Security fixes are prioritized for the current maintained source and latest published release where applicable. Older versions are not guaranteed security updates. Check [releases](https://github.com/alifakbxr/pilah/releases) before relying on a version; source availability is not proof of registry publication or security acceptance.
 
-See the [security architecture and privacy boundaries](docs/SECURITY.md) for details on workspace authorization, local storage, evidence integrity, and residual risks.
+See [Architecture & System Design](docs/architecture.md#4-security-trust--sandbox-boundaries) for details on workspace authorization, local storage, path traversal defense, and sandbox boundaries.
 
 ## Reporting a vulnerability
 
@@ -18,4 +18,4 @@ Please coordinate disclosure with maintainers and allow reasonable time to inves
 
 ## Security research
 
-Test only systems and workspaces you own or have explicit authorization to test. Avoid accessing other people's data, disrupting services, or modifying production environments. Rotate any exposed credentials immediately. For ordinary bugs and setup questions, see [SUPPORT.md](SUPPORT.md).
+Test only systems and workspaces you own or have explicit authorization to test. Avoid accessing other people's data, disrupting services, or modifying production environments. Rotate any exposed credentials immediately.

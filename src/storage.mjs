@@ -5,7 +5,7 @@ import os from 'node:os';
 import {dataDir,legacyDataDirs,sha256,safeArtifactPath,MAX_ARTIFACT_BYTES,realpathIfExists,readSafeBytesFile,getHomeDir,isSamePath,requireAuthorizedWorkspace} from './security.mjs';
 
 const DDL=fs.readFileSync(new URL('../schemas/database.sql',import.meta.url),'utf8');
-const SCHEMA_VERSION=3;
+const SCHEMA_VERSION=4;
 
 function splitSqlDefinitions(source){
   const parts=[];let start=0,depth=0,quote=null;
@@ -140,6 +140,31 @@ export class Store {
         }
       }
       this.db.exec(DDL);
+      this.db.exec('DROP INDEX IF EXISTS skill_usage_recent; DROP TABLE IF EXISTS skill_usage; DROP INDEX IF EXISTS skill_recommendation_recent; DROP TABLE IF EXISTS skill_recommendation_state;');
+      const taskActRow=this.db.prepare("SELECT sql FROM sqlite_master WHERE type='table' AND name='task_activity'").get();
+      if(taskActRow?.sql&&!taskActRow.sql.includes("'unknown'")){
+        this.db.exec(`
+          CREATE TABLE task_activity_v4 (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            task_id TEXT NOT NULL,
+            workspace_id TEXT NOT NULL,
+            conversation_id TEXT NOT NULL,
+            checkpoint_sequence INTEGER NOT NULL DEFAULT 0,
+            kind TEXT NOT NULL CHECK(kind IN ('file_read','file_write','terminal_command')),
+            tool_name TEXT NOT NULL,
+            target_hash TEXT NOT NULL,
+            outcome TEXT NOT NULL CHECK(outcome IN ('started','completed','failed','unknown')),
+            error_hash TEXT,
+            created_at TEXT NOT NULL,
+            FOREIGN KEY(task_id) REFERENCES tasks(id) ON DELETE CASCADE,
+            FOREIGN KEY(workspace_id) REFERENCES workspaces(id) ON DELETE CASCADE
+          );
+          INSERT INTO task_activity_v4 SELECT * FROM task_activity;
+          DROP TABLE task_activity;
+          ALTER TABLE task_activity_v4 RENAME TO task_activity;
+          CREATE INDEX IF NOT EXISTS task_activity_recent ON task_activity(task_id,created_at DESC);
+        `);
+      }
       for(const [table,columns] of DECLARED_COLUMNS){
         const current=new Set(this.db.prepare(`PRAGMA table_info("${table}")`).all().map(row=>row.name));
         const missing=columns.filter(column=>!current.has(column.name)).map(column=>column.name);
@@ -267,7 +292,7 @@ export class Store {
     const row=this.get('SELECT id FROM workspaces WHERE canonical_path=?',canonical);
     const tables=['revisions','files','nodes','edges','evidence','runs','incidents','hypotheses',
       'rca_experiments','telemetry','side_questions','artifact_versions','model_recovery_state',
-      'recovery_checkpoints','acceptance_plans','task_acceptance_plans','skill_usage','skill_recommendation_state','tasks','task_activity','task_reviews','task_verification_links'];
+      'recovery_checkpoints','acceptance_plans','task_acceptance_plans','tasks','task_activity','task_reviews','task_verification_links'];
     const counts={};
     for(const table of tables)counts[table]=row?this.get(`SELECT COUNT(*) AS n FROM ${table} WHERE workspace_id=?`,row.id)?.n||0:0;
     counts.task_agents=row?this.get('SELECT COUNT(*) AS n FROM task_agents a JOIN tasks t ON t.id=a.task_id WHERE t.workspace_id=?',row.id)?.n||0:0;
@@ -282,7 +307,7 @@ export class Store {
     if(!pre.registered)return {...pre,purged:false,reason:'Workspace has no stored records'};
     const tableOrder=['task_verification_links','task_reviews','task_acceptance_plans','acceptance_plans','revisions','files','nodes','edges','evidence',
       'runs','hypotheses','rca_experiments','incidents','telemetry','side_questions',
-      'artifact_versions','model_recovery_state','recovery_checkpoints','skill_usage','skill_recommendation_state','tasks','task_activity'];
+      'artifact_versions','model_recovery_state','recovery_checkpoints','tasks','task_activity'];
     this.transaction(()=>{
       for(const table of tableOrder)this.run(`DELETE FROM ${table} WHERE workspace_id=?`,pre.workspace_id);
       this.run('DELETE FROM workspaces WHERE id=?',pre.workspace_id);
@@ -290,57 +315,12 @@ export class Store {
     return {purged:true,deleted_rows:pre.total_rows,workspace_id:pre.workspace_id,
       limits:pre.limits,follow_up:'If necessary, separately delete files you explicitly retained outside the SQLite store.'};
   }
-  shouldInjectSkillRecommendation({workspaceId,conversationId,fingerprint}={}) {
-    if(typeof workspaceId!=='string'||!this.get('SELECT id FROM workspaces WHERE id=?',workspaceId))
-      throw new Error('Skill guidance requires a registered workspace');
-    if(typeof conversationId!=='string'||! /^[A-Za-z0-9._:-]{1,128}$/.test(conversationId))
-      throw new Error('Invalid conversation ID');
-    if(typeof fingerprint!=='string'||! /^[a-f0-9]{64}$/.test(fingerprint))
-      throw new Error('Invalid Skill recommendation fingerprint');
-    const previous=this.get('SELECT fingerprint,injection_count FROM skill_recommendation_state WHERE workspace_id=? AND conversation_id=?',workspaceId,conversationId);
-    if(previous?.fingerprint===fingerprint||(previous?.injection_count||0)>=8)return false;
-    this.run(`INSERT INTO skill_recommendation_state(workspace_id,conversation_id,fingerprint,injection_count,updated_at)
-      VALUES(?,?,?,?,?)
-      ON CONFLICT(workspace_id,conversation_id) DO UPDATE SET
-        fingerprint=excluded.fingerprint,injection_count=skill_recommendation_state.injection_count+1,updated_at=excluded.updated_at`,
-      workspaceId,conversationId,fingerprint,(previous?.injection_count||0)+1,new Date().toISOString());
-    this.run('DELETE FROM skill_recommendation_state WHERE workspace_id=? AND conversation_id NOT IN (SELECT conversation_id FROM skill_recommendation_state WHERE workspace_id=? ORDER BY updated_at DESC LIMIT 200)',workspaceId,workspaceId);
-    return true;
-  }
-  recordSkillUsage({workspaceId,skillName,source='unknown',observationEvidence}={}) {
-    if(typeof workspaceId!=='string'||!this.get('SELECT id FROM workspaces WHERE id=?',workspaceId))
-      throw new Error('Skill usage requires a registered workspace');
-    if(observationEvidence!=='host_observed_full_read')
-      throw new Error('Skill usage requires explicit host-observed full-read evidence');
-    const name=String(skillName||'').trim();
-    if(!name||name.length>128||name.includes('\r')||name.includes('\n')||name.includes('\0'))
-      throw new Error('Invalid Skill name');
-    const allowedSources=new Set(['workspace','personal-workspace','workspace-manifest','workspace-plugin','personal-plugin','global','global-manifest','user-agents','cli-only','legacy-ide','plugin-cli','plugin','manifest','unknown']);
-    if(!allowedSources.has(source))throw new Error('Invalid Skill source');
-    const normalized=name.toLowerCase();
-    const now=new Date().toISOString();
-    this.run(`INSERT INTO skill_usage(workspace_id,skill_name,source,usage_count,last_used_at)
-      VALUES(?,?,?,?,?)
-      ON CONFLICT(workspace_id,skill_name) DO UPDATE SET
-        source=excluded.source,
-        usage_count=MIN(skill_usage.usage_count+1,1000000),
-        last_used_at=excluded.last_used_at`,
-      workspaceId,normalized,source,1,now);
-    this.run('DELETE FROM skill_usage WHERE workspace_id=? AND skill_name NOT IN (SELECT skill_name FROM skill_usage WHERE workspace_id=? ORDER BY last_used_at DESC LIMIT 200)',workspaceId,workspaceId);
-    return this.get('SELECT skill_name,source,usage_count,last_used_at FROM skill_usage WHERE workspace_id=? AND skill_name=?',workspaceId,normalized);
-  }
-  getSkillUsage(workspaceId) {
-    if(typeof workspaceId!=='string'||!this.get('SELECT id FROM workspaces WHERE id=?',workspaceId))
-      return {};
-    const rows=this.all('SELECT skill_name,usage_count FROM skill_usage WHERE workspace_id=? ORDER BY last_used_at DESC LIMIT 200',workspaceId);
-    return Object.fromEntries(rows.map(row=>[row.skill_name,Math.min(1000,row.usage_count)]));
-  }
   recordTaskActivity({workspaceId,conversationId,kind,toolName,targetHash,outcome='completed',errorHash=null}={}) {
     if(!['file_read','file_write','terminal_command'].includes(kind))throw new Error('Invalid task activity kind');
     if(typeof conversationId!=='string'||! /^[A-Za-z0-9._:-]{4,128}$/.test(conversationId))return null;
     if(typeof targetHash!=='string'||! /^[a-f0-9]{64}$/.test(targetHash))return null;
     if(errorHash!==null&&(typeof errorHash!=='string'||! /^[a-f0-9]{64}$/.test(errorHash)))return null;
-    if(!['completed','failed'].includes(outcome))return null;
+    if(!['started','completed','failed','unknown'].includes(outcome))return null;
     const linked=this.get('SELECT a.task_id FROM task_agents a JOIN tasks t ON t.id=a.task_id WHERE a.conversation_id=? AND t.workspace_id=? AND a.status=\'active\'',conversationId,workspaceId);
     if(!linked)return null;
     const checkpoint=this.get('SELECT COALESCE(MAX(sequence),0) AS sequence FROM task_checkpoints WHERE task_id=?',linked.task_id);

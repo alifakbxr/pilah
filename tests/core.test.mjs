@@ -215,10 +215,10 @@ test('input schema validation blocks unknown, invalid and oversized arguments',(
 test('source graph persisted across engine restart',()=>withEngine((e,root)=>{
   const before=e.context({workspace:root});const st=new Store();try{const files=st.all('SELECT * FROM files WHERE workspace_id=?',before.workspace_id);assert.ok(files.length>=4)}finally{st.close()}
 }));
-test('PILAH mode defaults to on-demand and supports toggle/set',()=>{
+test('PILAH mode defaults to always-on and supports toggle/set',()=>{
   fixture();
   try{
-    assert.equal(getPilahMode(),'on-demand');
+    assert.equal(getPilahMode(),'always-on');
     assert.equal(setPilahMode('on-demand'),'on-demand');
     assert.equal(getPilahMode(),'on-demand');
     assert.equal(setPilahMode('always-on'),'always-on');
@@ -460,7 +460,7 @@ test('tokens: getSessionTokenUsage parses PLANNER_RESPONSE/USER_INPUT, skips sub
     // Traversal conversationId is rejected
     assert.equal(getSessionTokenUsage('../evil'),null);
 
-    // Hook persists active-session.json and takes precedence
+    // Hook persists active-session.json and injects Always-On policy by default
     const hookOut=handleHookEvent({
       hookEventName:'SessionStart',
       conversationId:'conv-main-111',
@@ -468,10 +468,10 @@ test('tokens: getSessionTokenUsage parses PLANNER_RESPONSE/USER_INPUT, skips sub
       workspacePaths:[state.root],
       cwd:state.root,
     },{baseDir:process.env.PILAH_DATA_DIR});
-    assert.deepEqual(hookOut,{}); // on-demand must not inject instruction tokens
-    setPilahMode('always-on');
-    const activeHook=handleHookEvent({hookEventName:'SessionStart',conversationId:'conv-main-111',transcriptPath:mainFile,workspacePaths:[state.root],cwd:state.root},{baseDir:process.env.PILAH_DATA_DIR});
-    assert.ok(Array.isArray(activeHook.injectSteps));
+    assert.ok(Array.isArray(hookOut.injectSteps));
+    setPilahMode('on-demand');
+    const quietHook=handleHookEvent({hookEventName:'SessionStart',conversationId:'conv-main-111',transcriptPath:mainFile,workspacePaths:[state.root],cwd:state.root},{baseDir:process.env.PILAH_DATA_DIR});
+    assert.deepEqual(quietHook,{}); // explicit on-demand must not inject instruction tokens
     const hookUsage=getSessionTokenUsage(null,{workspace:state.root,dataDirPath:process.env.PILAH_DATA_DIR});
     assert.equal(hookUsage.source,'active-session-hook');
     assert.equal(hookUsage.conversation_id,'conv-main-111');

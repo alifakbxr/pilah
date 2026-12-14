@@ -36,10 +36,15 @@ export function observeTaskToolEvent(store,workspaceId,root,payload){
   if(typeof command!=='string'||!command.trim()||command.length>2000)return {recorded:false,reason:'no_bounded_command'};
   kind='terminal_command';target=hash(command.trim().replace(/\s+/g,' '));
  }else return {recorded:false,reason:'unsupported_tool'};
+ const eventName=payload?.hookEventName||payload?.hook_event_name||'';
  const processStatus=TERMINAL_TOOLS.has(toolName)?nativeExitStatus(payload):null;
  const failed=Boolean(payload?.error||payload?.toolResponse?.error||payload?.toolCallResult?.error||processStatus==='failed');
+ let outcome='unknown';
+ if(failed)outcome='failed';
+ else if(eventName==='PreToolUse')outcome='started';
+ else if(TERMINAL_TOOLS.has(toolName))outcome=processStatus==='passed'?'completed':'unknown';
+ else if(eventName==='PostToolUse'||payload?.toolCallResult||payload?.toolResponse||payload?.result)outcome='completed';
  const errorValue=payload?.error||payload?.toolResponse?.error||payload?.toolCallResult?.error||(processStatus==='failed'?'native_process_exit_nonzero':'');
- const outcome=failed?'failed':'completed';
  const errorHash=failed?hash(typeof errorValue==='string'?errorValue:JSON.stringify(errorValue).slice(0,1000)):null;
  const result=store.recordTaskActivity({workspaceId,conversationId,kind,toolName:toolName.slice(0,80),targetHash:target,outcome,errorHash});
  return {recorded:Boolean(result),task_id:result?.task_id||null};

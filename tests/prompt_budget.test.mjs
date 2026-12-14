@@ -33,7 +33,7 @@ test('PILAH skill, rule and Always-On instruction have tight measured character 
  const skill=read('skills/pilah/SKILL.md'),rule=read('rules/AGENTS.md');
  assert.ok(skill.length<=3000,'Skill too large: '+skill.length+' chars');
  assert.ok(rule.length<=260,'Permanent rule too large: '+rule.length+' chars');
- assert.ok(ALWAYS_ON_POLICY.length<=350,'Always-On policy too large: '+ALWAYS_ON_POLICY.length+' chars');
+ assert.ok(ALWAYS_ON_POLICY.length<=225,'Always-On policy too large: '+ALWAYS_ON_POLICY.length+' chars');
  assert.match(skill,/0 calls/);
  assert.match(skill,/Second call only/);
  for(const name of ['pilah_context','pilah_impact','pilah_verify','pilah_evidence'])
@@ -47,18 +47,18 @@ test('PILAH skill, rule and Always-On instruction have tight measured character 
  assert.ok(estimateTokens(aggregate)<1000);
 });
 
-test('Default On-Demand emits no instruction; opt-in Always-On is short and occurs only on SessionStart',()=>{
+test('Default Always-On is short and occurs only on SessionStart; explicit On-Demand emits no instruction',()=>{
  const f=fixture();
  try{
   assert.equal(getCompactMode(),true);
   const payload={hookEventName:'SessionStart',conversationId:'budget-session-1234',workspacePaths:[f.root],cwd:f.root};
-  assert.deepEqual(handleHookEvent(payload,{baseDir:path.join(f.base,'data')}),{});
-  const settings=path.join(f.base,'home','.config','pilah','settings.json');
-  fs.mkdirSync(path.dirname(settings),{recursive:true});
-  fs.writeFileSync(settings,JSON.stringify({mode:'always-on'}));
   const start=handleHookEvent(payload,{baseDir:path.join(f.base,'data')});
   assert.equal(start.injectSteps[0].systemMessage.systemMessage,ALWAYS_ON_POLICY);
   assert.deepEqual(handleHookEvent({...payload,hookEventName:'PostToolUse'},{baseDir:path.join(f.base,'data')}),{});
+  const settings=path.join(f.base,'home','.config','pilah','settings.json');
+  fs.mkdirSync(path.dirname(settings),{recursive:true});
+  fs.writeFileSync(settings,JSON.stringify({mode:'on-demand'}));
+  assert.deepEqual(handleHookEvent(payload,{baseDir:path.join(f.base,'data')}),{});
   assert.equal(setCompactMode('off'),false);
   assert.equal(getCompactMode(),false);
   assert.equal(setCompactMode('on'),true);

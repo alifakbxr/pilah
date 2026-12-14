@@ -197,7 +197,96 @@ export function collectInstructionLearnings(store,workspaceId,revision){
    requires_user_approval:true,
    apply_automatically:false
   })),
-  reason:candidates.length?'User-saved decisions are candidates for project guidance only.':'No imperative project-rule decisions were saved in the latest completed task.'
+   reason:candidates.length?'User-saved decisions are candidates for project guidance only.':'No imperative project-rule decisions were saved in the latest completed task.'
+  };
+ }
+
+function safePatternText(value,max=140){
+ if(typeof value!=='string')return '';
+ const clean=value.trim().replace(/\s+/g,' ');
+ if(!clean||SECRET.test(clean))return '[redacted]';
+ return clean.slice(0,max);
+}
+
+export function aggregateFailurePatterns(store,workspaceId,{maxReviews=50,maxActivity=200,maxIncidents=50}={}){
+ if(!store||!workspaceId)return {status:'none',recurring_patterns:[],coach_proposals:[],scanned:{reviews:0,failed_activity:0,incidents:0},read_only:true};
+ const reviews=store.all('SELECT id,verdict,findings_json,created_at FROM task_reviews WHERE workspace_id=? ORDER BY created_at DESC LIMIT ?',workspaceId,maxReviews);
+ const failedActivity=store.all("SELECT kind,tool_name,target_hash,error_hash,created_at FROM task_activity WHERE workspace_id=? AND outcome='failed' ORDER BY created_at DESC LIMIT ?",workspaceId,maxActivity);
+ const incidents=store.all('SELECT id,title,root_cause,state,created_at FROM incidents WHERE workspace_id=? ORDER BY created_at DESC LIMIT ?',workspaceId,maxIncidents);
+
+ const counts=new Map();
+ const bump=(key,entry)=>{
+  const existing=counts.get(key);
+  if(existing){existing.count+=1;if(entry.latest_at>existing.latest_at)existing.latest_at=entry.latest_at;}
+  else counts.set(key,{...entry,count:1});
+ };
+
+ for(const r of reviews){
+  let findings=[];
+  try{findings=JSON.parse(r.findings_json||'[]')}catch{}
+  if(!Array.isArray(findings))continue;
+  for(const f of findings){
+   if(!f||typeof f!=='object')continue;
+   const crit=safePatternText(f.criterion_id||'unknown',64);
+   const mech=safePatternText(f.failure_mechanism||f.impact||'',100);
+   const filePath=safePatternText(f.path||'',120);
+   const key=`review:${crit}:${mech||filePath}`;
+   bump(key,{
+    source:'task_reviews',
+    criterion_id:crit,
+    path:filePath||null,
+    summary:mech||`Repeated review failure on ${crit}`,
+    latest_at:r.created_at||''
+   });
+  }
+ }
+
+ for(const a of failedActivity){
+  const kind=safePatternText(a.kind||'unknown',32);
+  const tool=safePatternText(a.tool_name||'unknown',64);
+  const errKey=safePatternText(a.error_hash||a.target_hash||'unknown',24);
+  const key=`activity:${kind}:${tool}:${errKey}`;
+  bump(key,{
+   source:'task_activity',
+   kind,
+   tool_name:tool,
+   summary:`Repeated failed ${kind} via ${tool}`,
+   latest_at:a.created_at||''
+  });
+ }
+
+ for(const inc of incidents){
+  const label=safePatternText(inc.root_cause||inc.title||'',120);
+  if(!label||label==='[redacted]')continue;
+  const key=`incident:${label.toLowerCase()}`;
+  bump(key,{
+   source:'incidents',
+   summary:label,
+   latest_at:inc.created_at||''
+  });
+ }
+
+ const recurring_patterns=[...counts.values()]
+  .filter(x=>x.count>=2)
+  .sort((a,b)=>b.count-a.count||b.latest_at.localeCompare(a.latest_at))
+  .slice(0,8);
+
+ const coach_proposals=recurring_patterns.map((p,index)=>({
+  index:index+1,
+  source:p.source,
+  occurrences:p.count,
+  proposal:`Add explicit guardrail in project instructions for recurring pattern (${p.count}x): ${p.summary}`,
+  suggested_target:'project-instructions',
+  requires_user_approval:true,
+  apply_automatically:false
+ }));
+
+ return {
+  status:recurring_patterns.length?'available':'none',
+  recurring_patterns,
+  coach_proposals,
+  scanned:{reviews:reviews.length,failed_activity:failedActivity.length,incidents:incidents.length},
+  read_only:true
  };
 }
 

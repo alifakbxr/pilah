@@ -8,19 +8,21 @@ import {nodeVersionManagerAdvisory} from '../src/node-runtime.mjs';
 import pkg from '../package.json' with {type:'json'};
 import {
   allowlistPath,settingsPath,getPilahMode,setPilahMode,getCompactMode,setCompactMode,
+  getAutoFilterMode,setAutoFilterMode,
   getAutoTrustMode,setAutoTrustMode,getArtifactAutoSnapshotMode,setArtifactAutoSnapshotMode,loadAllowlist,loadAntigravityWorkspaces,
   authorizeWorkspace,revokeWorkspace,dataDir,getHomeDir,requireAuthorizedWorkspace,isProtectedRoot,localAntigravityRpcUrl
 } from '../src/security.mjs';
 import {readOfficialAgyUsageFile} from '../src/tokens.mjs';
-import {diagnoseSkillDiscovery} from '../src/skill-discovery.mjs';
 import {scanConversationHistory,attachReportSize,formatConversationReport} from '../src/conversations.mjs';
 import {assessContextHealth} from '../src/context-health.mjs';
-import {routeWorkflow} from '../src/workflow-router.mjs';
 import {checkHost} from './host-check.mjs';
 import {readHookObservations} from '../src/hook-ledger.mjs';
-import {readSkillGuidanceStatus} from '../src/hook-status.mjs';
-import {filterToolOutput} from '../src/output-filter.mjs';
+import {readRuntimeStatus, listRuntimeSessions} from '../src/hook-status.mjs';
+import {filterToolOutput, readRawOutputForRecovery, maskToolOutputHistory} from '../src/output-filter.mjs';
+import {compressContextText} from '../src/context-compressor.mjs';
+import {distillCodeSlice} from '../src/context-slices.mjs';
 import {assessTaskIntegrity} from '../src/integrity-verifier.mjs';
+import {captureLiveAgyUsage, recordQuotaSnapshot, summarizeQuotaByAccountAndGroup} from '../src/quota-telemetry.mjs';
 
 // Treat active session metadata as untrusted local input: no symlinks,
 // oversized data or non-object payloads. This may describe a *different*
@@ -39,22 +41,26 @@ function print(obj){process.stdout.write(JSON.stringify(obj,null,2)+'\n')}
 if(!cmd||['help','--help','-h'].includes(cmd)){
   console.log(`PILAH CLI - Project Intelligence, Logic, Analysis & Handoffs\n
 Commands:\n  doctor [--public]          inspect runtime, workspace trust and mode (redacted sharing option)
+  status [--json] [--conversation ID] show current runtime state (session-isolated when --conversation is set)
+  activity [--limit 20] [--conversation ID] show recent runtime sessions and event ledger
+  trace [--limit 20] [--conversation ID] alias for activity
   hooks [--limit 15]         show live hook pipeline summary and recent metadata-only events
-  filter [--kind auto|git_status|git_diff|test_output|build_log|search_output|generic] [--max-lines 80] [--json] compress verbose stdin/file tool output while preserving errors
+  filter [--kind auto|git_status|git_diff|git_log|test_output|build_log|search_output|file_listing|package_meta|json_output|generic] [--command cmd] [--tee] [--raw id] [--compress] [--level light|standard|dense] [--mask-history] [--max-lines 80] [--json] compress verbose stdin/file tool output, prose instructions, or JSON turn histories while preserving errors/code
   integrity <workspace> <task_id> [--complexity low|medium|high] run 4-layer deterministic & behavioral task integrity assessment
   host-check                 explicitly validate CLI and plugin listing; NOT live IDE acceptance
-  mode [always-on|on-demand|status] get or set active PILAH mode (default: on-demand)
+  mode [always-on|on-demand|status] get or set active PILAH mode (default: always-on)
   toggle                     switch between always-on and on-demand
   compact [on|off|toggle|status] get, set, or toggle PILAH Compact mode
+  autofilter [on|off|toggle|status] opt-in PreToolUse auto-compression for noisy test/git commands (default: off)
   autotrust [antigravity-trust|active-only|project-markers|off] get or set Antigravity workspace auto-trust policy
   allow <absolute-workspace> authorize one project manually
   revoke <absolute-workspace> revoke one project
   inspect <workspace>        index project & show code graph coverage
   export-redacted            print privacy-safe aggregate SQLite diagnostics (no workspace paths or text)
   tokens [--json] [--limit 10] [--conversation ID] [--include-subagents] [--usage-file output.json] read all Antigravity conversation usage locally
+  quota [snapshot|report] [--live] [--account-label name] [--tier free|pro|ultra] [--model id] [--effort level] [--weekly pct] [--5h pct] [--accepted-tasks n] local-first quota telemetry
   context-health --conversation ID [--milestone-complete] read-only milestone advice (no recurring hook)
-  route --profile economy|balanced|deep-review --task simple|cross-file|change-impact|verification|recovery [--risk low|medium|high|critical] [--uncertain] [--unknown-scope] non-executing native-first recommendation
-  skeleton <workspace> <file...>   strip comments via lexer and estimate preview size reduction
+  skeleton [--distill] <workspace> <file...> strip comments via lexer (and distill long bodies with --distill)
   context <workspace> <query> query symbols and feature relations
   impact <workspace> [paths...] analyze impact & calculate tokens affected
   plan <workspace> [criterion ...] suggest native checks
@@ -67,6 +73,8 @@ Commands:\n  doctor [--public]          inspect runtime, workspace trust and mod
   privacy status <workspace> inspect local workspace-scoped SQLite retention
   privacy purge <workspace> --confirm-purge  delete only stored rows for that trusted workspace
   refresh [serverName]       hot-reload PILAH MCP server via Antigravity Language Server RPC
+  status [--json]            get current PILAH runtime state and activity
+  statusline                 render CLI statusline indicator for agy integration
   stats                      view install metrics, clone traffic & unique users from GitHub
   mcp                        start PILAH stdio server via src/mcp.mjs`);process.exit(0);
 }
@@ -75,11 +83,78 @@ try{
     if(argv.length)throw Error('Usage: pilah export-redacted');
     print(exportRedacted());
   }
+  else if(cmd==='status'){
+    const convIdx=argv.indexOf('--conversation');
+    const conversationId=convIdx>=0?argv[convIdx+1]:null;
+    const runtime=readRuntimeStatus(dataDir(),{conversationId});
+    if(argv.includes('--json')){
+      print(runtime||{state:'Unknown',activity:'No observed runtime activity',duration_ms:null,updated_at:null});
+    }else{
+      const r=runtime||{state:'Unknown',activity:'No observed runtime activity'};
+      process.stdout.write(`PILAH Runtime Status: ${r.state}${r.activity?' ('+r.activity+')':''}\nUpdated: ${r.updated_at||'N/A'}\n`);
+    }
+  }
+  else if(cmd==='activity'||cmd==='trace'){
+    const limitIdx=argv.indexOf('--limit');
+    const limit=limitIdx>=0?Math.max(1,Math.min(100,Number(argv[limitIdx+1])||20)):20;
+    const convIdx=argv.indexOf('--conversation');
+    const conversationId=convIdx>=0?argv[convIdx+1]:null;
+    const base=dataDir();
+    print({
+      mode:getPilahMode(),
+      current:readRuntimeStatus(base,{conversationId})||{state:'Unknown',activity:'No observed runtime activity'},
+      sessions:listRuntimeSessions(base,{limit:10}),
+      events:readHookObservations(base,{conversationId,limit})
+    });
+  }
+  else if(cmd==='statusline'){
+    let cliInput = {};
+    try {
+      if (!process.stdin.isTTY) {
+        const raw = fs.readFileSync(0, 'utf8').trim();
+        if (raw) cliInput = JSON.parse(raw);
+      }
+    } catch {}
+    const convId = cliInput.conversation_id || cliInput.conversationId || null;
+    const runtime = readRuntimeStatus(dataDir(), { conversationId: convId }) || { state: 'Unknown', activity: 'No observed runtime activity' };
+    const termWidth = Number.isInteger(cliInput.terminal_width) ? cliInput.terminal_width : 100;
+    const state = runtime.state || 'Unknown';
+    const activity = runtime.activity ? ` · ${runtime.activity}` : '';
+    const dur = runtime.duration_ms != null ? ` (${runtime.duration_ms}ms)` : '';
+    let out;
+    if (termWidth < 60) {
+      out = `[PILAH] ${state}`;
+    } else if (termWidth < 100 && activity.length > 30) {
+      out = `[PILAH] ⚡ ${state}${activity.slice(0, 30)}…${dur}`;
+    } else {
+      const icon = state === 'Idle' || state === 'Enabled' || state === 'Completed' || state === 'Waiting' ? '🟢' : state === 'Error' || state === 'Degraded' ? '🔴' : state === 'Unknown' || state === 'Disabled' ? '⚪' : '⚡';
+      out = `[PILAH] ${icon} ${state}${activity}${dur}`;
+    }
+    process.stdout.write(out + '\n');
+  }
+  else if(cmd==='autofilter'){
+    const sub=argv[0]||'status';
+    if(sub==='status'){
+      print({auto_filter:getAutoFilterMode(),compact:getCompactMode(),active:getAutoFilterMode()&&getCompactMode(),note:'Opt-in PreToolUse compression for noisy single commands (git status/diff, npm test, node --test, pytest, go test, cargo test) when compact mode is also on.'});
+    }else{
+      const next=setAutoFilterMode(sub);
+      print({auto_filter:next,compact:getCompactMode(),active:next&&getCompactMode(),settings_path:settingsPath()});
+    }
+  }
   else if(cmd==='filter'){
-    let kind='auto',maxLines=80,maxChars=6000,asJson=false,filePath=null;
+    let kind='auto',command='',maxLines=80,maxChars=6000,asJson=false,filePath=null,rawId=null,useTee=false,compress=false,level='standard',maskHistory=false;
     for(let i=0;i<argv.length;i++){
       if(argv[i]==='--kind'&&argv[i+1])kind=argv[++i];
       else if(argv[i].startsWith('--kind='))kind=argv[i].slice(7);
+      else if(argv[i]==='--command'&&argv[i+1])command=argv[++i];
+      else if(argv[i].startsWith('--command='))command=argv[i].slice(10);
+      else if(argv[i]==='--raw'&&argv[i+1])rawId=argv[++i];
+      else if(argv[i].startsWith('--raw='))rawId=argv[i].slice(6);
+      else if(argv[i]==='--tee')useTee=true;
+      else if(argv[i]==='--compress')compress=true;
+      else if(argv[i]==='--mask-history')maskHistory=true;
+      else if(argv[i]==='--level'&&argv[i+1])level=argv[++i];
+      else if(argv[i].startsWith('--level='))level=argv[i].slice(8);
       else if(argv[i]==='--max-lines'&&argv[i+1])maxLines=Number(argv[++i]);
       else if(argv[i].startsWith('--max-lines='))maxLines=Number(argv[i].slice(12));
       else if(argv[i]==='--max-chars'&&argv[i+1])maxChars=Number(argv[++i]);
@@ -87,10 +162,26 @@ try{
       else if(argv[i]==='--json')asJson=true;
       else if(!argv[i].startsWith('-')&&!filePath)filePath=argv[i];
     }
-    const raw=filePath?fs.readFileSync(filePath,'utf8'):fs.readFileSync(0,'utf8');
-    const filtered=filterToolOutput(raw,{kind,maxLines,maxChars});
-    if(asJson)print(filtered);
-    else process.stdout.write(filtered.output+'\n');
+    if(rawId){
+      const rawOut=readRawOutputForRecovery(rawId,{teeDir:path.join(dataDir(),'raw_output')});
+      process.stdout.write(rawOut+(rawOut.endsWith('\n')?'':'\n'));
+    }else if(maskHistory){
+      const raw=filePath?fs.readFileSync(filePath,'utf8'):fs.readFileSync(0,'utf8');
+      const turns=JSON.parse(raw);
+      const masked=maskToolOutputHistory(turns);
+      print(masked);
+    }else if(compress){
+      const raw=filePath?fs.readFileSync(filePath,'utf8'):fs.readFileSync(0,'utf8');
+      const compressed=compressContextText(raw,{level,maxChars});
+      if(asJson)print(compressed);
+      else process.stdout.write(compressed.output+'\n');
+    }else{
+      const raw=filePath?fs.readFileSync(filePath,'utf8'):fs.readFileSync(0,'utf8');
+      const teeDir=useTee?path.join(dataDir(),'raw_output'):null;
+      const filtered=filterToolOutput(raw,{kind,command,maxLines,maxChars,teeDir});
+      if(asJson)print(filtered);
+      else process.stdout.write(filtered.output+'\n');
+    }
   }
   else if(cmd==='integrity'){
     let complexity='medium';
@@ -114,19 +205,17 @@ try{
     const limit=limitIdx>=0?Math.max(1,Math.min(50,Number(argv[limitIdx+1])||15)):15;
     const base=dataDir();
     const events=readHookObservations(base,{limit});
-    const guidance=readSkillGuidanceStatus(base);
     const counts={SessionStart:0,PreInvocation:0,PreToolUse:0,PostToolUse:0,PostInvocation:0};
     for(const e of events)if(Object.hasOwn(counts,e.event))counts[e.event]++;
     const desc={
       SessionStart:'Injected Always-On policy & initialized session',
-      PreInvocation:'Refreshed turn heartbeat & evaluated Skill routing',
+      PreInvocation:'Refreshed turn heartbeat',
       PreToolUse:'Recorded pre-command test baseline',
       PostToolUse:'Logged metadata-only tool activity & test correlation',
       PostInvocation:'Completed turn heartbeat'
     };
     print({
       mode:getPilahMode(),
-      skill_guidance_status:guidance?.status||'unknown',
       stage_counts:counts,
       recent_events:events.map(e=>({timestamp:e.timestamp,event:e.event,tool:e.tool_name||null,outcome:e.outcome,process:desc[e.event]||'Observed lifecycle event'}))
     });
@@ -154,12 +243,13 @@ try{
       ...(shared?{}:{node_binary:process.execPath,...nodeVersionManagerAdvisory(process.execPath)}),
       mode:getPilahMode(),
       compact_mode:getCompactMode()?'enabled':'disabled',
+      auto_filter:getAutoFilterMode()?'enabled':'disabled',
+      ...(getAutoFilterMode()?{}:{auto_filter_advisory:'Layer B command compression is inactive. Run "pilah autofilter on" to compress noisy test/git outputs (70-83% reduction).'}),
       artifact_auto_snapshot:getArtifactAutoSnapshotMode()?'enabled':'disabled',
       auto_trust:getAutoTrustMode(),
       ...(shared?{allowed_workspace_count:allowed.length,antigravity_workspace_count:ide.length}:{settings:settingsPath(),data_dir:dataDir(),allowlist:allowlistPath(),allowed_workspaces:allowed,antigravity_workspaces:ide}),
       ignored_protected_grants:loadAllowlist().filter(isProtectedRoot).length,
       host_validation:{status:'not_checked',next_step:'Run node scripts/pilah.mjs host-check for an explicit native CLI preflight.'},
-      skill_discovery:diagnoseSkillDiscovery(),
       session_usage:{status:'not_collected',reason:'Doctor does not read internal conversation transcripts.'},
       network:'no outbound requests',
       shell_execution:'disabled',
@@ -254,19 +344,41 @@ try{
       print({error:'Failed to fetch GitHub traffic stats',details:err.message});
     }
   }
-  else if(cmd==='route'){
-    const q={};
-    for(let i=0;i<argv.length;i++){
-      const arg=argv[i];
-      if(arg==='--profile'||arg==='--task'||arg==='--risk'){
-        if(!argv[i+1])throw new Error('Missing route value: '+arg);
-        q[arg.slice(2)]=argv[++i];
-      }else if(arg==='--uncertain')q.uncertainty=true;
-      else if(arg==='--unknown-scope')q.scopeKnown=false;
-      else if(arg==='--named-evidence')q.hasNamedEvidence=true;
-      else throw new Error('Unknown route option: '+arg);
+  else if(cmd==='quota'){
+    const sub=argv[0]||'report';
+    if(sub==='report'){
+      print(summarizeQuotaByAccountAndGroup(dataDir()));
+    }else if(sub==='snapshot'){
+      const live=argv.includes('--live');
+      const val=flag=>{const i=argv.indexOf(flag);return i>=0&&argv[i+1]?argv[i+1]:null};
+      const accountLabel=val('--account-label')||'default';
+      const planTier=val('--tier')||'unknown';
+      const model=val('--model');
+      const effort=val('--effort');
+      const acceptedTasks=Number(val('--accepted-tasks')||0);
+      if(live){
+        const groups=captureLiveAgyUsage();
+        const saved=groups.map(g=>recordQuotaSnapshot(dataDir(),{
+          accountLabel,planTier,model,effort,acceptedTasks,
+          modelGroup:g.group,
+          weeklyRemainingPct:g.weekly_remaining_pct,
+          fiveHourRemainingPct:g.five_hour_remaining_pct,
+          source:'agy_usage_json'
+        }));
+        print({status:'recorded',groups:saved});
+      }else{
+        const w=val('--weekly'),f=val('--5h');
+        const saved=recordQuotaSnapshot(dataDir(),{
+          accountLabel,planTier,model,effort,acceptedTasks,
+          weeklyRemainingPct:w!==null?Number(w):null,
+          fiveHourRemainingPct:f!==null?Number(f):null,
+          source:'manual'
+        });
+        print({status:'recorded',snapshot:saved});
+      }
+    }else{
+      throw new Error('Usage: pilah quota [snapshot|report] ...');
     }
-    print(routeWorkflow(q));
   }
   else if(cmd==='context-health'){
     let conversationId=null,milestoneComplete=false;
@@ -322,9 +434,14 @@ try{
       if(cmd==='inspect'){result=engine.context({workspace:argv[0]});}
 
       else if(cmd==='skeleton'){
-        const workspace=argv[0];
-        const files=argv.slice(1);
+        const distillFlag=argv.includes('--distill');
+        const pos=argv.filter(a=>a!=='--distill');
+        const workspace=pos[0];
+        const files=pos.slice(1);
         result=engine.context({workspace,action:'skeleton',files});
+        if(distillFlag&&Array.isArray(result.files)){
+          result.files=result.files.map(item=>item.skeleton?{...item,distilled:distillCodeSlice(item.skeleton,{maxLines:40})}:item);
+        }
       }
       else if(cmd==='context')result=engine.context({workspace:argv[0],action:'query',query:argv.slice(1).join(' ')});
       else if(cmd==='impact')result=engine.impact({workspace:argv[0],changed:argv.slice(1)});

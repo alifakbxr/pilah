@@ -3,7 +3,7 @@
   "tools": [
     {
       "name": "pilah_context",
-      "description": "Graph",
+      "description": "Code graph context",
       "inputSchema": {
         "type": "object",
         "additionalProperties": false,
@@ -23,11 +23,13 @@
               "batch_query",
               "instructions",
               "plan",
+              "assemble",
               "slices",
               "freshness",
               "tokens",
               "skeleton",
-              "orchestration"
+              "orchestration",
+              "compact_continuity"
             ],
             "default": "inspect"
           },
@@ -61,8 +63,7 @@
               "workstreams": {
                 "type": "array",
                 "items": {
-                  "type": "string",
-                  "maxLength": 120
+                  "type": "string"
                 },
                 "maxItems": 30
               },
@@ -96,14 +97,12 @@
             }
           },
           "query": {
-            "type": "string",
-            "maxLength": 4000
+            "type": "string"
           },
           "queries": {
             "type": "array",
             "items": {
-              "type": "string",
-              "maxLength": 160
+              "type": "string"
             },
             "maxItems": 6
           },
@@ -111,6 +110,11 @@
             "type": "integer",
             "minimum": 1,
             "maximum": 40
+          },
+          "budget_tokens": {
+            "type": "integer",
+            "minimum": 250,
+            "maximum": 8000
           },
           "history_scope": {
             "type": "string",
@@ -125,28 +129,21 @@
             "maximum": 10
           },
           "file": {
-            "type": "string",
-            "maxLength": 500
+            "type": "string"
           },
           "files": {
             "type": "array",
             "items": {
-              "type": "string",
-              "maxLength": 500
+              "type": "string"
             },
             "maxItems": 20
-          },
-          "budget_tokens": {
-            "type": "integer",
-            "minimum": 250,
-            "maximum": 8000
           }
         }
       }
     },
     {
       "name": "pilah_impact",
-      "description": "Impact",
+      "description": "Cross-file impact",
       "inputSchema": {
         "type": "object",
         "additionalProperties": false,
@@ -155,14 +152,12 @@
         ],
         "properties": {
           "workspace": {
-            "type": "string",
-            "maxLength": 1024
+            "type": "string"
           },
           "changed": {
             "type": "array",
             "items": {
-              "type": "string",
-              "maxLength": 500
+              "type": "string"
             },
             "maxItems": 200
           },
@@ -175,15 +170,14 @@
             "type": "boolean"
           },
           "cursor": {
-            "type": "string",
-            "maxLength": 96
+            "type": "string"
           }
         }
       }
     },
     {
       "name": "pilah_verify",
-      "description": "Verify",
+      "description": "Verify evidence",
       "inputSchema": {
         "type": "object",
         "additionalProperties": false,
@@ -213,6 +207,16 @@
               "type": "string"
             }
           },
+          "worker_name": {
+            "type": "string"
+          },
+          "artifact": {
+            "type": "string"
+          },
+          "allow_stale": {
+            "type": "boolean",
+            "description": "stale reports never pass"
+          },
           "persist_plan": {
             "type": "boolean"
           },
@@ -237,18 +241,6 @@
                   ],
                   "properties": {
                     "id": {
-                      "type": "string"
-                    },
-                    "artifact": {
-                      "type": "string"
-                    },
-                    "test_name": {
-                      "type": "string"
-                    },
-                    "blocked": {
-                      "type": "boolean"
-                    },
-                    "reason": {
                       "type": "string"
                     },
                     "given": {
@@ -287,28 +279,30 @@
                     },
                     "source_revision": {
                       "type": "string"
+                    },
+                    "artifact": {
+                      "type": "string"
+                    },
+                    "test_name": {
+                      "type": "string"
+                    },
+                    "blocked": {
+                      "type": "boolean"
+                    },
+                    "reason": {
+                      "type": "string"
                     }
                   }
                 }
               ]
             }
-          },
-          "worker_name": {
-            "type": "string"
-          },
-          "artifact": {
-            "type": "string"
-          },
-          "allow_stale": {
-            "type": "boolean",
-            "description": "stale reports never pass"
           }
         }
       }
     },
     {
       "name": "pilah_evidence",
-      "description": "Tasks",
+      "description": "Task checkpoints",
       "inputSchema": {
         "type": "object",
         "additionalProperties": false,
@@ -434,6 +428,40 @@
           "parent_conversation_id": {
             "type": "string"
           },
+          "role": {
+            "type": "string",
+            "enum": [
+              "worker",
+              "reviewer"
+            ]
+          },
+          "progress_log": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "done_so_far",
+              "still_broken",
+              "next_step",
+              "remember_next_time"
+            ],
+            "properties": {
+              "done_so_far": {
+                "type": "string"
+              },
+              "still_broken": {
+                "type": "string"
+              },
+              "next_step": {
+                "type": "string"
+              },
+              "remember_next_time": {
+                "type": "string"
+              }
+            }
+          },
+          "audit": {
+            "type": "object"
+          },
           "question": {
             "type": "string"
           },
@@ -459,20 +487,6 @@
             "items": {
               "type": "string"
             }
-          },
-          "artifact_name": {
-            "type": "string"
-          },
-          "artifact_path": {
-            "type": "string"
-          },
-          "v1": {
-            "type": "integer",
-            "minimum": 0
-          },
-          "v2": {
-            "type": "integer",
-            "minimum": 1
           },
           "decisions": {
             "type": "array",
@@ -518,39 +532,19 @@
             "minimum": 0,
             "maximum": 20
           },
-          "role": {
-            "type": "string",
-            "enum": [
-              "worker",
-              "reviewer"
-            ]
+          "artifact_name": {
+            "type": "string"
           },
-          "progress_log": {
-            "type": "object",
-            "additionalProperties": false,
-            "required": [
-              "done_so_far",
-              "still_broken",
-              "next_step",
-              "remember_next_time"
-            ],
-            "properties": {
-              "done_so_far": {
-                "type": "string"
-              },
-              "still_broken": {
-                "type": "string"
-              },
-              "next_step": {
-                "type": "string"
-              },
-              "remember_next_time": {
-                "type": "string"
-              }
-            }
+          "artifact_path": {
+            "type": "string"
           },
-          "audit": {
-            "type": "object"
+          "v1": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "v2": {
+            "type": "integer",
+            "minimum": 1
           }
         }
       }

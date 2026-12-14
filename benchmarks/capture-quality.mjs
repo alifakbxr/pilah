@@ -9,7 +9,17 @@ const ERROR_TYPES=Object.freeze([
   [/a tool required the .* permission|auto.denied|permission check failed|permission denied|permissions? denied|\b403\b/i,'permission_denied'],
   [/(?:timeout|timed out|\betimedout\b)/i,'timeout'],
   [/invalid model selection|model unavailable|unsupported model/i,'invalid_model'],
+  [/(?:\beconnreset\b|\beconnrefused\b|\benotfound\b|\beai_again\b|socket hang up|fetch failed|network error|tls handshake|epipe)/i,'network_error'],
+  [/(?:tool execution failed|tool_execution_error|command failed with exit code)/i,'tool_execution_error'],
 ]);
+export const RETRYABLE_INFRA_ERRORS=new Set(['provider_capacity','provider_rate_limit','network_error','timeout']);
+export function extractErrorId(value) {
+  let message='';
+  if(typeof value==='string')message=value;
+  else if(object(value))message=[value.error_id,value.errorId,value.request_id,value.requestId,value.trace_id,value.message,value.code].filter(x=>typeof x==='string'||typeof x==='number').join(' ');
+  const m=message.match(/(?:error[_\s-]?id|request[_\s-]?id|trace[_\s-]?id)\s*[:=]\s*([A-Za-z0-9._:-]{6,80})/i);
+  return m?m[1]:null;
+}
 export function classifyCapturedError(value) {
   let message='';
   if(typeof value==='string')message=value;

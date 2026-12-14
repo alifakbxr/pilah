@@ -1,6 +1,6 @@
 {
   "name": "@aliip/pilah",
-  "version": "1.4.0",
+  "version": "1.5.0",
   "description": "PILAH (Project Intelligence, Logic, Analysis & Handoffs): native-first engineering context, minimal-change guidance and evidence-scoped verification for Google Antigravity.",
   "keywords": [
     "mcp",
@@ -43,12 +43,12 @@
     "check": "npm run syntax && npm test",
     "selftest": "node scripts/pilah.mjs doctor",
     "benchmark": "node benchmarks/bench.mjs",
-    "benchmark:skills": "node benchmarks/skill-routing.mjs",
-    "benchmark:skills:catalog": "node benchmarks/skill-routing-catalog.mjs",
     "mcp:check": "node scripts/mcp-check.mjs",
     "syntax": "node scripts/check-syntax.mjs",
     "benchmark:context": "node benchmarks/context-retrieval.mjs",
     "benchmark:harness": "node benchmarks/harness-bench.mjs",
-    "benchmark:integrity": "node benchmarks/integrity/run.mjs"
+    "benchmark:edit-verify": "node benchmarks/edit-verify-bench.mjs",
+    "benchmark:integrity": "node benchmarks/integrity/run.mjs",
+    "benchmark:optimization": "node benchmarks/optimization-suite.mjs"
   }
 }

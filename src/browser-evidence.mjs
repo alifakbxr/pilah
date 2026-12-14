@@ -38,3 +38,33 @@ export function assessBrowserEvidence(report,{expectedRevision,artifactChecks=[]
  const stale=problems.includes('source-revision-mismatch')||problems.includes('build-source-unbound');
  return {schema:'pilah-browser-assessment-v1',scenario_id:report.scenario_id,revision:expectedRevision,status:stale?'stale':problems.length?'inconclusive':'evidence-present-unattested',independently_verified:false,artifact_count:artifacts.length,assertions:cases,problem_codes:[...new Set(problems)],trust:'unattested-browser-report',limits:['Metadata and assertions originate from the supplied report; reporter identity is not authenticated','Same build digest in two report fields does not prove browser loaded the expected build','Only trusted external browser/backend harness execution can establish scenario correctness']};
 }
+
+/**
+ * Parses and deterministically grades Playwright visual & WCAG pixel-contrast QA reports
+ * (compatible with demolab qa_capture.mjs qa_report.json schema) without bundling browser binaries.
+ */
+export function assessVisualQaReport(qaReport){
+ if(!object(qaReport))throw Error('qaReport must be an object');
+ const captures=Array.isArray(qaReport.captures)?qaReport.captures:[];
+ const contrastAudits=Array.isArray(qaReport.contrastAudits)?qaReport.contrastAudits:[];
+ const pageErrors=Array.isArray(qaReport.pageErrors)?qaReport.pageErrors:[];
+ const problems=[];
+ if(captures.length===0)problems.push('no-captures-recorded');
+ const failedContrast=contrastAudits.filter(a=>!a||a.passed!==true);
+ if(failedContrast.length>0)problems.push('wcag-contrast-failed');
+ if(contrastAudits.some(a=>a&&a.regionCount===0))problems.push('empty-text-regions');
+ if(pageErrors.length>0)problems.push('page-runtime-or-asset-errors');
+ if(qaReport.allPassed===false&&problems.length===0)problems.push('runner-reported-failure');
+ const viewports=[...new Set(captures.map(c=>String(c?.viewport||'')).filter(Boolean))];
+ return {
+  schema:'pilah-visual-qa-v1',
+  passed:problems.length===0&&qaReport.allPassed===true,
+  capture_count:captures.length,
+  viewports,
+  contrast_passed:contrastAudits.length-failedContrast.length,
+  contrast_total:contrastAudits.length,
+  page_error_count:pageErrors.length,
+  problem_codes:problems,
+  trust:'unattested-visual-qa-report'
+ };
+}

@@ -44,8 +44,8 @@ test('MCP handshake, default 4-tool listing, legacy alias routing, resources, an
     assert.equal(tools.result.tools.length,4);
     assert.ok(tools.result.tools.every(t=>t.name.startsWith('pilah_')));
     const ctxTool=tools.result.tools.find(t=>t.name==='pilah_context');
-    assert.equal(ctxTool?._meta?.ui?.resourceUri,'ui://pilah/app.html');
-    assert.deepEqual(ctxTool?._meta?.['com.google.antigravity/ui']?.entrypoints?.map(x=>x.type),['global','aux_pane']);
+    assert.equal(ctxTool?._meta?.ui?.resourceUri,'ui://pilah/status.html');
+    assert.equal(ctxTool?._meta?.['com.google.antigravity/ui'],undefined);
 
     for(const retiredName of ['a2a_context','verifykit_context']){
       const retired=await ask({jsonrpc:'2.0',id:'retired-'+retiredName,method:'tools/call',params:{name:retiredName,arguments:{workspace:'/tmp'}}});
@@ -78,19 +78,11 @@ test('MCP handshake, default 4-tool listing, legacy alias routing, resources, an
       }
     }));
     const resList=await ask({jsonrpc:'2.0',id:5,method:'resources/list',params:{}});
-    assert.ok(resList.result.resources.length>=4);
-    assert.ok(resList.result.resources.some(r=>r.uri==='ui://pilah/app.html'));
+    assert.ok(resList.result.resources.length>=3);
+    assert.ok(!resList.result.resources.some(r=>r.uri==='ui://pilah/app.html'));
 
     const appRead=await ask({jsonrpc:'2.0',id:51,method:'resources/read',params:{uri:'ui://pilah/app.html'}});
-    assert.equal(appRead.result.contents[0].mimeType,'text/html;profile=mcp-app');
-    assert.ok(appRead.result.contents[0].text.includes('PILAH Dashboard'));
-    assert.ok(appRead.result.contents[0].text.includes('Memory Graph'));
-    assert.ok(appRead.result.contents[0].text.includes('Capability inventory'));
-    assert.ok(appRead.result.contents[0].text.includes('Task memory graph'));
-    assert.ok(appRead.result.contents[0].text.includes('src/app.js'),'Dashboard should include authorized workspace graph data');
-    assert.ok(appRead.result.contents[0].text.includes('"status":"observed"'),'Latest session remains observable when other workspaces retain different conversations');
-    assert.ok(!appRead.result.contents[0].text.includes(temp),'Dashboard must not disclose absolute workspace or home paths');
-    assert.ok(!appRead.result.contents[0].text.includes('Illustrative Dependency Flow'));
+    assert.equal(appRead.error.code,-32002);
     const resRead=await ask({jsonrpc:'2.0',id:6,method:'resources/read',params:{uri:'pilah://status'}});
     const statusObj=JSON.parse(resRead.result.contents[0].text);
     assert.equal(statusObj.name,'pilah');
@@ -127,7 +119,7 @@ test('MCP handshake, default 4-tool listing, legacy alias routing, resources, an
   }finally{await close()}
 });
 
-test('dashboard loads authorized indexed database history when no active-session heartbeat exists',async()=>{
+test('decommissioned dashboard resource returns 32002 not found',async()=>{
   const {temp,ask,close}=spawnServer();try{
     const work=path.join(temp,'persisted-project');
     fs.mkdirSync(path.join(work,'src'),{recursive:true});
@@ -137,22 +129,8 @@ test('dashboard loads authorized indexed database history when no active-session
     fs.mkdirSync(cfgDir,{recursive:true});
     fs.writeFileSync(path.join(cfgDir,'allowed-workspaces.json'),JSON.stringify({version:1,allowed:[fs.realpathSync(work)],revoked:[]}));
 
-    const indexed=await ask({jsonrpc:'2.0',id:1,method:'tools/call',params:{
-      name:'pilah_context',arguments:{workspace:work,action:'inspect'}
-    }});
-    assert.equal(indexed.result.isError,false);
-    assert.equal(fs.existsSync(path.join(temp,'db','active-session.json')),false,
-      'fixture intentionally has no hook heartbeat');
-
     const app=await ask({jsonrpc:'2.0',id:2,method:'resources/read',params:{uri:'ui://pilah/app.html'}});
-    const html=app.result.contents[0].text;
-    assert.ok(html.includes('saved.js'),'Dashboard should query the persisted workspace index');
-    assert.ok(html.includes('"source":"database_history"'));
-    assert.ok(html.includes('"schema_version":3'),'Dashboard must expose the migrated schema version');
-    assert.ok(html.includes('"sqlite_user_version":3'),'SQLite user_version must match the canonical schema');
-    assert.ok(html.includes('"status":"not_observed"'),
-      'Database history must not be misrepresented as a live hook session');
-    assert.ok(!html.includes(temp),'Dashboard must not disclose absolute workspace or home paths');
+    assert.equal(app.error.code,-32002);
   }finally{await close()}
 });
 
@@ -352,34 +330,12 @@ test('legacy MCP results retain the pre-2026 wire shape without resultType',asyn
  }finally{await close()}
 });
 
-test('dashboard resolves hook session metadata written to the shared user data fallback',async()=>{
+test('decommissioned dashboard resource returns 32002 for fallback paths',async()=>{
  const pluginData=path.join(os.tmpdir(),'pilah-plugin-data-'+process.pid);
  const {temp,ask,close}=spawnServer({PILAH_DATA_DIR:undefined,PLUGIN_DATA:pluginData});
  try{
-  const homeData=path.join(temp,'.config','pilah','data');
-  const workspace=path.join(temp,'shared-workspace');
-  fs.mkdirSync(workspace,{recursive:true});
-  const config=path.join(temp,'.config','pilah');
-  fs.mkdirSync(config,{recursive:true});
-  fs.writeFileSync(path.join(config,'allowed-workspaces.json'),JSON.stringify({version:1,allowed:[fs.realpathSync(workspace)],revoked:[]}));
-  fs.mkdirSync(homeData,{recursive:true});
-  const now=new Date().toISOString();
-  fs.writeFileSync(path.join(homeData,'active-session.json'),JSON.stringify({
-   updatedAt:now,
-   latest:{conversationId:'shared-hook-session',workspacePaths:[workspace],cwd:workspace,updatedAt:now},
-   byWorkspace:{[workspace]:{conversationId:'shared-hook-session',updatedAt:now}}
-  }));
-  fs.writeFileSync(path.join(homeData,'skill-guidance-status.json'),JSON.stringify({
-   schema:'pilah-skill-guidance-status-v1',status:'disabled',conversation_hash:'redacted',skills:[],updated_at:now
-  }));
-  const init=await ask({jsonrpc:'2.0',id:1,method:'initialize',params:{protocolVersion:'2025-03-26',capabilities:{},clientInfo:{name:'dashboard-fallback',version:'1'}}});
-  assert.equal(init.result.serverInfo.name,'pilah');
-  const html=await ask({jsonrpc:'2.0',id:2,method:'resources/read',params:{uri:'ui://pilah/app.html'}});
-  const body=html.result.contents[0].text;
-  assert.match(body,/"status":"observed"/);
-  assert.match(body,/"status":"disabled"/);
-  assert.ok(body.includes('shared-workspace'));
-  assert.ok(!body.includes(temp));
+  const app=await ask({jsonrpc:'2.0',id:2,method:'resources/read',params:{uri:'ui://pilah/app.html'}});
+  assert.equal(app.error.code,-32002);
  }finally{
   await close();
   fs.rmSync(pluginData,{recursive:true,force:true});
@@ -419,51 +375,29 @@ test('existing schema-v1 database is upgraded transactionally without losing sto
   try{
     const store=new Store(dataDir);
     try{
-      assert.equal(store.get("SELECT value FROM meta WHERE key='schema_version'").value,'3');
-      assert.equal(store.get('PRAGMA user_version').user_version,3);
+      assert.equal(store.get("SELECT value FROM meta WHERE key='schema_version'").value,'4');
+      assert.equal(store.get('PRAGMA user_version').user_version,4);
       assert.equal(store.get("SELECT canonical_path FROM workspaces WHERE id='ws-preserved'").canonical_path,'/preserved/project');
       assert.equal(store.get("SELECT content_sha FROM files WHERE path='src/old.js'").content_sha,'abc');
       assert.equal(store.get("SELECT title FROM incidents WHERE id='incident-old'").title,'Old incident');
       assert.equal(store.get("SELECT content FROM artifact_versions WHERE id='artifact-old'").content,'preserved artifact');
       assert.equal(store.get("SELECT task_summary FROM recovery_checkpoints WHERE conversation_id='conversation-old'").task_summary,'preserved checkpoint');
-      assert.equal(store.get("SELECT injection_count FROM skill_recommendation_state WHERE conversation_id='conversation-old'").injection_count,1);
+      assert.equal(store.get("SELECT 1 FROM sqlite_master WHERE type='table' AND name='skill_recommendation_state'"), undefined);
       assert.ok(store.get("SELECT name FROM sqlite_master WHERE type='table' AND name='task_activity'"));
       assert.ok(store.get("SELECT name FROM pragma_table_info('telemetry') WHERE name='scan_duration_ms'"));
     }finally{store.close()}
     const reopened=new Store(dataDir);
     try{
-      assert.equal(reopened.get("SELECT value FROM meta WHERE key='schema_version'").value,'3');
+      assert.equal(reopened.get("SELECT value FROM meta WHERE key='schema_version'").value,'4');
       assert.equal(reopened.get("SELECT COUNT(*) AS n FROM workspaces WHERE id='ws-preserved'").n,1);
     }finally{reopened.close()}
   }finally{fs.rmSync(temp,{recursive:true,force:true})}
 });
 
-test('dashboard shows hook activity before an authorized workspace is indexed',async()=>{
+test('decommissioned dashboard resource returns 32002 for unindexed workspaces',async()=>{
  const {temp,ask,close}=spawnServer();
  try{
-  const workspace=path.join(temp,'fresh-workspace');
-  fs.mkdirSync(workspace,{recursive:true});
-  const config=path.join(temp,'.config','pilah');
-  fs.mkdirSync(config,{recursive:true});
-  fs.writeFileSync(path.join(config,'allowed-workspaces.json'),JSON.stringify({version:1,allowed:[fs.realpathSync(workspace)],revoked:[]}));
-  const data=path.join(temp,'db');
-  fs.mkdirSync(path.join(data,'hook-events'),{recursive:true});
-  const now=new Date().toISOString();
-  fs.writeFileSync(path.join(data,'active-session.json'),JSON.stringify({
-   updatedAt:now,
-   latest:{conversationId:'fresh-hook-session',workspacePaths:[workspace],cwd:workspace,lastHookEvent:'PreInvocation',updatedAt:now},
-   byWorkspace:{[workspace]:{conversationId:'fresh-hook-session',updatedAt:now}}
-  }));
-  fs.writeFileSync(path.join(data,'hook-events',Date.now()+'-12345678-1234-4234-8234-123456789abc.json'),JSON.stringify({
-   id:'12345678-1234-4234-8234-123456789abc',timestamp:now,event:'PreInvocation',
-   conversation_hash:createHash('sha256').update('fresh-hook-session').digest('hex'),tool_name:null,outcome:'started'
-  }));
-  const html=await ask({jsonrpc:'2.0',id:1,method:'resources/read',params:{uri:'ui://pilah/app.html'}});
-  const body=html.result.contents[0].text;
-  assert.ok(body.includes('Recent hook observations'));
-  assert.ok(body.includes('PreInvocation'));
-  assert.ok(body.includes('fresh-workspace'));
-  assert.ok(!body.includes(temp),'Dashboard must not disclose absolute workspace or home paths');
-  assert.ok(body.includes('No index data')||body.includes('No source index'));
+  const app=await ask({jsonrpc:'2.0',id:1,method:'resources/read',params:{uri:'ui://pilah/app.html'}});
+  assert.equal(app.error.code,-32002);
  }finally{await close()}
 });

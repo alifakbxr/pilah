@@ -49,7 +49,8 @@ export const settingsPath = () => {
 function readSettings() {
   const read=readSafeJsonFile(settingsPath(),{maxBytes:64*1024,checkParentDir:true});
   if(!read.ok){if(read.reason!=='missing')debugLog('settings_read',read.reason);return {}}
-  return read.value;
+  const value=read.value;
+  return value&&typeof value==='object'&&!Array.isArray(value)?value:{};
 }
 
 function writeSettings(patch) {
@@ -75,10 +76,15 @@ function writeSettings(patch) {
 }
 
 export function getPilahMode() {
+  const envMode = process.env.PILAH_MODE;
+  if (envMode === 'always-on' || envMode === 'on-demand') return envMode;
   const data = readSettings();
+  // 1.5.0 mode contract: lifecycle observation always runs regardless of mode.
+  // Mode only gates the short SessionStart policy injection. An explicit,
+  // valid user choice (including a legacy 'on-demand') is preserved; missing,
+  // invalid or unreadable settings resolve to the 'always-on' default.
   if (data.mode === 'always-on' || data.mode === 'on-demand') return data.mode;
-  // Opt-in to proactive analysis; avoid extra model/tool turns for ordinary tasks.
-  return 'on-demand';
+  return 'always-on';
 }
 
 export function getCompactMode() {
@@ -99,6 +105,19 @@ export function setArtifactAutoSnapshotMode(value){
   const enabled=value===true||value==='on';
   writeSettings({artifact_auto_snapshot:enabled});
   return enabled;
+}
+
+export function getAutoFilterMode(){
+  return readSettings().auto_filter===true;
+}
+export function setAutoFilterMode(val){
+  let boolVal;
+  if(val==='toggle')boolVal=!getAutoFilterMode();
+  else if(val===true||val==='on'||val==='enable'||val==='enabled'||val==='true')boolVal=true;
+  else if(val===false||val==='off'||val==='disable'||val==='disabled'||val==='false')boolVal=false;
+  else throw new Error('Invalid autofilter setting. Expected "on", "off", or "toggle"');
+  writeSettings({auto_filter:boolVal});
+  return boolVal;
 }
 
 export function setCompactMode(val) {

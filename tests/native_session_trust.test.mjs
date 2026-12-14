@@ -7,9 +7,10 @@ import {authorizeWorkspace,isWorkspaceAuthorized,invalidateWorkspaceCache} from 
 import {Engine} from '../src/engine.mjs';
 import {ALWAYS_ON_POLICY} from '../scripts/hook.mjs';
 
-test('PILAH always-on asks for a trusted project workspace in under 350 characters',()=>{
- assert.ok(ALWAYS_ON_POLICY.length<=350);
- assert.match(ALWAYS_ON_POLICY,/workspace=/);
+test('PILAH always-on references workspace scoping and pilah_pilah namespace in under 225 characters',()=>{
+ assert.ok(ALWAYS_ON_POLICY.length<=225);
+ assert.match(ALWAYS_ON_POLICY,/workspace/);
+ assert.match(ALWAYS_ON_POLICY,/ServerName:\s*pilah_pilah/);
  assert.match(ALWAYS_ON_POLICY,/Native first/);
 });
 

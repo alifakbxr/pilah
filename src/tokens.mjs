@@ -629,3 +629,74 @@ export function readOfficialAgyUsageFile(file) {
     throw e;
   }
 }
+
+export const GEMINI_MODEL_PROFILES = Object.freeze({
+  'gemini-4-carbon': {
+    id: 'gemini-4-carbon',
+    tier: 'frontier-reasoning',
+    context_window_tokens: 1_000_000,
+    recommended_cache_threshold_tokens: 32_768,
+    relative_cost_weight: 5.0,
+    recommended_subagent_cap: 2,
+  },
+  'gemini-4-neon': {
+    id: 'gemini-4-neon',
+    tier: 'frontier-fast',
+    context_window_tokens: 1_000_000,
+    recommended_cache_threshold_tokens: 32_768,
+    relative_cost_weight: 2.5,
+    recommended_subagent_cap: 3,
+  },
+  'gemini-4-hydrogen': {
+    id: 'gemini-4-hydrogen',
+    tier: 'balanced-agentic',
+    context_window_tokens: 1_000_000,
+    recommended_cache_threshold_tokens: 16_384,
+    relative_cost_weight: 1.0,
+    recommended_subagent_cap: 4,
+  },
+  'gemini-3.6-flash': {
+    id: 'gemini-3.6-flash',
+    tier: 'fast-agentic',
+    context_window_tokens: 1_000_000,
+    recommended_cache_threshold_tokens: 16_384,
+    relative_cost_weight: 0.5,
+    recommended_subagent_cap: 5,
+  },
+  'gemini-3.5-flash-lite': {
+    id: 'gemini-3.5-flash-lite',
+    tier: 'high-throughput-lite',
+    context_window_tokens: 1_000_000,
+    recommended_cache_threshold_tokens: 8_192,
+    relative_cost_weight: 0.2,
+    recommended_subagent_cap: 5,
+  },
+  'gemini-3.1-flash-lite': {
+    id: 'gemini-3.1-flash-lite',
+    tier: 'high-throughput-lite',
+    context_window_tokens: 1_000_000,
+    recommended_cache_threshold_tokens: 8_192,
+    relative_cost_weight: 0.15,
+    recommended_subagent_cap: 5,
+  },
+  'gemini-nano-banana-3': {
+    id: 'gemini-nano-banana-3',
+    tier: 'multimodal-image',
+    context_window_tokens: 131_072,
+    recommended_cache_threshold_tokens: null,
+    relative_cost_weight: 3.0,
+    recommended_subagent_cap: 1,
+  },
+});
+
+export function getModelProfile(modelId) {
+  const key = String(modelId || '').trim().toLowerCase();
+  return GEMINI_MODEL_PROFILES[key] || {
+    id: key || 'unknown',
+    tier: 'unknown',
+    context_window_tokens: 1_000_000,
+    recommended_cache_threshold_tokens: 32_768,
+    relative_cost_weight: 1.0,
+    recommended_subagent_cap: 3,
+  };
+}

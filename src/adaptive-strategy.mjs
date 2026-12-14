@@ -1,3 +1,10 @@
+function normalizeEfficiencyProfile(input) {
+  const value = String(input || '').trim().toLowerCase();
+  if (['small', 'fast', 'economy', 'light', 'low'].includes(value)) return 'fast_lean';
+  if (['large', 'high_risk', 'deep', 'audit', 'thorough', 'high'].includes(value)) return 'deep_audit';
+  return 'balanced';
+}
+
 const RISK_RE = /\b(?:auth|authorization|permission|tenant|payment|billing|checkout|refund|migration|secret|credential|security|delete|purge|crypto|token)\b/i;
 const COMPLEX_RE = /\b(?:cross[- ]file|multi[- ]file|architecture|integration|migration|concurrent|distributed|monorepo|breaking change|refactor|upgrade)\b/i;
 
@@ -35,7 +42,6 @@ export function selectAdaptiveStrategy({
       role_topology: ['maker', 'lightweight_verify'],
       recommended_budget_tokens: 1200,
       exploration_cap_files: 4,
-      skill_activation: 'minimal',
       verification_gate: 'narrow_targeted_check',
       approval_required: false,
       multi_agent_policy: 'single_agent_preferred',
@@ -46,7 +52,6 @@ export function selectAdaptiveStrategy({
       role_topology: ['planner', 'maker', 'test_verify'],
       recommended_budget_tokens: 2500,
       exploration_cap_files: 10,
-      skill_activation: 'targeted',
       verification_gate: 'affected_suite_check',
       approval_required: false,
       multi_agent_policy: 'single_agent_preferred',
@@ -57,7 +62,6 @@ export function selectAdaptiveStrategy({
       role_topology: ['planner', 'impact_analysis', 'maker', 'checker', 'verify'],
       recommended_budget_tokens: 4500,
       exploration_cap_files: 18,
-      skill_activation: 'phase_gated',
       verification_gate: 'full_regression_and_checker_audit',
       approval_required: true,
       multi_agent_policy: 'optional_when_file_ownership_independent',
@@ -68,7 +72,6 @@ export function selectAdaptiveStrategy({
       role_topology: ['planner', 'isolated_maker', 'checker', 'independent_verify', 'human_approval'],
       recommended_budget_tokens: 5000,
       exploration_cap_files: 20,
-      skill_activation: 'phase_gated',
       verification_gate: 'independent_evidence_and_negative_paths',
       approval_required: true,
       multi_agent_policy: 'checker_isolation_recommended',
@@ -77,7 +80,14 @@ export function selectAdaptiveStrategy({
   };
 
   return {
+    profile: normalizeEfficiencyProfile(tier),
     ...strategies[tier],
+    worker_overhead_guard: {
+      allow_multi_agent: tier === 'large' || tier === 'high_risk',
+      reason: (tier === 'small' || tier === 'medium')
+        ? 'Native single-agent execution is cheaper and avoids worker coordination overhead.'
+        : 'Multi-agent delegation permitted only when file ownership is independently partitioned.'
+    },
     inputs: {
       repo_files: Number(repoFiles) || 0,
       affected_files: Number(affectedFiles) || 0,

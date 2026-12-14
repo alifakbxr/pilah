@@ -4,7 +4,8 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { Engine } from '../src/engine.mjs';
-import { authorizeWorkspace } from '../src/security.mjs';
+import { authorizeWorkspace, setAutoFilterMode, setCompactMode } from '../src/security.mjs';
+import { maybeBuildAutoFilterOverwrite } from '../scripts/hook.mjs';
 import { filterToolOutput, detectOutputKind } from '../src/output-filter.mjs';
 import { selectAdaptiveStrategy } from '../src/adaptive-strategy.mjs';
 import { assessTaskIntegrity } from '../src/integrity-verifier.mjs';
@@ -221,3 +222,53 @@ test('pilah_impact returns exact direct_importers and batch_query returns symbol
     env.cleanup();
   }
 });
+
+test('barrel-aware impact reports both direct barrel and barrel_consumers', () => {
+  const env = makeIsolatedEnv();
+  try {
+    const work = path.join(env.base, 'repo');
+    fs.mkdirSync(path.join(work, 'src', 'core'), { recursive: true });
+    fs.mkdirSync(path.join(work, 'src', 'app'), { recursive: true });
+    fs.writeFileSync(path.join(work, 'package.json'), '{"name":"barrel-demo"}');
+    fs.writeFileSync(path.join(work, 'src', 'core', 'math.ts'), 'export function add(a: number, b: number) { return a + b; }\n');
+    fs.writeFileSync(path.join(work, 'src', 'core', 'index.ts'), "export { add } from './math';\n");
+    fs.writeFileSync(path.join(work, 'src', 'app', 'cart.ts'), "import { add } from '../core';\nexport const total = add(1, 2);\n");
+    authorizeWorkspace(work);
+    const e = new Engine();
+    try {
+      const imp = e.impact({ workspace: work, changed: ['src/core/math.ts'] });
+      assert.deepEqual(imp.direct_importers['src/core/math.ts'], ['src/core/index.ts']);
+      assert.deepEqual(imp.barrel_consumers['src/core/math.ts'], ['src/app/cart.ts']);
+    } finally {
+      e.close();
+    }
+  } finally {
+    env.cleanup();
+  }
+});
+
+test('PreToolUse autofilter is off by default, wraps safe noisy commands when opted in, and rejects metacharacters', () => {
+  const env = makeIsolatedEnv();
+  try {
+    const payload = { toolCall: { name: 'run_command', args: { CommandLine: 'npm test' } } };
+    assert.equal(maybeBuildAutoFilterOverwrite(payload), null);
+
+    setCompactMode('on');
+    setAutoFilterMode('on');
+    const wrapped = maybeBuildAutoFilterOverwrite(payload);
+    if (process.platform !== 'win32') {
+      assert.ok(wrapped?.CommandLine?.includes('filter --kind auto'));
+      assert.ok(wrapped.CommandLine.includes('set -o pipefail'));
+    }
+
+    const unsafe = { toolCall: { name: 'run_command', args: { CommandLine: 'npm test && rm -rf /tmp/x' } } };
+    assert.equal(maybeBuildAutoFilterOverwrite(unsafe), null);
+
+    setAutoFilterMode('off');
+    assert.equal(maybeBuildAutoFilterOverwrite(payload), null);
+  } finally {
+    env.cleanup();
+  }
+});
+
+

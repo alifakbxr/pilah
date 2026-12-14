@@ -1,11 +1,13 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { dataDir, getPilahMode, getHomeDir, requireAuthorizedWorkspace, debugLog } from './security.mjs';
+import { dataDir, getPilahMode, getHomeDir, requireAuthorizedWorkspace, debugLog, sha256 } from './security.mjs';
 import { sanitizeConversationId, vettedTranscript } from './tokens.mjs';
 import { Store } from './storage.mjs';
 import { recordHookObservation } from './hook-ledger.mjs';
+import { writeRuntimeStatus, readRuntimeStatus } from './hook-status.mjs';
+import { classifyTask, normalizeHookUserInput, buildActivationPolicy } from './task-classifier.mjs';
 
-export const ALWAYS_ON_POLICY = '[PILAH Always-On] Active.\n• Simple edit: Native first; zero calls.\n• Cross-file risk: one scoped pilah_context call through call_mcp_tool (workspace=<trusted project>). All tools are lazy; check /mcp cached schema first.\n• Guardrails: No chains without new evidence. Cite trace for claims; local PASS is not E2E.';
+export const ALWAYS_ON_POLICY = '[PILAH] Native first; 0 calls for simple edits. Cross-file/shared edits: 1 call to pilah_impact(workspace,changed) via call_mcp_tool (ServerName: pilah_pilah). High-risk: pilah_verify. Lazy tools; no ungrounded chains.';
 
 export function writeJsonSecure(filePath, obj) {
   const dir = path.dirname(filePath);
@@ -179,15 +181,111 @@ export function recordActiveSession(payload, baseDir) {
 export function handleSessionHookEvent(payload, { baseDir = dataDir() } = {}) {
   if (!payload || typeof payload !== 'object') return {};
   const event = payload.hookEventName || payload.hook_event_name || '';
+  const convId = sanitizeConversationId(payload?.conversationId);
+  const wsRoot = Array.isArray(payload?.workspacePaths) && payload.workspacePaths[0] ? payload.workspacePaths[0] : (payload?.cwd || null);
+
   try { recordHookObservation(payload, { baseDir, event }); } catch (error) { debugLog('hook_ledger', error); }
-  if (event === 'PreInvocation' || event === 'PostInvocation' || event === 'Stop') {
-    recordActiveSession(payload, baseDir);
-    return {};
-  }
+
   if (event === 'SessionStart') {
     recordActiveSession(payload, baseDir);
+    try {
+      writeRuntimeStatus(baseDir, {
+        state: 'Enabled',
+        activity: 'Session initialized',
+        conversationId: convId,
+        workspaceRoot: wsRoot,
+        source: 'hook:SessionStart'
+      });
+    } catch {}
     if (getPilahMode() !== 'always-on') return {};
     return { injectSteps: [{ systemMessage: { systemMessage: ALWAYS_ON_POLICY } }] };
   }
+
+  if (event === 'PreInvocation') {
+    recordActiveSession(payload, baseDir);
+    let classification = { complexity: 'UNKNOWN', category: 'unknown', recommended_pipeline: 'native_minimal' };
+    let inputHash = null;
+    try {
+      const input = normalizeHookUserInput(payload);
+      if (input.status === 'present') {
+        inputHash = sha256(input.text).slice(0, 16);
+        classification = classifyTask({
+          userInput: input.text,
+          changedFiles: Array.isArray(payload?.changedFiles) ? payload.changedFiles : [],
+        });
+      }
+    } catch {}
+    let workspaceAuthorized = false;
+    if (wsRoot) {
+      try { requireAuthorizedWorkspace(wsRoot); workspaceAuthorized = true; } catch {}
+    }
+    const priorStatus = convId ? readRuntimeStatus(baseDir, { conversationId: convId }) : null;
+    const policy = buildActivationPolicy(classification, { mode: getPilahMode(), workspaceAuthorized });
+    const shouldInject = Boolean(policy.injectMessage && (!inputHash || priorStatus?.last_hint_hash !== inputHash));
+    try {
+      writeRuntimeStatus(baseDir, {
+        state: 'Preparing Context',
+        activity: shouldInject ? `Turn started (${policy.action})` : 'Turn started',
+        complexity: classification.complexity,
+        lastHintHash: shouldInject ? inputHash : (priorStatus?.last_hint_hash || null),
+        conversationId: convId,
+        workspaceRoot: wsRoot,
+        source: 'hook:PreInvocation'
+      });
+    } catch {}
+    if (shouldInject) {
+      return { injectSteps: [{ systemMessage: { systemMessage: policy.injectMessage } }] };
+    }
+    return {};
+  }
+
+  if (event === 'PostInvocation') {
+    recordActiveSession(payload, baseDir);
+    try {
+      writeRuntimeStatus(baseDir, {
+        state: payload?.error ? 'Error' : 'Waiting',
+        activity: payload?.error ? 'Model invocation failed' : 'Model turn finished; awaiting next action',
+        conversationId: convId,
+        workspaceRoot: wsRoot,
+        source: 'hook:PostInvocation',
+        error: typeof payload?.error === 'string' ? payload.error : null
+      });
+    } catch {}
+    return {};
+  }
+
+  if (event === 'Stop') {
+    recordActiveSession(payload, baseDir);
+    try {
+      if (payload?.error || payload?.terminationReason === 'ERROR') {
+        writeRuntimeStatus(baseDir, {
+          state: 'Error',
+          activity: typeof payload.error === 'string' ? payload.error : 'Execution loop error',
+          conversationId: convId,
+          workspaceRoot: wsRoot,
+          source: 'hook:Stop',
+          error: typeof payload.error === 'string' ? payload.error : 'Error'
+        });
+      } else if (payload?.fullyIdle) {
+        writeRuntimeStatus(baseDir, {
+          state: 'Completed',
+          activity: 'Task completed',
+          conversationId: convId,
+          workspaceRoot: wsRoot,
+          source: 'hook:Stop'
+        });
+      } else {
+        writeRuntimeStatus(baseDir, {
+          state: 'Idle',
+          activity: 'Awaiting next turn',
+          conversationId: convId,
+          workspaceRoot: wsRoot,
+          source: 'hook:Stop'
+        });
+      }
+    } catch {}
+    return {};
+  }
+
   return {};
 }

@@ -2,10 +2,10 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import {pathToFileURL} from 'node:url';
-import { dataDir, getPilahMode, getArtifactAutoSnapshotMode, getHomeDir, requireAuthorizedWorkspace } from '../src/security.mjs';
-import { sanitizeConversationId, vettedTranscript } from '../src/tokens.mjs';
+import { dataDir, getCompactMode, getAutoFilterMode, getArtifactAutoSnapshotMode, requireAuthorizedWorkspace } from '../src/security.mjs';
+import { sanitizeConversationId } from '../src/tokens.mjs';
 import { Store } from '../src/storage.mjs';
-import {recommendSkillGuidance} from '../src/skill-guidance.mjs';
+import {ALWAYS_ON_POLICY,handleSessionHookEvent,detectSideQuestionInfo} from '../src/hook-session.mjs';
 import {gitChanges} from '../src/scanner.mjs';
 import {Engine} from '../src/engine.mjs';
 import {CANDIDATE_ARTIFACTS} from '../src/verification.mjs';
@@ -62,155 +62,7 @@ export function isDirectTestCommand(value){
   return runner.test(cmd);
 }
 
-export function detectSideQuestionInfo(payload, transcriptPath) {
-  let isSideQuestion = Boolean(payload?.isSideQuestion || payload?.sideQuestion);
-  let parentConversationId = payload?.parentConversationId || null;
-  let initialQuestion = null;
-  const currentConvId = sanitizeConversationId(payload?.conversationId);
-
-  // Internal transcripts are diagnostic only; never read arbitrarily large logs in a hook.
-  const vetted=vettedTranscript(transcriptPath,currentConvId);
-  if (vetted && fs.statSync(vetted.logFile).size <= 64 * 1024) {
-    try {
-      const stream = fs.readFileSync(vetted.logFile, 'utf8');
-      if (stream.includes('<side_question>') || stream.includes('side question (/btw)')) {
-        isSideQuestion = true;
-      }
-      if (!parentConversationId) {
-        const matches = [...stream.matchAll(/brain\/([a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12})/gi)];
-        for (const m of matches) {
-          if (m[1] && m[1] !== currentConvId) {
-            parentConversationId = m[1];
-            break;
-          }
-        }
-      }
-      const lines = stream.split('\n');
-      for (const line of lines) {
-        if (!line.trim()) continue;
-        try {
-          const row = JSON.parse(line);
-          if (row.type === 'USER_INPUT' && row.content) {
-            const cleanText = row.content
-              .replace(/<USER_REQUEST>|<\/USER_REQUEST>/g, '')
-              .replace(/<ADDITIONAL_METADATA>[\s\S]*?<\/ADDITIONAL_METADATA>/g, '')
-              .replace(/<CONTEXT_SUMMARY>[\s\S]*?<\/CONTEXT_SUMMARY>/g, '')
-              .trim();
-            if (cleanText) {
-              initialQuestion = cleanText.slice(0, 1000);
-              break;
-            }
-          }
-        } catch {}
-      }
-    } catch {}
-  }
-
-  if (!isSideQuestion && currentConvId) {
-    try {
-      const metaCache = path.join(getHomeDir(),'.gemini','antigravity-cli','cache','conversation_metadata.json');
-      const data=safeLocalJson(metaCache,64*1024);
-      if(data?.conversations?.[currentConvId]?.is_internal)isSideQuestion=true;
-    } catch {}
-  }
-
-  return { isSideQuestion, parentConversationId, initialQuestion };
-}
-
-function recordActiveSession(payload, baseDir) {
-  const convId = sanitizeConversationId(payload?.conversationId);
-  if (!convId) return;
-  const sessionFile = path.join(baseDir, 'active-session.json');
-  const existing=safeLocalJson(sessionFile)||{};
-  const prev = existing.latest || {};
-  const hookEvent=typeof payload?.hookEventName==='string'?payload.hookEventName:null;
-  const hookObservation={
-    ...(hookEvent?{lastHookEvent:hookEvent}:{}),
-    ...(Number.isSafeInteger(payload?.invocationNum)?{invocationNum:payload.invocationNum}:{}),
-    ...(Number.isSafeInteger(payload?.initialNumSteps)?{initialNumSteps:payload.initialNumSteps}:{})
-  };
-  const continuing=prev.conversationId===convId;
-  const transcriptPath = vettedTranscript(payload?.transcriptPath,convId)?.logFile||(continuing?prev.transcriptPath:null);
-  const providedWorkspaces=Array.isArray(payload?.workspacePaths)
-    ? payload.workspacePaths.filter(w => typeof w === 'string' && w.length<=1024 && path.isAbsolute(w)).slice(0,32)
-    : [];
-  const cwdFallback=(!providedWorkspaces.length&&typeof payload?.cwd==='string'&&payload.cwd.length<=1024&&path.isAbsolute(payload.cwd))?[payload.cwd]:[];
-  const workspacePaths=providedWorkspaces.length?providedWorkspaces:(cwdFallback.length?cwdFallback:(continuing&&Array.isArray(prev.workspacePaths)?prev.workspacePaths:[]));
-  const providedCwd=typeof payload?.cwd === 'string' && payload.cwd.length<=1024 && path.isAbsolute(payload.cwd) ? payload.cwd : null;
-  const cwd=providedCwd||(continuing&&typeof prev.cwd==='string'?prev.cwd:null);
-  const prevWs = Array.isArray(prev.workspacePaths) ? prev.workspacePaths.join('|') : '';
-  const nextWs = workspacePaths.join('|');
-  if (prev.conversationId === convId && prev.transcriptPath === transcriptPath && prevWs === nextWs && prev.cwd === cwd) {
-    // Continue Chat reuses the same conversation identity. Refresh its
-    // observation timestamp instead of leaving a stale SessionStart heartbeat.
-    const now=new Date().toISOString();
-    const byWorkspace={...(existing.byWorkspace||{})};
-    for(const ws of workspacePaths){
-      if(byWorkspace[ws]?.conversationId===convId)byWorkspace[ws]={...byWorkspace[ws],updatedAt:now};
-    }
-    if(cwd&&byWorkspace[cwd]?.conversationId===convId)byWorkspace[cwd]={...byWorkspace[cwd],updatedAt:now};
-    writeJsonSecure(sessionFile,{...existing,updatedAt:now,latest:{...prev,...hookObservation,updatedAt:now},byWorkspace});
-    return;
-  }
-
-  const sideQ = process.env.PILAH_TRACK_SIDE_QUESTIONS==='1'
-    ? detectSideQuestionInfo(payload, transcriptPath)
-    : {isSideQuestion:false,parentConversationId:null,initialQuestion:null};
-  const now = new Date().toISOString();
-  const entry = {
-    conversationId: convId,
-    transcriptPath,
-    workspacePaths,
-    cwd,
-    modelName: typeof payload?.modelName === 'string' ? payload.modelName.slice(0,100) : null,
-    updatedAt: now,
-    ...hookObservation,
-    ...(sideQ.isSideQuestion ? {
-      sideQuestion: {
-        isSideQuestion: true,
-        parentConversationId: sideQ.parentConversationId,
-        question: sideQ.initialQuestion,
-      }
-    } : {}),
-  };
-
-  if (sideQ.isSideQuestion && convId) {
-    try {
-      const store = new Store(baseDir);
-      try {
-        let wsId = null;
-        if (workspacePaths.length > 0) {
-          try { wsId = store.register(requireAuthorizedWorkspace(workspacePaths[0])); } catch {}
-        }
-        if(wsId) store.recordSideQuestion({
-          workspaceId: wsId,
-          conversationId: convId,
-          parentConversationId: sideQ.parentConversationId,
-          question: sideQ.initialQuestion || 'Side Question',
-          transcriptPath,
-          status: 'active'
-        });
-      } finally {
-        store.close();
-      }
-    } catch {}
-  }
-
-  const byWorkspace = (existing.byWorkspace && typeof existing.byWorkspace === 'object') ? { ...existing.byWorkspace } : {};
-  for (const ws of workspacePaths) {
-    byWorkspace[ws] = { conversationId: convId, transcriptPath, updatedAt: now };
-  }
-  if (cwd && !byWorkspace[cwd]) {
-    byWorkspace[cwd] = { conversationId: convId, transcriptPath, updatedAt: now };
-  }
-
-  // Cap retained workspace metadata; the current session is stored separately.
-  const recent=Object.entries(byWorkspace).sort((a,b)=>Date.parse(b[1]?.updatedAt||0)-Date.parse(a[1]?.updatedAt||0)).slice(0,100);
-  writeJsonSecure(sessionFile, { updatedAt: now, latest: entry, byWorkspace:Object.fromEntries(recent) });
-
-  // Do not bulk-copy conversation artifacts when a session starts. Only snapshot
-  // explicit edit events or direct user requests; avoids needless I/O and retention.
-}
+export {detectSideQuestionInfo};
 
 function handleArtifactModification(payload, baseDir) {
   // Full-content brain Markdown history is opt-in; session metadata remains
@@ -394,40 +246,38 @@ function recordCommandRun(payload, baseDir) {
   });
 }
 
-export const ALWAYS_ON_POLICY = '[PILAH Always-On] Active.\n• Simple edit: Native first; zero calls.\n• Cross-file risk: one scoped pilah_context call through call_mcp_tool (workspace=<trusted project>). All tools are lazy; check /mcp cached schema first.\n• Guardrails: No chains without new evidence. Cite trace for claims; local PASS is not E2E.';
+export {ALWAYS_ON_POLICY};
 
-export {recommendSkillGuidance};
+export function maybeBuildAutoFilterOverwrite(payload){
+  if(process.platform==='win32'||!getAutoFilterMode()||!getCompactMode())return null;
+  const toolName=String(payload?.toolCall?.name||payload?.toolName||'').toLowerCase();
+  if(toolName!=='run_command')return null;
+  const args=hookArgs(payload);
+  const cmd=typeof args.CommandLine==='string'?args.CommandLine.trim():'';
+  if(!cmd||cmd.length>600||/[\r\n|;&<>\x60$]/.test(cmd)||cmd.includes('pilah.mjs'))return null;
+  const noisy=/^(?:git\s+(?:status|diff|log)\b|npm\s+(?:run\s+)?(?:test|check)\b|node\s+--test\b|pytest\b|python3?\s+-m\s+pytest\b|go\s+test\b|cargo\s+(?:test|check)\b|(?:npx\s+)?(?:vitest|jest|tsc|eslint)\b|ruff\s+check\b)/i;
+  if(!noisy.test(cmd))return null;
+  const cliPath=path.resolve(path.dirname(new URL(import.meta.url).pathname),'pilah.mjs');
+  return {CommandLine:`(set -o pipefail; ${cmd} 2>&1 | node ${JSON.stringify(cliPath)} filter --kind auto --command ${JSON.stringify(cmd)} --tee)`};
+}
 
 export function handleHookEvent(payload, { baseDir = dataDir() } = {}) {
   if (!payload || typeof payload !== 'object') return {};
   const event = payload.hookEventName || payload.hook_event_name || '';
+
+  if (event === 'SessionStart' || event === 'PreInvocation' || event === 'PostInvocation' || event === 'Stop') {
+    return handleSessionHookEvent(payload, { baseDir });
+  }
+
   try{recordHookObservation(payload,{baseDir,event})}catch(error){debugLog('hook_ledger',error)}
 
-  if (event === 'PreInvocation' || event === 'PostInvocation') {
-    // Both invocation boundaries run for each model call, including Continue Chat.
-    // PreInvocation remains the injection point; PostInvocation is a second
-    // heartbeat so the dashboard can distinguish a live host hook from stale DB history.
-    recordActiveSession(payload, baseDir);
-    return {};
-  } else if (event === 'SessionStart') {
-    recordActiveSession(payload, baseDir);
-  } else if (event === 'PreToolUse') {
+  if (event === 'PreToolUse') {
     recordPreTestRun(payload, baseDir);
-    return {decision:'allow'}; // Defer to native Antigravity permission policy.
+    const overwrite = maybeBuildAutoFilterOverwrite(payload);
+    return overwrite ? { decision: 'allow', overwrite } : { decision: 'allow' }; // Defer to native Antigravity permission policy.
   } else if (event === 'PostToolUse') {
     recordCommandRun(payload, baseDir);
     return {};
-  } else if (event === 'Stop') {
-    recordActiveSession(payload, baseDir);
-    return {};
-  }
-
-  if (event === 'SessionStart') {
-    // In on-demand mode do not inject instructions into every Antigravity session.
-    if (getPilahMode() !== 'always-on') return {};
-    return {
-      injectSteps: [{systemMessage:{systemMessage:ALWAYS_ON_POLICY}}],
-    };
   }
 
   return {};

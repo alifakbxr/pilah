@@ -5,7 +5,6 @@ import vm from 'node:vm';
 import {isPilahMcpCall} from '../src/mcp-invocation.mjs';
 import {analyzeAgentTrace,classifyTool} from '../scripts/compare-agent-traces.mjs';
 import {ALWAYS_ON_POLICY} from '../scripts/hook.mjs';
-import {getMcpAppHtml} from '../src/mcp-app.mjs';
 
 const known=[
  {name:'pilah_context'},
@@ -74,24 +73,7 @@ test('skill and opt-in hook document real host MCP namespace without forcing use
  assert.match(skill,/discover exact server and tool names/);
  assert.match(skill,/Antigravity owns reasoning/);
  assert.match(ALWAYS_ON_POLICY,/call_mcp_tool/);
- assert.match(ALWAYS_ON_POLICY,/All tools are lazy/);
- assert.match(ALWAYS_ON_POLICY,/No chains without new evidence/);
-});
-
-test('MCP App dashboard separates observed session data from unverified host state',()=>{
- const html=getMcpAppHtml({session:{status:'not_observed'},mode:'on-demand',graph:{nodes:[],edges:[]}});
- assert.ok(html.includes('No hook heartbeat'));
- assert.ok(html.includes('Hook observed'));
- assert.ok(html.includes('on-demand mode'));
- assert.ok(html.includes('No usage evidence in this snapshot'));
- assert.ok(html.includes('Token columns are local payload estimates'));
- assert.ok(html.includes('cannot independently verify whether the host has disabled or unloaded the plugin'));
- assert.ok(html.includes('Memory Graph'));
- assert.ok(html.includes('Task memory graph'));
- assert.ok(!html.includes('Enabled (70% cut)'));
- assert.ok(!html.includes('Native-First Active'));
- assert.ok(!html.includes('window.addEventListener(\'message\''));
- const script=html.split('<script>')[1]?.split('</script>')[0];
- assert.ok(script,'Dashboard script must be present');
- assert.doesNotThrow(()=>new vm.Script(script),'Dashboard client script must parse before host rendering');
+ assert.match(ALWAYS_ON_POLICY,/ServerName:\s*pilah_pilah/);
+ assert.match(ALWAYS_ON_POLICY,/Lazy tools/i);
+ assert.match(ALWAYS_ON_POLICY,/no ungrounded chains/i);
 });

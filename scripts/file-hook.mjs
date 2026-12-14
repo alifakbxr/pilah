@@ -21,6 +21,8 @@ function handleFileHook(payload, baseDir) {
     try { root = requireAuthorizedWorkspace(candidate); break; } catch {}
   }
   if (!root) return {};
+  const dbPath = path.join(baseDir, 'pilah.sqlite');
+  if (!fs.existsSync(dbPath) && !getArtifactAutoSnapshotMode()) return {};
 
   try {
     const store = new Store(baseDir);

@@ -125,6 +125,15 @@ export function extractSymbols(text,ext=''){
   }
   return [...new Map(results.map(s=>[s.name+'@'+s.line,s])).values()].sort((a,b)=>a.line-b.line).slice(0,150);
 }
+function barrelReExportsFrom(text,ext=''){
+  if(!text)return new Set();
+  const cleaned=stripCommentsLex(text,ext,{preserveLines:true});
+  const out=new Set();
+  const re=/\bexport\s+(?:type\s+)?(?:\*(?:\s+as\s+[A-Za-z_$][\w$]*)?|\{[^}]{0,1000}\})\s+from\s+['"]([^'"\n]+)['"]/g;
+  let m;
+  while((m=re.exec(cleaned))!==null&&out.size<80)out.add(m[1]);
+  return out;
+}
 function importsFrom(text,language,ext=''){
   if(!text)return [];
   const cleaned=stripCommentsLex(text,ext,{preserveLines:true});
@@ -289,7 +298,8 @@ export function extractFileGraphDelta(index,changedPaths){
     addEdge(fid,ftid,'CONTRIBUTES_TO','filename-derived','derived',f.path);
     const ext=path.extname(f.path);
     for(const sym of extractSymbols(f.text,ext)){const sid='symbol:'+f.path+':'+sym.name+':'+sym.line;nodes.push({id:sid,kind:'symbol',label:sym.name,path:f.path,line:sym.line,basis:'source'});addEdge(fid,sid,'DECLARES','source','observed',f.path)}
-    for(const imp of importsFrom(f.text,f.language,ext)){const target=resolveImport(f.path,imp,known,f.language,configured);if(target)addEdge(fid,'file:'+target,'IMPORTS','static-import','observed',f.path)}
+    const reExports=barrelReExportsFrom(f.text,ext);
+    for(const imp of importsFrom(f.text,f.language,ext)){const target=resolveImport(f.path,imp,known,f.language,configured);if(target)addEdge(fid,'file:'+target,'IMPORTS',reExports.has(imp)?'barrel-reexport':'static-import','observed',f.path)}
     if(isTest){
       const targets=nonTestByFeature.get(feature)||[];
       for(const target of targets.slice(0,12))addEdge(fid,'file:'+target.path,'MAY_TEST','naming-heuristic','derived',f.path);
@@ -331,7 +341,8 @@ export function patchGraph(index,existingNodes,existingEdges,changedPaths){
     addEdge(fid,ftid,'CONTRIBUTES_TO','filename-derived','derived',f.path);
     const ext=path.extname(f.path);
     for(const sym of extractSymbols(f.text,ext)){const sid='symbol:'+f.path+':'+sym.name+':'+sym.line;nodes.push({id:sid,kind:'symbol',label:sym.name,path:f.path,line:sym.line,basis:'source'});addEdge(fid,sid,'DECLARES','source','observed',f.path)}
-    for(const imp of importsFrom(f.text,f.language,ext)){const target=resolveImport(f.path,imp,known,f.language,configured);if(target)addEdge(fid,'file:'+target,'IMPORTS','static-import','observed',f.path)}
+    const reExports=barrelReExportsFrom(f.text,ext);
+    for(const imp of importsFrom(f.text,f.language,ext)){const target=resolveImport(f.path,imp,known,f.language,configured);if(target)addEdge(fid,'file:'+target,'IMPORTS',reExports.has(imp)?'barrel-reexport':'static-import','observed',f.path)}
     if(isTest){
       const targets=nonTestByFeature.get(feature)||[];
       for(const target of targets.slice(0,12))addEdge(fid,'file:'+target.path,'MAY_TEST','naming-heuristic','derived',f.path);
@@ -354,7 +365,8 @@ export function createGraph(index){
     }
     const ext=path.extname(f.path);
     for(const sym of extractSymbols(f.text,ext)){const sid='symbol:'+f.path+':'+sym.name+':'+sym.line;nodes.push({id:sid,kind:'symbol',label:sym.name,path:f.path,line:sym.line,basis:'source'});addEdge(fid,sid,'DECLARES','source','observed',f.path)}
-    for(const imp of importsFrom(f.text,f.language,ext)){const target=resolveImport(f.path,imp,known,f.language,configured);if(target)addEdge(fid,'file:'+target,'IMPORTS','static-import','observed',f.path)}
+    const reExports=barrelReExportsFrom(f.text,ext);
+    for(const imp of importsFrom(f.text,f.language,ext)){const target=resolveImport(f.path,imp,known,f.language,configured);if(target)addEdge(fid,'file:'+target,'IMPORTS',reExports.has(imp)?'barrel-reexport':'static-import','observed',f.path)}
   }
   for(const f of files){
     if(!isTestFile(f.path))continue;
