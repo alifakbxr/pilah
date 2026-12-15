@@ -264,8 +264,8 @@ export function formatInlineImpactMessage(impact, { critical = false } = {}) {
   parts.push(
     ...(impact.stale ? ['stale_index=true (verify if imports changed)'] : []),
     critical
-      ? 'Precomputed inline (0 pilah_impact MCP calls needed unless scope expands); use pilah_verify only for formal acceptance reports.'
-      : 'Precomputed inline (0 pilah_impact MCP calls needed unless scope expands).'
+      ? 'Precomputed inline (0 pilah_impact MCP calls needed); use pilah_verify only for formal reports.'
+      : 'Precomputed inline (0 pilah_impact MCP calls needed).'
   );
   return parts.join(' | ');
 }

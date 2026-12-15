@@ -270,3 +270,60 @@ test('fast-path hooks do not load node:sqlite in clean subprocess', async () => 
     assert.deepEqual(JSON.parse(lastLine), { hasSqlite: false }, `${script} must not load node:sqlite on fast path`);
   }
 });
+
+test('fast-path PreInvocation skips allowlist/settings reads and steady-state writeRuntimeStatus avoids O(N) session dir rescans', async () => {
+  const { writeRuntimeStatus } = await import('../src/hook-status.mjs');
+  const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'pilah-opt-reg-'));
+  const prev = { HOME: process.env.HOME, USERPROFILE: process.env.USERPROFILE, PILAH_DATA_DIR: process.env.PILAH_DATA_DIR };
+  try {
+    const ws = path.join(temp, 'ws');
+    const data = path.join(temp, 'data');
+    fs.mkdirSync(ws, { recursive: true });
+    fs.mkdirSync(path.join(temp, '.config', 'pilah'), { recursive: true });
+    const allowFile = path.join(temp, '.config', 'pilah', 'allowed-workspaces.json');
+    fs.writeFileSync(allowFile, JSON.stringify({ version: 1, allowed: [fs.realpathSync(ws)] }));
+    process.env.HOME = temp;
+    process.env.USERPROFILE = temp;
+    process.env.PILAH_DATA_DIR = data;
+
+    // Seed 52 runtime sessions to trigger MAX_SESSIONS boundary
+    for (let i = 0; i < 52; i++) {
+      writeRuntimeStatus(data, { state: 'Idle', conversationId: `seed-${i}`, workspaceRoot: ws });
+    }
+
+    // Updating an existing session must NOT readdir/scan all 52 files
+    const origReaddir = fs.readdirSync;
+    let readdirCount = 0;
+    fs.readdirSync = (...a) => { readdirCount++; return origReaddir(...a); };
+    try {
+      writeRuntimeStatus(data, { state: 'Waiting', conversationId: 'seed-51', workspaceRoot: ws });
+    } finally {
+      fs.readdirSync = origReaddir;
+    }
+    assert.equal(readdirCount, 0, 'Steady-state existing session update must not scan runtime-sessions dir');
+
+    // Routine PreInvocation must not read allowed-workspaces.json
+    const origRead = fs.readFileSync;
+    let allowReads = 0;
+    fs.readFileSync = (p, ...a) => {
+      if (String(p) === allowFile) allowReads++;
+      return origRead(p, ...a);
+    };
+    try {
+      const out = handleSessionHookEvent({
+        hookEventName: 'PreInvocation',
+        conversationId: 'seed-51',
+        cwd: ws,
+        workspacePaths: [ws],
+        lastUserInput: 'Fix typo in README.md',
+      }, { baseDir: data });
+      assert.deepEqual(out, {});
+    } finally {
+      fs.readFileSync = origRead;
+    }
+    assert.equal(allowReads, 0, 'Routine PreInvocation must skip allowlist read');
+  } finally {
+    for (const [k, v] of Object.entries(prev)) if (v === undefined) delete process.env[k]; else process.env[k] = v;
+    fs.rmSync(temp, { recursive: true, force: true });
+  }
+});

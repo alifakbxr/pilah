@@ -471,19 +471,15 @@ export function isWorkspaceAuthorized(ws){
   if(grants.revoked.some(p=>isSameOrDescendantPath(p,canonical)||isSameOrDescendantPath(p,ws)))return false;
   const allowed = grants.allowed;
   for (const a of allowed) {
-    if (isProtectedRoot(a)) continue;
-    if (isSameOrDescendantPath(a, canonical) || isSameOrDescendantPath(a, ws)) {
-      return true;
-    }
+    if (!isSameOrDescendantPath(a, canonical) && !isSameOrDescendantPath(a, ws)) continue;
+    if (!isProtectedRoot(a)) return true;
   }
   // Authorization is a security decision: bypass the UI discovery TTL so an
   // IDE Workspace Trust revocation takes effect on the next PILAH request.
   const agWorkspaces = loadAntigravityWorkspaces({bypassCache:true});
   for (const a of agWorkspaces) {
-    if (isProtectedRoot(a)) continue;
-    if (isSameOrDescendantPath(a, canonical) || isSameOrDescendantPath(a, ws)) {
-      return true;
-    }
+    if (!isSameOrDescendantPath(a, canonical) && !isSameOrDescendantPath(a, ws)) continue;
+    if (!isProtectedRoot(a)) return true;
   }
   return false;
 }

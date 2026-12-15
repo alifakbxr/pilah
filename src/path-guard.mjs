@@ -131,10 +131,17 @@ export function isSameOrDescendantPath(parent, child) {
   return c === p || c.startsWith(p.endsWith(path.sep) ? p : p + path.sep);
 }
 
+let cachedProtectedRootsKey = null;
+let cachedProtectedRootsSet = null;
+
 export function getProtectedRoots() {
   const homeRaw = getHomeDir();
-  const home = realpathIfExists(homeRaw);
   const tmpRaw = os.tmpdir();
+  const cacheKey = `${homeRaw}|${tmpRaw}`;
+  if (cachedProtectedRootsKey === cacheKey && cachedProtectedRootsSet) {
+    return cachedProtectedRootsSet;
+  }
+  const home = realpathIfExists(homeRaw);
   const tmp = realpathIfExists(tmpRaw);
   const candidates = [
     path.parse(home).root,
@@ -160,6 +167,8 @@ export function getProtectedRoots() {
     roots.add(path.resolve(c));
     roots.add(realpathIfExists(c));
   }
+  cachedProtectedRootsKey = cacheKey;
+  cachedProtectedRootsSet = roots;
   return roots;
 }
 
@@ -178,9 +187,11 @@ export function isProtectedRoot(ws) {
   }
   // Deny descendants of credential/application state directories, not just
   // the directory itself. Ordinary projects in Documents remain permitted.
-  for (const sensitive of ['.ssh', '.aws', '.gnupg', '.config', '.gemini', '.docker', '.azure', '.gcloud']) {
-    const target = realpathIfExists(path.join(home, sensitive));
-    if (isSameOrDescendantPath(target, canonical)) return true;
+  if (isSameOrDescendantPath(home, canonical)) {
+    for (const sensitive of ['.ssh', '.aws', '.gnupg', '.config', '.gemini', '.docker', '.azure', '.gcloud']) {
+      const target = realpathIfExists(path.join(home, sensitive));
+      if (isSameOrDescendantPath(target, canonical)) return true;
+    }
   }
   const protRoots = getProtectedRoots();
   if (protRoots.has(canonical)) return true;

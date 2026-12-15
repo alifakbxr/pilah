@@ -364,6 +364,22 @@ export function classifyTask({
     };
   }
 
+  if (files.length === 0 && blastRadius === 0 && !hasBreakingChanges && !hasFailedVerification && text.length <= 140 && NON_CODING_RE.test(text)) {
+    return {
+      complexity: 'TRIVIAL',
+      category: 'non_coding',
+      intent: 'non_coding',
+      dependency_risk: 'none',
+      verification_state: verificationState,
+      native_sufficient: false,
+      confidence: 0.9,
+      signals: ['keyword:non_coding'],
+      evidence: { known: knownEvidence, missing: missingEvidence, inferred: ['keyword:non_coding'] },
+      recommended_pipeline: recommendedPipelineFor('TRIVIAL'),
+      reason: 'Conversational or non-coding turn requiring no repository work.',
+    };
+  }
+
   let complexity = 'SIMPLE';
   let category = 'coding';
   let intent = 'single_file_edit';

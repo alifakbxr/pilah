@@ -231,30 +231,42 @@ export function handleSessionHookEvent(payload, { baseDir = dataDir() } = {}) {
         classification = classifyTask({ changedFiles });
       }
     } catch {}
+    const candidatePolicy = buildActivationPolicy(classification, { mode: 'always-on', workspaceAuthorized: true });
     let workspaceAuthorized = false;
-    if (wsRoot) {
-      try { requireAuthorizedWorkspace(wsRoot); workspaceAuthorized = true; } catch {}
-    }
-    const priorStatus = convId ? readRuntimeStatus(baseDir, { conversationId: convId }) : null;
-    const policy = buildActivationPolicy(classification, { mode: getPilahMode(), workspaceAuthorized });
-
-    let effectiveMessage = policy.injectMessage;
-    let effectiveAction = policy.action;
+    let priorStatus = null;
+    let policy = candidatePolicy;
+    let effectiveMessage = null;
+    let effectiveAction = 'native_only';
     let inlineTag = 'none';
-    if (effectiveMessage && workspaceAuthorized && wsRoot) {
-      const inlineImpact = computeInlineHookImpact({
-        workspaceRoot: wsRoot,
-        baseDir,
-        changedFiles,
-        userInput: normalizedUserInput,
-      });
-      if (inlineImpact.status === 'ok') {
-        const inlineMsg = formatInlineImpactMessage(inlineImpact, {
-          critical: classification.complexity === 'CRITICAL',
-        });
-        effectiveMessage = inlineMsg;
-        effectiveAction = inlineMsg ? 'inline_impact' : 'inline_impact_leaf_suppressed';
-        inlineTag = `${inlineImpact.status}:${inlineImpact.affectedTotal}:${inlineImpact.relatedTestsTotal}`;
+
+    if (candidatePolicy.injectMessage) {
+      const mode = getPilahMode();
+      if (mode === 'always-on' && wsRoot) {
+        try { requireAuthorizedWorkspace(wsRoot); workspaceAuthorized = true; } catch {}
+      }
+      if (mode === 'always-on' && workspaceAuthorized) {
+        priorStatus = convId ? readRuntimeStatus(baseDir, { conversationId: convId }) : null;
+        policy = buildActivationPolicy(classification, { mode, workspaceAuthorized });
+        effectiveMessage = policy.injectMessage;
+        effectiveAction = policy.action;
+        if (effectiveMessage) {
+          const inlineImpact = computeInlineHookImpact({
+            workspaceRoot: wsRoot,
+            baseDir,
+            changedFiles,
+            userInput: normalizedUserInput,
+          });
+          if (inlineImpact.status === 'ok') {
+            const inlineMsg = formatInlineImpactMessage(inlineImpact, {
+              critical: classification.complexity === 'CRITICAL',
+            });
+            effectiveMessage = inlineMsg;
+            effectiveAction = inlineMsg ? 'inline_impact' : 'inline_impact_leaf_suppressed';
+            inlineTag = `${inlineImpact.status}:${inlineImpact.affectedTotal}:${inlineImpact.relatedTestsTotal}`;
+          }
+        }
+      } else {
+        policy = buildActivationPolicy(classification, { mode, workspaceAuthorized });
       }
     }
 

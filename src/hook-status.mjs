@@ -54,12 +54,20 @@ function pruneOldSessions(sessionsDir,keepFile){
       try{
         const st=fs.lstatSync(full);
         if(st.isSymbolicLink()||!st.isFile()){try{fs.unlinkSync(full)}catch{}continue}
-        const raw=JSON.parse(fs.readFileSync(full,'utf8'));
-        const age=now-Date.parse(raw?.updated_at||0);
-        const isActive=ACTIVE_STATES.has(raw?.state)&&age<=STALE_ACTIVE_MS;
-        if(!isActive&&age>SESSION_RETENTION_MS){
+        const mtimeAge=now-st.mtimeMs;
+        if(mtimeAge>SESSION_RETENTION_MS){
           try{fs.unlinkSync(full)}catch{}
           continue;
+        }
+        let isActive=false;
+        if(mtimeAge<=STALE_ACTIVE_MS){
+          const raw=JSON.parse(fs.readFileSync(full,'utf8'));
+          const age=now-Date.parse(raw?.updated_at||0);
+          isActive=ACTIVE_STATES.has(raw?.state)&&age<=STALE_ACTIVE_MS;
+          if(!isActive&&age>SESSION_RETENTION_MS){
+            try{fs.unlinkSync(full)}catch{}
+            continue;
+          }
         }
         entries.push({full,mtimeMs:st.mtimeMs,isActive});
       }catch{
@@ -126,8 +134,11 @@ export function writeRuntimeStatus(baseDir,{state='Unknown',activity='',duration
   if(convHash){
     const sessionsDir=path.join(root,SESSIONS_DIR);
     const sessionFile=path.join(sessionsDir,convHash+'.json');
+    const existedBefore=fs.existsSync(sessionFile);
     atomicWriteJson(sessionFile,value);
-    pruneOldSessions(sessionsDir,sessionFile);
+    if(!existedBefore){
+      pruneOldSessions(sessionsDir,sessionFile);
+    }
   }
   atomicWriteJson(path.join(root,RUNTIME_FILE),value);
   return value;
