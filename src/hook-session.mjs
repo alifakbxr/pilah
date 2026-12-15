@@ -7,7 +7,7 @@ import { recordHookObservation } from './hook-ledger.mjs';
 import { writeRuntimeStatus, readRuntimeStatus } from './hook-status.mjs';
 import { classifyTask, normalizeHookUserInput, buildActivationPolicy } from './task-classifier.mjs';
 
-export const ALWAYS_ON_POLICY = '[PILAH] Native first; 0 calls for simple edits. Cross-file/shared edits: 1 call to pilah_impact(workspace,changed) via call_mcp_tool (ServerName: pilah_pilah). High-risk: pilah_verify. Lazy tools; no ungrounded chains.';
+export const ALWAYS_ON_POLICY = '[PILAH] Native first; 0 calls for simple edits/renames. Transitive/shared risk: 1 pilah_impact(workspace,changed) via call_mcp_tool (ServerName: pilah_pilah). High-risk: pilah_verify. Lazy tools; no ungrounded chains.';
 
 export function writeJsonSecure(filePath, obj) {
   const dir = path.dirname(filePath);
@@ -210,7 +210,8 @@ export function handleSessionHookEvent(payload, { baseDir = dataDir() } = {}) {
 
   if (event === 'PreInvocation') {
     recordActiveSession(payload, baseDir);
-    let classification = { complexity: 'UNKNOWN', category: 'unknown', recommended_pipeline: 'native_minimal' };
+    const changedFiles = Array.isArray(payload?.changedFiles) ? payload.changedFiles.filter((f) => typeof f === 'string' && f.trim()) : [];
+    let classification = { complexity: 'UNKNOWN', category: 'unknown', recommended_pipeline: 'native_minimal', native_sufficient: false };
     let inputHash = null;
     try {
       const input = normalizeHookUserInput(payload);
@@ -218,8 +219,10 @@ export function handleSessionHookEvent(payload, { baseDir = dataDir() } = {}) {
         inputHash = sha256(input.text).slice(0, 16);
         classification = classifyTask({
           userInput: input.text,
-          changedFiles: Array.isArray(payload?.changedFiles) ? payload.changedFiles : [],
+          changedFiles,
         });
+      } else if (changedFiles.length > 0) {
+        classification = classifyTask({ changedFiles });
       }
     } catch {}
     let workspaceAuthorized = false;
@@ -228,13 +231,16 @@ export function handleSessionHookEvent(payload, { baseDir = dataDir() } = {}) {
     }
     const priorStatus = convId ? readRuntimeStatus(baseDir, { conversationId: convId }) : null;
     const policy = buildActivationPolicy(classification, { mode: getPilahMode(), workspaceAuthorized });
-    const shouldInject = Boolean(policy.injectMessage && (!inputHash || priorStatus?.last_hint_hash !== inputHash));
+    const evidenceHash = (inputHash || changedFiles.length > 0)
+      ? sha256(`${inputHash || 'no-input'}|${policy.action}|${changedFiles.slice(0, 20).sort().join(',')}`).slice(0, 16)
+      : null;
+    const shouldInject = Boolean(policy.injectMessage && (!evidenceHash || priorStatus?.last_hint_hash !== evidenceHash));
     try {
       writeRuntimeStatus(baseDir, {
         state: 'Preparing Context',
         activity: shouldInject ? `Turn started (${policy.action})` : 'Turn started',
         complexity: classification.complexity,
-        lastHintHash: shouldInject ? inputHash : (priorStatus?.last_hint_hash || null),
+        lastHintHash: shouldInject ? evidenceHash : (priorStatus?.last_hint_hash || null),
         conversationId: convId,
         workspaceRoot: wsRoot,
         source: 'hook:PreInvocation'

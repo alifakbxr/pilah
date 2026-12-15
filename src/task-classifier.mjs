@@ -8,7 +8,9 @@ export const TASK_COMPLEXITY = new Set([
 ]);
 
 const CRITICAL_RE = /\b(security|auth|authentication|authorization|credential|secret|token|migration|drop\s+table|truncate|schema\s+change|rls|permission|vulnerability|cve|exploit|production|deploy|rollback)\b/i;
-const COMPLEX_RE = /\b(refactor|architect|architecture|cross-file|cross-module|multi-file|audit|benchmark|re-engineer|harness|pipeline|orchestrat|concurrency|race\s+condition|upgrade|backward\s+compat)\b/i;
+const COMPLEX_RE = /\b(refactor|architect|architecture|cross-file|cross-module|multi-file|audit|benchmark|re-engineer|harness|pipeline|orchestrat|concurrency|race\s+condition|upgrade|backward\s+compat|transitive|blast\s+radius|dependency\s+graph|barrel\s+export|shared\s+(?:public\s+)?interface|public\s+(?:exported\s+)?api|external\s+callers?|test\s+impact|affected\s+tests|ambiguous|unrelated\s+matches|multiple\s+modules\s+define|name\s+collision)\b/i;
+const NATIVE_SUFFICIENT_RE = /(?:\brename\b[^.!?\n]{0,120}\b(?:to|into|->|=>)\b|\b(?:find\s+and\s+replace|replace\s+all\s+occurrences|replace\s+exact\s+string|exact[- ]string\s+replace(?:ment)?)\b)/i;
+const GRAPH_ESCALATION_RE = /\b(transitive|cascade|downstream|blast\s+radius|dependency\s+graph|indirect\s+consumers?|impact\s+analysis|which\s+tests|affected\s+tests|test\s+impact|ambiguous|unrelated\s+matches|multiple\s+modules\s+define|name\s+collision|shared\s+public\s+interface|public\s+(?:exported\s+)?api|external\s+callers?|architect|architecture|concurrency|race\s+condition|breaking\s+change|backward\s+compat)\b/i;
 const DEBUG_RE = /\b(debug|bug|crash|stack\s*trace|exception|failing\s+test|root\s+cause|regression)\b/i;
 const MEDIUM_RE = /\b(bug|fix|feature|implement|add|update|test|regression|endpoint|handler|component|hook|integrat|verify|debug)\b/i;
 const DOCS_ONLY_RE = /\b(readme|changelog|docs?|documentation|markdown|comment|comments|docstring|jsdoc|license|contributing)\b|\.md\b/i;
@@ -58,31 +60,79 @@ export function recommendedPipelineFor(complexity) {
 }
 
 /**
- * Deterministic task-aware activation policy consumed by PreInvocation.
- * Returns null injectMessage for TRIVIAL/SIMPLE/MEDIUM/UNKNOWN tasks or when
- * mode !== 'always-on' or workspace is unauthorized, keeping simple work zero-overhead.
+ * Deterministic, cost-aware activation decision engine.
+ * Balances expected graph-intelligence value against lazy-MCP discovery cost
+ * (schema read + tool round-trip) so deterministic symbol renames, exact-string
+ * replacements, and simple tasks stay native-first with zero extra turns.
  */
-export function buildActivationPolicy(classification, { mode = 'always-on', workspaceAuthorized = false } = {}) {
+export function evaluateActivationDecision(classification, { mode = 'always-on', workspaceAuthorized = false } = {}) {
   const complexity = classification?.complexity || 'UNKNOWN';
   const pipeline = classification?.recommended_pipeline || recommendedPipelineFor(complexity);
+  const signals = Array.isArray(classification?.signals) ? classification.signals : [];
+  const nativeSufficient = Boolean(classification?.native_sufficient || signals.includes('native_sufficient'));
+
   if (mode !== 'always-on' || !workspaceAuthorized) {
-    return { action: 'native_only', pipeline, injectMessage: null };
+    return {
+      action: 'native_only',
+      recommendation: 'NOT_NEEDED',
+      expected_value: 'none',
+      native_sufficient: true,
+      pipeline,
+      reason: mode !== 'always-on' ? 'Mode is not always-on.' : 'Workspace is not authorized (fail-closed).',
+      injectMessage: null,
+    };
   }
   if (complexity === 'CRITICAL') {
     return {
       action: 'suggest_impact_and_verify',
+      recommendation: 'REQUIRED',
+      expected_value: 'high',
+      native_sufficient: false,
       pipeline,
-      injectMessage: '[PILAH:CRITICAL] High-risk task: call pilah_impact(workspace,changed) and pilah_verify(operation="plan",persist_plan:true) via call_mcp_tool (ServerName: pilah_pilah).'
+      reason: 'High-risk or security-sensitive task requires impact analysis and persisted verification.',
+      injectMessage: '[PILAH:CRITICAL] High-risk task: call pilah_impact(workspace,changed) and pilah_verify(operation="plan",persist_plan:true) via call_mcp_tool (ServerName: pilah_pilah).',
+    };
+  }
+  if (nativeSufficient) {
+    return {
+      action: 'native_only',
+      recommendation: 'NOT_NEEDED',
+      expected_value: 'low',
+      native_sufficient: true,
+      pipeline,
+      reason: 'Deterministic symbol rename or exact-string replacement is faster via native search/edit than lazy-MCP discovery.',
+      injectMessage: null,
     };
   }
   if (complexity === 'COMPLEX') {
     return {
       action: 'suggest_impact',
+      recommendation: 'RECOMMENDED',
+      expected_value: 'high',
+      native_sufficient: false,
       pipeline,
-      injectMessage: '[PILAH:COMPLEX] Cross-file task: call pilah_impact(workspace,changed) via call_mcp_tool (ServerName: pilah_pilah) before multi-file edits to map consumers/tests.'
+      reason: 'Non-trivial cross-file, barrel, transitive, or architectural dependency risk benefits from static graph impact.',
+      injectMessage: '[PILAH:COMPLEX] Cross-file dependency risk: consider pilah_impact(workspace,changed) via call_mcp_tool (ServerName: pilah_pilah) when native search cannot prove transitive consumers/tests.',
     };
   }
-  return { action: 'native_only', pipeline, injectMessage: null };
+  return {
+    action: 'native_only',
+    recommendation: 'NOT_NEEDED',
+    expected_value: 'low',
+    native_sufficient: true,
+    pipeline,
+    reason: 'Localized or routine task handled efficiently by native tools without MCP overhead.',
+    injectMessage: null,
+  };
+}
+
+/**
+ * Deterministic task-aware activation policy consumed by PreInvocation.
+ * Returns null injectMessage for TRIVIAL/SIMPLE/MEDIUM/UNKNOWN/native-sufficient
+ * tasks or when mode !== 'always-on' or workspace is unauthorized.
+ */
+export function buildActivationPolicy(classification, { mode = 'always-on', workspaceAuthorized = false } = {}) {
+  return evaluateActivationDecision(classification, { mode, workspaceAuthorized });
 }
 
 /**
@@ -126,6 +176,9 @@ export function classifyTask({
   let reason = 'Single-scope or localized change.';
   const docsOnlyFiles = files.length > 0 && files.every((f) => /\.(?:md|txt|rst)$/i.test(f));
 
+  const isNativeSufficient = NATIVE_SUFFICIENT_RE.test(text) && !GRAPH_ESCALATION_RE.test(text) && !CRITICAL_RE.test(text) && files.length < 4 && blastRadius < 6 && !hasBreakingChanges && !hasFailedVerification;
+  if (isNativeSufficient) signals.push('native_sufficient');
+
   if (files.length === 0 && blastRadius === 0 && !hasBreakingChanges && !hasFailedVerification && NON_CODING_RE.test(text)) {
     complexity = 'TRIVIAL';
     category = 'non_coding';
@@ -138,6 +191,11 @@ export function classifyTask({
     confidence = 0.9;
     if (CRITICAL_RE.test(text)) signals.push('keyword:critical');
     reason = 'High-risk domain, large blast radius, or schema/security impact.';
+  } else if (isNativeSufficient) {
+    complexity = 'MEDIUM';
+    category = 'refactoring';
+    confidence = 0.85;
+    reason = 'Deterministic symbol rename or exact-string replacement; native search/edit is sufficient.';
   } else if (COMPLEX_RE.test(text) || blastRadius >= 6 || files.length >= 4 || hasFailedVerification) {
     complexity = 'COMPLEX';
     category = /\brefactor/i.test(text) ? 'refactoring' : (DEBUG_RE.test(text) ? 'debugging' : 'coding');
@@ -174,6 +232,7 @@ export function classifyTask({
     complexity,
     category,
     confidence,
+    native_sufficient: isNativeSufficient,
     signals,
     recommended_pipeline: recommendedPipelineFor(complexity),
     reason,
