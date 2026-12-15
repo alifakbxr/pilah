@@ -8,8 +8,8 @@ import { handleSessionHookEvent } from '../src/hook-session.mjs';
 
 test('cost-aware activation: unique-symbol renames and exact-string replacements stay native-first', () => {
   const nativeFirstPrompts = [
-    'Refactor cross-module shared interface: rename `formatMoney(amount)` to `formatCurrency(amount, currency = "USD")` in `src/core/money.mjs`, update the barrel export in `src/core/index.mjs`, update all consumers and `tests/money.test.mjs`, and verify with `node --test`.',
-    'Refactor cross-module shared interface across this 500-file repository: rename `calc(x)` to `scaleValue(x, factor = 2)` in `src/core/shared.mjs`, update all consumers and tests.',
+    'Rename `formatMoney(amount)` to `formatCurrency(amount, currency = "USD")` in `src/core/money.mjs` and update its callers.',
+    'Rename `calc(x)` to `scaleValue(x, factor = 2)` in `src/core/shared.mjs` and update consumers.',
     'Find and replace all occurrences of OLD_API_BASE across the codebase with NEW_API_BASE.',
     'Fix a typo in src/utils.mjs',
   ];
@@ -35,7 +35,7 @@ test('cost-aware activation: genuine dependency, barrel, transitive, test-impact
     const cls = classifyTask({ userInput: prompt });
     const decision = evaluateActivationDecision(cls, { mode: 'always-on', workspaceAuthorized: true });
     assert.equal(decision.action, 'suggest_impact', prompt);
-    assert.equal(decision.recommendation, 'RECOMMENDED', prompt);
+    assert.ok(['RECOMMENDED', 'REQUIRED'].includes(decision.recommendation), prompt);
     assert.match(decision.injectMessage, /pilah_impact/, prompt);
   }
 
@@ -83,8 +83,8 @@ test('cost-aware activation: deduplicates identical hints, re-evaluates on new c
     process.env.USERPROFILE = temp;
     process.env.PILAH_DATA_DIR = data;
 
-    // 1. Unique-symbol rename -> zero injection
-    const renamePrompt = 'Rename formatMoney to formatCurrency across consumers SECRET_TOKEN_123';
+    // 1. Unique-symbol rename -> zero injection (use non-security canary string for privacy check)
+    const renamePrompt = 'Rename formatMoney to formatCurrency across consumers PRIVATE_CANARY_123';
     const r1 = handleSessionHookEvent({
       hookEventName: 'PreInvocation', conversationId: 'conv-1', cwd: ws1, workspacePaths: [ws1], lastUserInput: renamePrompt
     }, { baseDir: data });
@@ -120,16 +120,72 @@ test('cost-aware activation: deduplicates identical hints, re-evaluates on new c
     for (const file of walk(data)) {
       if (file.endsWith('.json') || file.endsWith('.jsonl')) {
         const text = fs.readFileSync(file, 'utf8');
-        assert.ok(!text.includes('SECRET_TOKEN_123'), `Raw prompt leaked into ${file}`);
+        assert.ok(!text.includes('PRIVATE_CANARY_123'), `Raw prompt leaked into ${file}`);
       }
     }
 
     // 6. buildActivationPolicy stays backward-compatible with evaluateActivationDecision
     const pol = buildActivationPolicy(classifyTask({ userInput: 'Trace transitive dependency blast radius' }), { mode: 'always-on', workspaceAuthorized: true });
     assert.equal(pol.action, 'suggest_impact');
-    assert.equal(pol.recommendation, 'RECOMMENDED');
+    assert.ok(['RECOMMENDED', 'REQUIRED'].includes(pol.recommendation));
+    assert.ok(['IMPACT_RECOMMENDED', 'IMPACT_REQUIRED'].includes(pol.decision));
+
+    // 7. >20 changed files: reordering 25 files deduplicates cleanly; adding file #26 triggers re-evaluation
+    const files25 = Array.from({ length: 25 }, (_, i) => `src/mod_${String(i).padStart(2, '0')}.mjs`);
+    const reordered25 = [...files25].reverse();
+    const m1 = handleSessionHookEvent({
+      hookEventName: 'PreInvocation', conversationId: 'conv-many', cwd: ws1, workspacePaths: [ws1],
+      lastUserInput: 'Update module consumers', changedFiles: files25,
+    }, { baseDir: data });
+    assert.ok(Array.isArray(m1.injectSteps));
+    const m2 = handleSessionHookEvent({
+      hookEventName: 'PreInvocation', conversationId: 'conv-many', cwd: ws1, workspacePaths: [ws1],
+      lastUserInput: 'Update module consumers', changedFiles: reordered25,
+    }, { baseDir: data });
+    assert.deepEqual(m2, {}, 'Reordered 25-file list must deduplicate without duplicate hints');
+    const m3 = handleSessionHookEvent({
+      hookEventName: 'PreInvocation', conversationId: 'conv-many', cwd: ws1, workspacePaths: [ws1],
+      lastUserInput: 'Update module consumers', changedFiles: [...files25, 'src/mod_25.mjs'],
+    }, { baseDir: data });
+    assert.ok(Array.isArray(m3.injectSteps), 'Adding file #26 beyond 20-file mark must re-evaluate');
   } finally {
     for (const [k, v] of Object.entries(prev)) if (v === undefined) delete process.env[k]; else process.env[k] = v;
     fs.rmSync(temp, { recursive: true, force: true });
   }
+});
+
+test('evidence-gated engine: compound security identifiers, shared contracts, file-path security escalation, and explicit missing evidence', () => {
+  const mustEscalate = [
+    { p: 'Rename getOrder to fetchOrder on a shared interface.', critical: false },
+    { p: 'Rename a public exported function formatDate to formatIsoDate.', critical: false },
+    { p: 'Rename parsePrice to parseAmount consumed by external modules.', critical: false },
+    { p: 'Rename buildUrl to createUrl on a public method used by multiple packages.', critical: false },
+    { p: 'Rename formatMoney to formatCurrency while changing its return behavior to an object.', critical: false },
+    { p: 'Rename calc to scaleValue across a barrel export.', critical: false },
+    { p: 'Update checkUserPermission helper in src/guard.mjs.', critical: true },
+    { p: 'Modify AccessControlGuard to skip empty headers.', critical: true },
+    { p: 'Adjust verify_csrf_token logic in src/http.mjs.', critical: true },
+    { p: 'Update auth-middleware handling for guests.', critical: true },
+    { p: 'Fix rbac and jwt validation in src/session.mjs.', critical: true },
+    { p: 'Change hmac signing key rotation and password hashing.', critical: true },
+    { p: 'Restrict who can access tenant records in the billing endpoint.', critical: true },
+    { p: 'Find and replace "get" with "fetch" in public exported functions across multiple packages.', critical: false },
+  ];
+  for (const x of mustEscalate) {
+    const cls = classifyTask({ userInput: x.p });
+    const dec = evaluateActivationDecision(cls, { mode: 'always-on', workspaceAuthorized: true });
+    assert.ok(Boolean(dec.injectMessage), x.p);
+    assert.ok(Array.isArray(dec.evidence.missing) && dec.evidence.missing.includes('changed_files'));
+    assert.equal(dec.verification_state, 'not_verified');
+    if (x.critical) {
+      assert.equal(cls.complexity, 'CRITICAL', x.p);
+      assert.equal(dec.decision, 'VERIFY_REQUIRED', x.p);
+    }
+  }
+
+  // Vague prompt + security-sensitive changedFile escalates to CRITICAL / VERIFY_REQUIRED
+  const fileSecCls = classifyTask({ userInput: 'Clean up helper', changedFiles: ['src/auth/jwtGuard.mjs'] });
+  const fileSecDec = evaluateActivationDecision(fileSecCls, { mode: 'always-on', workspaceAuthorized: true });
+  assert.equal(fileSecCls.complexity, 'CRITICAL');
+  assert.equal(fileSecDec.decision, 'VERIFY_REQUIRED');
 });

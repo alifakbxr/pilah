@@ -210,7 +210,9 @@ export function handleSessionHookEvent(payload, { baseDir = dataDir() } = {}) {
 
   if (event === 'PreInvocation') {
     recordActiveSession(payload, baseDir);
-    const changedFiles = Array.isArray(payload?.changedFiles) ? payload.changedFiles.filter((f) => typeof f === 'string' && f.trim()) : [];
+    const changedFiles = Array.isArray(payload?.changedFiles)
+      ? [...new Set(payload.changedFiles.filter((f) => typeof f === 'string' && f.trim()).map((f) => f.replaceAll('\\', '/').trim()))].sort()
+      : [];
     let classification = { complexity: 'UNKNOWN', category: 'unknown', recommended_pipeline: 'native_minimal', native_sufficient: false };
     let inputHash = null;
     try {
@@ -231,8 +233,9 @@ export function handleSessionHookEvent(payload, { baseDir = dataDir() } = {}) {
     }
     const priorStatus = convId ? readRuntimeStatus(baseDir, { conversationId: convId }) : null;
     const policy = buildActivationPolicy(classification, { mode: getPilahMode(), workspaceAuthorized });
+    const filesDigest = changedFiles.length > 0 ? sha256(changedFiles.join('\n')).slice(0, 16) : 'no-files';
     const evidenceHash = (inputHash || changedFiles.length > 0)
-      ? sha256(`${inputHash || 'no-input'}|${policy.action}|${changedFiles.slice(0, 20).sort().join(',')}`).slice(0, 16)
+      ? sha256(`${inputHash || 'no-input'}|${policy.decision || ''}|${policy.action}|${filesDigest}`).slice(0, 16)
       : null;
     const shouldInject = Boolean(policy.injectMessage && (!evidenceHash || priorStatus?.last_hint_hash !== evidenceHash));
     try {
