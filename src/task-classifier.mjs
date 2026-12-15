@@ -41,12 +41,14 @@ const MIGRATION_TOKENS = new Set([
 
 const SECURITY_PHRASE_RE = /\b(access\s+control|who\s+can\s+access|restrict\s+access|tenant\s+records?|signing\s+key|key\s+rotation|password\s+hash(?:ing)?|drop\s+table|schema\s+change|api\s+key|sensitive\s+config(?:uration)?)\b/i;
 
-const SHARED_CONTRACT_RE = /\b(shared\s+(?:(?:public|internal|core|common|module)\s+)?(?:\w+\s+)?interface|public\s+(?:exported\s+)?(?:api|function|method|contract|symbol|class)|external\s+(?:callers?|modules?|consumers?)|multiple\s+packages|cross-package|public\s+contract)\b/i;
-const BARREL_RE = /\b(barrel\s+export|re-?exports?|barrel\s+file)\b/i;
+const SHARED_CONTRACT_RE = /\b(shared\s+(?:(?:public|internal|core|common|module)\s+)?(?:\w+\s+)?interface|public\s+(?:exported\s+)?(?:api|function|method|contract|symbol|class)|external\s+(?:callers?|modules?|consumers?)|multiple\s+packages|cross-package|cross-workspace|workspace\s+packages?|monorepo|package\.json\s+exports|public\s+contract|(?:function|method|type|api)\s+signature)\b/i;
+const BARREL_RE = /\b(barrel\s+export|re-?exports?|barrel\s+file|path\s+alias(?:es)?|tsconfig\s+paths|dynamic\s+imports?)\b/i;
 const BEHAVIOR_CHANGE_RE = /\b(changing\s+(?:its\s+)?(?:return\s+)?behavior|return\s+behavior|return\s+type|breaking\s+change|backward\s+compat)\b/i;
 const TRANSITIVE_GRAPH_RE = /\b(transitive|cascade|downstream|blast\s+radius|dependency\s+graph|indirect\s+consumers?|impact\s+analysis|which\s+tests|affected\s+tests|test\s+impact)\b/i;
 const AMBIGUITY_RE = /\b(ambiguous|unrelated\s+matches|multiple\s+modules\s+define|name\s+collision|shadowed\s+symbol)\b/i;
 const ARCHITECTURE_RE = /\b(architect|architecture|pipeline|harness|orchestrat|concurrency|race\s+condition)\b/i;
+const READ_ONLY_QUESTION_RE = /^(?:explain|describe|what\s+(?:is|are|does|do)|how\s+(?:does|do|is|are)|where\s+(?:is|are)|show\s+me|summarize|list\s+all)\b/i;
+const MUTATION_INTENT_RE = /\b(fix|change|edit|modify|update|refactor|add|remove|delete|implement|disable|bypass|migrate|drop|replace|rename|patch|create|write|build|harden|rotate|revoke|upgrade|split|move|enforce|audit|restrict|tighten|loosen|relax|weaken|allow|deny|block|enable|sanitize|encrypt|decrypt|sign|deploy|rollback|truncate|alter|rewrite|convert|extract|inline|deprecate|switch|re-?export|expose|protect|secure|validate|make|set|ensure)\b/i;
 
 const COMPLEX_RE = /\b(refactor|architect|architecture|cross-file|cross-module|multi-file|audit|benchmark|re-engineer|harness|pipeline|orchestrat|concurrency|race\s+condition|upgrade|backward\s+compat|transitive|blast\s+radius|dependency\s+graph|barrel\s+export|shared\s+(?:public\s+)?interface|public\s+(?:exported\s+)?(?:api|function|method|contract)|external\s+(?:callers?|modules?)|multiple\s+packages|test\s+impact|affected\s+tests|ambiguous|unrelated\s+matches|multiple\s+modules\s+define|name\s+collision)\b/i;
 const RENAME_INTENT_RE = /\brename\b[^.!?\n]{0,120}\b(?:to|into|->|=>)\b/i;
@@ -76,10 +78,14 @@ export function tokenizeEngineeringText(text) {
   return split ? split.split(/\s+/) : [];
 }
 
+const CODE_SIGNATURE_PREV_TOKENS = new Set(['function', 'method', 'type', 'api', 'callback', 'call', 'constructor', 'interface']);
+
 function detectSecuritySignals(text, files = []) {
   const found = new Set();
   const tokens = tokenizeEngineeringText(text);
-  for (const tok of tokens) {
+  for (let i = 0; i < tokens.length; i++) {
+    const tok = tokens[i];
+    if (tok === 'signature' && i > 0 && CODE_SIGNATURE_PREV_TOKENS.has(tokens[i - 1])) continue;
     if (SECURITY_TOKENS.has(tok)) found.add(`security:${tok}`);
     if (MIGRATION_TOKENS.has(tok)) found.add(`migration:${tok}`);
   }
@@ -324,18 +330,6 @@ export function classifyTask({
   const hasFailedVerification = Boolean(taskState?.hasFailedVerification || taskState?.verificationState === 'failed');
   const verificationState = resolveVerificationState(taskState);
 
-  const securitySignals = detectSecuritySignals(text, files);
-  const depSignals = detectDependencyRiskSignals(text);
-  const hasRenameIntent = RENAME_INTENT_RE.test(text);
-  const hasExactReplaceIntent = EXACT_REPLACE_INTENT_RE.test(text);
-
-  const signals = [...securitySignals, ...depSignals];
-  if (files.length > 0) signals.push(`changed_files:${files.length}`);
-  if (blastRadius > 0) signals.push(`blast_radius:${blastRadius}`);
-  if (hasBreakingChanges) signals.push('breaking_change');
-  if (hasFailedVerification) signals.push('failed_verification');
-  if (workspaceAuthorized === false) signals.push('workspace_unauthorized');
-
   const missingEvidence = [];
   if (files.length === 0) missingEvidence.push('changed_files');
   if (!hasBlastRadius) missingEvidence.push('blast_radius');
@@ -357,7 +351,7 @@ export function classifyTask({
       verification_state: verificationState,
       native_sufficient: false,
       confidence: 0,
-      signals,
+      signals: workspaceAuthorized === false ? ['workspace_unauthorized'] : [],
       evidence: { known: knownEvidence, missing: missingEvidence, inferred: [] },
       recommended_pipeline: recommendedPipelineFor('UNKNOWN'),
       reason: 'Insufficient local signals to classify task complexity.',
@@ -365,6 +359,7 @@ export function classifyTask({
   }
 
   if (files.length === 0 && blastRadius === 0 && !hasBreakingChanges && !hasFailedVerification && text.length <= 140 && NON_CODING_RE.test(text)) {
+    const nonCodingSignals = workspaceAuthorized === false ? ['keyword:non_coding', 'workspace_unauthorized'] : ['keyword:non_coding'];
     return {
       complexity: 'TRIVIAL',
       category: 'non_coding',
@@ -373,12 +368,48 @@ export function classifyTask({
       verification_state: verificationState,
       native_sufficient: false,
       confidence: 0.9,
-      signals: ['keyword:non_coding'],
+      signals: nonCodingSignals,
       evidence: { known: knownEvidence, missing: missingEvidence, inferred: ['keyword:non_coding'] },
       recommended_pipeline: recommendedPipelineFor('TRIVIAL'),
       reason: 'Conversational or non-coding turn requiring no repository work.',
     };
   }
+
+  // Pure read-only informational questions (e.g. "Explain how JWT auth works" or
+  // "Where is the migration schema?") must not trigger expensive CRITICAL/COMPLEX
+  // activation when there are no changed files and no mutation intent.
+  if (files.length === 0 && blastRadius === 0 && !hasBreakingChanges && !hasFailedVerification &&
+      text.length <= 240 && READ_ONLY_QUESTION_RE.test(text) && !MUTATION_INTENT_RE.test(text) && !TRANSITIVE_GRAPH_RE.test(text)) {
+    const isShortLookup = text.length <= 140 && SIMPLE_RE.test(text);
+    const roSignals = workspaceAuthorized === false
+      ? ['read_only_question', 'native_sufficient', 'workspace_unauthorized']
+      : ['read_only_question', 'native_sufficient'];
+    return {
+      complexity: isShortLookup ? 'TRIVIAL' : 'SIMPLE',
+      category: 'read_only_question',
+      intent: 'read_only_question',
+      dependency_risk: 'none',
+      verification_state: verificationState,
+      native_sufficient: true,
+      confidence: 0.85,
+      signals: roSignals,
+      evidence: { known: knownEvidence, missing: missingEvidence, inferred: ['read_only_question'] },
+      recommended_pipeline: recommendedPipelineFor(isShortLookup ? 'TRIVIAL' : 'SIMPLE'),
+      reason: 'Read-only informational question with no code mutation intent; handled natively.',
+    };
+  }
+
+  const securitySignals = detectSecuritySignals(text, files);
+  const depSignals = detectDependencyRiskSignals(text);
+  const hasRenameIntent = RENAME_INTENT_RE.test(text);
+  const hasExactReplaceIntent = EXACT_REPLACE_INTENT_RE.test(text);
+
+  const signals = [...securitySignals, ...depSignals];
+  if (files.length > 0) signals.push(`changed_files:${files.length}`);
+  if (blastRadius > 0) signals.push(`blast_radius:${blastRadius}`);
+  if (hasBreakingChanges) signals.push('breaking_change');
+  if (hasFailedVerification) signals.push('failed_verification');
+  if (workspaceAuthorized === false) signals.push('workspace_unauthorized');
 
   let complexity = 'SIMPLE';
   let category = 'coding';

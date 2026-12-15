@@ -7,9 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
-## [1.5.0] - 2026-12-14
+## [1.4.1] - 2026-12-15
 
 ### Added
+- **Zero-Turn Inline Hook Impact & Official Antigravity Inline UX (`src/hook-impact.mjs`, `src/hook-session.mjs`, `src/hook-status.mjs`):** Synchronously computes bounded reverse-import blast radius inside `PreInvocation` when indexed targets exist (avoiding lazy-MCP schema discovery turns), gates follow-up `invocationNum > 0` calls within the same turn via `last_input_hash` (preserving cadence/hint hashes across `PostInvocation` and resetting on `Stop`), and surfaces compact user-only status badges via Antigravity's host-documented `systemMessage.metadata.user_markdown`.
+- **Graph Engine `pilah-graph-v4` (`src/scanner.mjs`, `src/graph.mjs`):** Adds multiline ESM `import`/`export`, dynamic `import()` (including comments, static template literals, and import attributes), CommonJS re-exports, string-safe JSONC `tsconfig.json`/`jsconfig.json` parsing with folder-scoped exact and wildcard aliases, monorepo cross-package `package.json` `exports`/`main`/`module`/`source`/`#imports` resolution, and multi-hop chained barrel propagation.
+- **Smarter Task-Aware Activation (`src/task-classifier.mjs`):** Suppresses false-positive activations on pure read-only informational questions and ordinary code function/method signatures while preserving security/migration mutation recall and expanding monorepo/shared-contract/alias/dynamic-import detection.
 - **Multi-Layer Token & Context Optimization:**
   - **Input Compression (`src/context-compressor.mjs`):** Deterministic prose compression (`compressContextText`) preserving code blocks, inline code, paths, commands, and security directives, plus SHA-256 cross-turn fragment deduplication (`deduplicateContextFragments`).
   - **Command-Aware Output Filtering & Tee Recovery (`src/output-filter.mjs`):** Command-aware filtering (`git_log`, `git_status`, `git_diff`, `test_output`, `build_log`, `search_output`, `file_listing`, `package_meta`, `json_output`), backward tool-history masking (`pilah filter --mask-history`), and bounded Tee raw output recovery (`pilah filter --raw <id>`, `0o600` permissions, 50-file circular retention).

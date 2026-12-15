@@ -164,11 +164,11 @@ export function computeInlineHookImpact({
           continue;
         }
         if (e.kind === 'IMPORTS' && !targetIds.has(e.source)) {
+          if (e.basis === 'barrel-reexport') barrelFiles.add(srcRel);
           if (cur.depth === 0) {
             directImporters.add(srcRel);
-            if (e.basis === 'barrel-reexport') barrelFiles.add(srcRel);
           } else {
-            if (cur.depth === 1 && barrelFiles.has(cur.id.slice(5))) {
+            if (barrelFiles.has(cur.id.slice(5))) {
               barrelConsumers.add(srcRel);
             } else {
               transitiveConsumers.add(srcRel);
@@ -268,4 +268,31 @@ export function formatInlineImpactMessage(impact, { critical = false } = {}) {
       : 'Precomputed inline (0 pilah_impact MCP calls needed).'
   );
   return parts.join(' | ');
+}
+
+function sanitizeInlineMarkdownCode(text) {
+  return String(text || '').replace(/[`\r\n]/g, '');
+}
+
+/**
+ * Format compact, user-visible inline markdown for Antigravity's host-documented
+ * `systemMessage.metadata.user_markdown` field.
+ */
+export function formatInlineUserMarkdown(impact, { complexity = 'COMPLEX', critical = false } = {}) {
+  const badge = critical || complexity === 'CRITICAL' ? 'CRITICAL' : sanitizeInlineMarkdownCode(complexity || 'COMPLEX');
+  if (impact && impact.status === 'ok') {
+    const targets = sanitizeInlineMarkdownCode(formatList(impact.targets || [], 2));
+    if (impact.affectedTotal === 0 && impact.relatedTestsTotal === 0) {
+      return `**PILAH** · \`${badge}\` · Inline guard active (0 MCP calls): \`${targets}\` (0 reverse importers)`;
+    }
+    const multiCount = (impact.barrelConsumers?.length || 0) + (impact.transitiveConsumers?.length || 0);
+    const stats = [];
+    if (impact.directImporters?.length) stats.push(`${impact.directImporters.length} direct`);
+    if (multiCount) stats.push(`${multiCount} transitive`);
+    if (impact.relatedTestsTotal) stats.push(`${impact.relatedTestsTotal} test${impact.relatedTestsTotal === 1 ? '' : 's'}`);
+    return `**PILAH** · \`${badge}\` · Inline impact (0 MCP calls): \`${targets}\` → ${stats.join(', ')}${impact.stale ? ' _(stale index)_' : ''}`;
+  }
+  return critical || complexity === 'CRITICAL'
+    ? `**PILAH** · \`CRITICAL\` · Security/migration guard active`
+    : `**PILAH** · \`${badge}\` · Cross-file dependency guard active`;
 }

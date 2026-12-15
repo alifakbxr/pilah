@@ -6,7 +6,7 @@ PILAH is actively developed on `main`. Security fixes are prioritized for the cu
 
 See [Architecture & System Design](docs/architecture.md#4-security-trust--sandbox-boundaries) for details on workspace authorization, local storage, path traversal defense, and sandbox boundaries.
 
-## Security Boundaries in PILAH 1.5.0
+## Security Boundaries in PILAH 1.4.1
 
 - **Workspace Authorization:** Fail-closed allowlist (`pilah allow` / `pilah revoke`); protected plugin directories cannot be authorized, and revoked workspaces stay denied even when IDE trust exists.
 - **Path & Symlink Defense:** Canonical realpath resolution rejects `../` traversal, absolute escapes, and symlinked targets (`src/path-guard.mjs`).

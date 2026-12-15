@@ -111,7 +111,7 @@ test('7-8: Core 4 MCP tools and CLI commands function properly without pruned to
     assert.equal(doc.status, 0);
     const docObj = JSON.parse(doc.stdout);
     assert.equal(docObj.name, 'pilah');
-    assert.equal(docObj.version, '1.5.0');
+    assert.equal(docObj.version, '1.4.1');
     assert.equal(docObj.skill_discovery, undefined, 'doctor outputs no skill_discovery field');
 
     // 4 MCP Tools call verification via stdio

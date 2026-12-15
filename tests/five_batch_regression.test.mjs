@@ -20,7 +20,7 @@ test('Composer grouped imports resolve existing PSR-4 classes only',()=>{
  assert.ok(outgoing.includes('file:app/Services/BillingService.php'));
  assert.ok(outgoing.includes('file:app/Services/RefundService.php'));
  assert.ok(!outgoing.some(x=>x.includes('MissingService')));
- assert.equal(GRAPH_INDEX_VERSION,'pilah-graph-v3');
+ assert.equal(GRAPH_INDEX_VERSION,'pilah-graph-v4');
 });
 
 test('diagnostic export never exposes local paths, source or stored questions',()=>{

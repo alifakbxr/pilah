@@ -5,7 +5,7 @@ import { sanitizeConversationId, vettedTranscript } from './tokens.mjs';
 import { recordHookObservation } from './hook-ledger.mjs';
 import { writeRuntimeStatus, readRuntimeStatus } from './hook-status.mjs';
 import { classifyTask, normalizeHookUserInput, buildActivationPolicy } from './task-classifier.mjs';
-import { computeInlineHookImpact, formatInlineImpactMessage } from './hook-impact.mjs';
+import { computeInlineHookImpact, formatInlineImpactMessage, formatInlineUserMarkdown } from './hook-impact.mjs';
 
 export const ALWAYS_ON_POLICY = '[PILAH] Native first; 0 calls for simple edits/renames. Transitive/shared risk: 1 pilah_impact(workspace,changed) via call_mcp_tool (ServerName: pilah_pilah). High-risk: pilah_verify. Lazy tools; no ungrounded chains.';
 
@@ -211,20 +211,44 @@ export function handleSessionHookEvent(payload, { baseDir = dataDir() } = {}) {
   }
 
   if (event === 'PreInvocation') {
-    recordActiveSession(payload, baseDir);
     const changedFiles = Array.isArray(payload?.changedFiles)
       ? [...new Set(payload.changedFiles.filter((f) => typeof f === 'string' && f.trim()).map((f) => f.replaceAll('\\', '/').trim()))].sort()
       : [];
+    const invocationNum = Number.isInteger(payload?.invocationNum) ? payload.invocationNum : null;
     let classification = { complexity: 'UNKNOWN', category: 'unknown', recommended_pipeline: 'native_minimal', native_sufficient: false };
     let inputHash = null;
     let normalizedUserInput = '';
+    let priorStatus = null;
     try {
       const input = normalizeHookUserInput(payload);
       if (input.status === 'present') {
         normalizedUserInput = input.text;
         inputHash = sha256(input.text).slice(0, 16);
+      }
+    } catch {}
+
+    // Official Antigravity cadence gate: PreInvocation fires before EVERY model call
+    // within a turn (invocationNum 0, 1, 2...). Follow-up calls with the same user input,
+    // same workspace, fresh (non-stale) session status, and no newly supplied changedFiles
+    // skip repeated classification, allowlist checks, SQLite queries, and status rewrites.
+    if (invocationNum !== null && invocationNum > 0 && changedFiles.length === 0 && convId && inputHash) {
+      priorStatus = readRuntimeStatus(baseDir, { conversationId: convId });
+      const expectedWsName = typeof wsRoot === 'string' ? path.basename(wsRoot).slice(0, 80) : null;
+      if (
+        priorStatus &&
+        !priorStatus.is_stale &&
+        priorStatus.last_input_hash === inputHash &&
+        priorStatus.workspace_name === expectedWsName
+      ) {
+        return {};
+      }
+    }
+
+    recordActiveSession(payload, baseDir);
+    try {
+      if (normalizedUserInput) {
         classification = classifyTask({
-          userInput: input.text,
+          userInput: normalizedUserInput,
           changedFiles,
         });
       } else if (changedFiles.length > 0) {
@@ -233,11 +257,11 @@ export function handleSessionHookEvent(payload, { baseDir = dataDir() } = {}) {
     } catch {}
     const candidatePolicy = buildActivationPolicy(classification, { mode: 'always-on', workspaceAuthorized: true });
     let workspaceAuthorized = false;
-    let priorStatus = null;
     let policy = candidatePolicy;
     let effectiveMessage = null;
     let effectiveAction = 'native_only';
     let inlineTag = 'none';
+    let inlineImpactResult = null;
 
     if (candidatePolicy.injectMessage) {
       const mode = getPilahMode();
@@ -245,7 +269,7 @@ export function handleSessionHookEvent(payload, { baseDir = dataDir() } = {}) {
         try { requireAuthorizedWorkspace(wsRoot); workspaceAuthorized = true; } catch {}
       }
       if (mode === 'always-on' && workspaceAuthorized) {
-        priorStatus = convId ? readRuntimeStatus(baseDir, { conversationId: convId }) : null;
+        if (!priorStatus && convId) priorStatus = readRuntimeStatus(baseDir, { conversationId: convId });
         policy = buildActivationPolicy(classification, { mode, workspaceAuthorized });
         effectiveMessage = policy.injectMessage;
         effectiveAction = policy.action;
@@ -256,6 +280,7 @@ export function handleSessionHookEvent(payload, { baseDir = dataDir() } = {}) {
             changedFiles,
             userInput: normalizedUserInput,
           });
+          inlineImpactResult = inlineImpact;
           if (inlineImpact.status === 'ok') {
             const inlineMsg = formatInlineImpactMessage(inlineImpact, {
               critical: classification.complexity === 'CRITICAL',
@@ -281,13 +306,25 @@ export function handleSessionHookEvent(payload, { baseDir = dataDir() } = {}) {
         activity: shouldInject ? `Turn started (${effectiveAction})` : 'Turn started',
         complexity: classification.complexity,
         lastHintHash: shouldInject ? evidenceHash : (priorStatus?.last_hint_hash || null),
+        lastInputHash: inputHash || (priorStatus?.last_input_hash || null),
         conversationId: convId,
         workspaceRoot: wsRoot,
         source: 'hook:PreInvocation'
       });
     } catch {}
     if (shouldInject) {
-      return { injectSteps: [{ systemMessage: { systemMessage: effectiveMessage } }] };
+      const userMarkdown = formatInlineUserMarkdown(inlineImpactResult, {
+        complexity: classification.complexity,
+        critical: classification.complexity === 'CRITICAL',
+      });
+      return {
+        injectSteps: [{
+          systemMessage: {
+            systemMessage: effectiveMessage,
+            metadata: { user_markdown: userMarkdown },
+          },
+        }],
+      };
     }
     return {};
   }
@@ -295,9 +332,13 @@ export function handleSessionHookEvent(payload, { baseDir = dataDir() } = {}) {
   if (event === 'PostInvocation') {
     recordActiveSession(payload, baseDir);
     try {
+      const prior = convId ? readRuntimeStatus(baseDir, { conversationId: convId }) : null;
       writeRuntimeStatus(baseDir, {
         state: payload?.error ? 'Error' : 'Waiting',
         activity: payload?.error ? 'Model invocation failed' : 'Model turn finished; awaiting next action',
+        complexity: prior?.complexity || null,
+        lastHintHash: prior?.last_hint_hash || null,
+        lastInputHash: prior?.last_input_hash || null,
         conversationId: convId,
         workspaceRoot: wsRoot,
         source: 'hook:PostInvocation',

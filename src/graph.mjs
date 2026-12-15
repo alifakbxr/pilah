@@ -235,11 +235,15 @@ export function analyzeImpact(store,wsId,workspace,{changed=[],depth=3,affected_
             if(!barrelFilesByTarget.has(sourceRel))barrelFilesByTarget.set(sourceRel,new Set());
             barrelFilesByTarget.get(sourceRel).add(targetRel);
           }
-        }else if(cur.depth===1){
+        }else{
           const barrelRel=cur.id.slice(5),consumerRel=e.source.slice(5);
           const origins=barrelFilesByTarget.get(barrelRel);
           if(origins){
             for(const origin of origins){
+              if(e.basis==='barrel-reexport'){
+                if(!barrelFilesByTarget.has(consumerRel))barrelFilesByTarget.set(consumerRel,new Set());
+                barrelFilesByTarget.get(consumerRel).add(origin);
+              }
               if(consumerRel!==origin&&!barrelConsumersByTarget[origin].includes(consumerRel)){
                 barrelConsumersByTarget[origin].push(consumerRel);
               }

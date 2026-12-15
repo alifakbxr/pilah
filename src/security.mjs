@@ -87,7 +87,7 @@ export function getPilahMode() {
   const envMode = process.env.PILAH_MODE;
   if (envMode === 'always-on' || envMode === 'on-demand') return envMode;
   const data = readSettings();
-  // 1.5.0 mode contract: lifecycle observation always runs regardless of mode.
+  // 1.4.1 mode contract: lifecycle observation always runs regardless of mode.
   // Mode only gates the short SessionStart policy injection. An explicit,
   // valid user choice (including a legacy 'on-demand') is preserved; missing,
   // invalid or unreadable settings resolve to the 'always-on' default.
