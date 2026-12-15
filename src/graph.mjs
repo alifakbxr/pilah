@@ -264,9 +264,11 @@ export function analyzeImpact(store,wsId,workspace,{changed=[],depth=3,affected_
   const nodes=rows.map(n=>({id:n.id,kind:n.kind,label:n.label,path:n.file_path,basis:n.basis}));
   const candidates=nodes.filter(n=>!changedIds.has(n.id));
   const relatedTests=candidates.filter(n=>n.kind==='test').map(n=>n.path);
-  const allTests=store.all("SELECT file_path FROM nodes WHERE workspace_id=? AND kind='test' LIMIT 150",wsId).map(x=>x.file_path);
   const missingChanged=uniquePaths.filter(p=>!store.get('SELECT 1 AS present FROM files WHERE workspace_id=? AND path=?',wsId,p));
-  const fallback=rankFallbackTests(uniquePaths,allTests);
+  const fallback=relatedTests.length?[]:rankFallbackTests(
+    uniquePaths,
+    store.all("SELECT file_path FROM nodes WHERE workspace_id=? AND kind='test' LIMIT 150",wsId).map(x=>x.file_path)
+  );
   const risks=[];
   if(uniquePaths.some(p=>isSensitiveFeature(p))||nodes.some(n=>isSensitiveFeature(n.label)))risks.push('security-or-state-sensitive');
   if(uniquePaths.some(p=>/schema|migration|lock|config|middleware/i.test(p)))risks.push('cross-module-configuration');

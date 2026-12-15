@@ -2,7 +2,6 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { dataDir, getPilahMode, getHomeDir, requireAuthorizedWorkspace, debugLog, sha256 } from './security.mjs';
 import { sanitizeConversationId, vettedTranscript } from './tokens.mjs';
-import { Store } from './storage.mjs';
 import { recordHookObservation } from './hook-ledger.mjs';
 import { writeRuntimeStatus, readRuntimeStatus } from './hook-status.mjs';
 import { classifyTask, normalizeHookUserInput, buildActivationPolicy } from './task-classifier.mjs';
@@ -152,25 +151,27 @@ export function recordActiveSession(payload, baseDir) {
   };
 
   if (sideQ.isSideQuestion && convId) {
-    try {
-      const store = new Store(baseDir);
+    import('./storage.mjs').then(({ Store }) => {
       try {
-        let wsId = null;
-        if (workspacePaths.length > 0) {
-          try { wsId = store.register(requireAuthorizedWorkspace(workspacePaths[0])); } catch {}
+        const store = new Store(baseDir);
+        try {
+          let wsId = null;
+          if (workspacePaths.length > 0) {
+            try { wsId = store.register(requireAuthorizedWorkspace(workspacePaths[0])); } catch {}
+          }
+          if (wsId) store.recordSideQuestion({
+            workspaceId: wsId,
+            conversationId: convId,
+            parentConversationId: sideQ.parentConversationId,
+            question: sideQ.initialQuestion || 'Side Question',
+            transcriptPath,
+            status: 'active'
+          });
+        } finally {
+          store.close();
         }
-        if (wsId) store.recordSideQuestion({
-          workspaceId: wsId,
-          conversationId: convId,
-          parentConversationId: sideQ.parentConversationId,
-          question: sideQ.initialQuestion || 'Side Question',
-          transcriptPath,
-          status: 'active'
-        });
-      } finally {
-        store.close();
-      }
-    } catch {}
+      } catch {}
+    }).catch(() => {});
   }
 
   const byWorkspace = (existing.byWorkspace && typeof existing.byWorkspace === 'object') ? { ...existing.byWorkspace } : {};
