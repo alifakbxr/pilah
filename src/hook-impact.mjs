@@ -14,7 +14,7 @@ function getDatabaseSync() {
   return cachedDatabaseSync;
 }
 
-const FILE_PATH_RE = /(?:^|[\s`'"(,;])((?:\.\/)?[a-zA-Z0-9_@.-]+(?:\/[a-zA-Z0-9_@.-]+)+\.[a-zA-Z0-9]{1,10})(?=$|[\s`'".,;:)\]])/g;
+const FILE_PATH_RE = /(?:^|[\s`'"(,;])((?:\.[/\\])?[\p{L}\p{N}_@.-]+(?:[/\\][\p{L}\p{N}_@.-]+)*\.[a-zA-Z][a-zA-Z0-9]{0,9})(?=$|[\s`'".,;:)\]])/gu;
 
 /**
  * Extract safe, existing relative file paths explicitly mentioned in userInput.
@@ -112,8 +112,20 @@ export function computeInlineHookImpact({
       return { status: 'workspace_unindexed', targets: normalizedChanged };
     }
 
-    const checkFileStmt = db.prepare('SELECT 1 AS present FROM files WHERE workspace_id = ? AND path = ?');
-    const indexedTargets = normalizedChanged.filter((rel) => Boolean(checkFileStmt.get(wsId, rel)));
+    const checkFileStmt = db.prepare('SELECT bytes FROM files WHERE workspace_id = ? AND path = ?');
+    const indexedTargets = [];
+    let stale = false;
+    for (const rel of normalizedChanged) {
+      const row = checkFileStmt.get(wsId, rel);
+      if (!row) continue;
+      indexedTargets.push(rel);
+      try {
+        const st = fs.statSync(safeFile(workspaceRoot, rel));
+        if (Number.isFinite(row.bytes) && st.size !== row.bytes) stale = true;
+      } catch {
+        stale = true;
+      }
+    }
     if (indexedTargets.length === 0) {
       return { status: 'targets_unindexed', targets: normalizedChanged };
     }
@@ -205,6 +217,7 @@ export function computeInlineHookImpact({
       relatedTests: testsSorted,
       relatedTestsTotal: testsSorted.length,
       hasMultiHop: barrelSorted.length > 0 || transitiveSorted.length > 0,
+      stale,
       truncated,
       depth: cappedDepth,
     };
@@ -249,6 +262,7 @@ export function formatInlineImpactMessage(impact, { critical = false } = {}) {
     parts.push(`tests(${impact.relatedTestsTotal})=${formatList(impact.relatedTests, 4)}`);
   }
   parts.push(
+    ...(impact.stale ? ['stale_index=true (verify if imports changed)'] : []),
     critical
       ? 'Precomputed inline (0 pilah_impact MCP calls needed unless scope expands); use pilah_verify only for formal acceptance reports.'
       : 'Precomputed inline (0 pilah_impact MCP calls needed unless scope expands).'

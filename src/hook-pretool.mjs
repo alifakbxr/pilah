@@ -1,10 +1,9 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { dataDir, getCompactMode, getAutoFilterMode, requireAuthorizedWorkspace, safeFile, sha256, debugLog } from './security.mjs';
+import { dataDir, getCompactMode, getAutoFilterMode, requireAuthorizedWorkspace, safeFile, sha256, debugLog, CANDIDATE_ARTIFACTS } from './security.mjs';
 import { sanitizeConversationId } from './tokens.mjs';
 import { writeJsonSecure } from './hook-session.mjs';
 import { recordHookObservation } from './hook-ledger.mjs';
-import { CANDIDATE_ARTIFACTS } from './verification.mjs';
 
 export function hookArgs(payload) {
   const input = payload?.toolCall?.args || payload?.toolArgs || payload?.toolInput || payload?.arguments;

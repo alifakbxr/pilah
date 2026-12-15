@@ -13,7 +13,7 @@ test('runtime uses one modern built-in SQLite binding and unique report candidat
   assert.equal(new Set(CANDIDATE_ARTIFACTS).size,CANDIDATE_ARTIFACTS.length);
   const code=fs.readFileSync(new URL('../src/security.mjs',import.meta.url),'utf8');
   assert.doesNotMatch(code,/import\s+.*DatabaseSync.*from\s+['"]node:sqlite['"]/);
-  assert.match(code,/import\s+\{\s*Database\s*\}\s+from\s+['"]\.\/sqlite-compat\.mjs['"]/);
+  assert.match(code,/sqlite-compat\.mjs/);
 });
 
 test('release authorization CLI executes relative-path entry rather than silently exiting',()=>{

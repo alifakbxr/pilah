@@ -107,18 +107,79 @@ try {
   const medianHookMs = hookTimes[Math.floor(hookTimes.length / 2)];
   const formatted = formatInlineImpactMessage(lastImpact);
 
-  // 5. Compare recall vs 1-pass symbol grep for "computeLedgerFee"
+  // 5. Compare recall, precision, FP, FN against 1-pass grep AND a fair bounded multi-pass Native-style search
+  const expectedSet = new Set(expectedConsumers);
+  function scoreMetrics(foundSet) {
+    const tp = [...foundSet].filter((p) => expectedSet.has(p)).length;
+    const fp = [...foundSet].filter((p) => !expectedSet.has(p)).length;
+    const fn = [...expectedSet].filter((p) => !foundSet.has(p)).length;
+    const precision = foundSet.size > 0 ? (tp / foundSet.size) * 100 : 100;
+    const recall = expectedSet.size > 0 ? (tp / expectedSet.size) * 100 : 100;
+    return {
+      tp,
+      fp,
+      fn,
+      precision_pct: Number(precision.toFixed(1)),
+      recall_pct: Number(recall.toFixed(1)),
+    };
+  }
+
   const pilahFound = new Set([
     ...lastImpact.directImporters,
     ...lastImpact.barrelConsumers,
     ...lastImpact.transitiveConsumers,
     ...lastImpact.relatedTests,
   ]);
-  const pilahHits = expectedConsumers.filter((p) => pilahFound.has(p));
+  const pilahMetrics = scoreMetrics(pilahFound);
 
-  const grepHits = expectedConsumers.filter((rel) =>
-    fs.readFileSync(path.join(ws, rel), 'utf8').includes('computeLedgerFee')
+  const onePassFound = new Set(
+    expectedConsumers.filter((rel) =>
+      fs.readFileSync(path.join(ws, rel), 'utf8').includes('computeLedgerFee')
+    )
   );
+  const onePassMetrics = scoreMetrics(onePassFound);
+
+  // Fair bounded multi-pass Native-style search:
+  // Iteratively greps across the workspace for importers of each discovered file (max 6 hops)
+  const tNative0 = performance.now();
+  const allRepoFiles = [];
+  (function walkRepo(dir) {
+    for (const ent of fs.readdirSync(dir, { withFileTypes: true })) {
+      const full = path.join(dir, ent.name);
+      if (ent.isDirectory()) walkRepo(full);
+      else if (ent.name.endsWith('.mjs')) allRepoFiles.push(path.relative(ws, full).replaceAll('\\', '/'));
+    }
+  })(ws);
+
+  const fileContents = new Map(allRepoFiles.map((rel) => [rel, fs.readFileSync(path.join(ws, rel), 'utf8')]));
+  const nativeFound = new Set();
+  const frontier = ['packages/core/src/ledger.mjs'];
+  const visitedNative = new Set(frontier);
+  let nativeGrepPasses = 0;
+  let nativeFilesScanned = 0;
+  for (let hop = 0; hop < 6 && frontier.length > 0; hop++) {
+    const nextFrontier = [];
+    for (const targetRel of frontier) {
+      nativeGrepPasses++;
+      const baseNoExt = path.basename(targetRel, '.mjs');
+      const dirPart = path.basename(path.dirname(targetRel));
+      const parentPart = path.basename(path.dirname(path.dirname(targetRel)));
+      const needle = baseNoExt === 'index' ? `${parentPart}/${dirPart}/index` : baseNoExt;
+      for (const candidate of allRepoFiles) {
+        if (visitedNative.has(candidate)) continue;
+        nativeFilesScanned++;
+        if (fileContents.get(candidate).includes(needle)) {
+          visitedNative.add(candidate);
+          nativeFound.add(candidate);
+          nextFrontier.push(candidate);
+        }
+      }
+    }
+    frontier.length = 0;
+    frontier.push(...nextFrontier);
+  }
+  const nativeMs = performance.now() - tNative0;
+  const nativeMetrics = scoreMetrics(nativeFound);
 
   const report = {
     total_files_indexed: idxRes.summary?.files ?? 1507,
@@ -127,10 +188,15 @@ try {
     inline_hook_impact_median_ms: Number(medianHookMs.toFixed(2)),
     inline_message_chars: formatted ? formatted.length : 0,
     expected_consumers: expectedConsumers.length,
-    pilah_inline_hits: pilahHits.length,
-    pilah_recall_pct: Number(((pilahHits.length / expectedConsumers.length) * 100).toFixed(1)),
-    single_pass_grep_hits: grepHits.length,
-    single_pass_grep_recall_pct: Number(((grepHits.length / expectedConsumers.length) * 100).toFixed(1)),
+    pilah_inline: pilahMetrics,
+    single_pass_grep: onePassMetrics,
+    multi_pass_native_style: {
+      ...nativeMetrics,
+      wall_ms: Number(nativeMs.toFixed(2)),
+      grep_passes: nativeGrepPasses,
+      files_scanned: nativeFilesScanned,
+      note: 'Exploratory offline simulation (max 6 hops); live LLM agents can also run tsc/tests.',
+    },
     inline_message_preview: formatted,
   };
   console.log(JSON.stringify(report, null, 2));

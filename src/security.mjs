@@ -3,7 +3,15 @@ import path from 'node:path';
 import os from 'node:os';
 import crypto from 'node:crypto';
 import {fileURLToPath} from 'node:url';
-import { Database } from './sqlite-compat.mjs';
+import { createRequire } from 'node:module';
+const require = createRequire(import.meta.url);
+let cachedSqliteDatabase = null;
+function getSqliteDatabase() {
+  if (!cachedSqliteDatabase) {
+    cachedSqliteDatabase = require('./sqlite-compat.mjs').Database;
+  }
+  return cachedSqliteDatabase;
+}
 import {
   debugLog, readSafeBytesFile, readSafeJsonFile, getHomeDir, realpathIfExists,
   normalizeWorkspace, isSamePath, isSameOrDescendantPath,
@@ -304,6 +312,7 @@ export function loadAntigravityWorkspaces({ bypassCache = false } = {}) {
       if(!safeDb)continue;
       let db;
       try {
+        const Database = getSqliteDatabase();
         db = new Database(dbFile, { readOnly: true });
         const row = db.prepare("SELECT value FROM ItemTable WHERE key='content.trust.model.key'").get();
         if (row?.value) {

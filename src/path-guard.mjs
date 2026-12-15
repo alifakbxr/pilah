@@ -205,6 +205,25 @@ export function safeFile(root, rel, { mustExist = true } = {}) {
   return full;
 }
 
+export const CANDIDATE_ARTIFACTS = Object.freeze([
+  'report.xml',
+  'junit.xml',
+  'test-results.xml',
+  'test-report.xml',
+  'junit-report.xml',
+  'tests.tap',
+  'test.tap',
+  'report.tap',
+  'test-results.json',
+  'pilah-test-report.json',
+  'test-results/junit.xml',
+  'test-results/test-results.xml',
+  'coverage/junit.xml',
+  'reports/junit.xml',
+  'reports/test-results.xml',
+  'build/test-results/test/TESTS-TestSuites.xml'
+]);
+
 export function cleanError(error) {
   return String(error?.message || error).replace(/[\r\n\t]/g, ' ').slice(0, 400);
 }

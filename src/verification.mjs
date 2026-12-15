@@ -245,24 +245,8 @@ export function listEvidence(store,wsId,root,currentRevision,{limit=20,id}={}){
 }
 export function freshness(store,wsId,root,revision){const items=store.all('SELECT id,revision_id,criterion_id,status,artifact_path,artifact_sha FROM evidence WHERE workspace_id=? ORDER BY created_at DESC LIMIT 30',wsId);return items.map(x=>{let artifact_intact=false;try{const bytes=readSafeBytesFile(safeFile(root,x.artifact_path),{maxBytes:4*1024*1024});artifact_intact=bytes.ok&&sha256(bytes.bytes)===x.artifact_sha}catch{};return {id:x.id,revision_id:x.revision_id,criterion_id:x.criterion_id,status:x.status,artifact_intact,fresh:x.revision_id===revision&&artifact_intact}})}
 
-export const CANDIDATE_ARTIFACTS = [
-  'report.xml',
-  'junit.xml',
-  'test-results.xml',
-  'test-report.xml',
-  'junit-report.xml',
-  'tests.tap',
-  'test.tap',
-  'report.tap',
-  'test-results.json',
-  'pilah-test-report.json',
-  'test-results/junit.xml',
-  'test-results/test-results.xml',
-  'coverage/junit.xml',
-  'reports/junit.xml',
-  'reports/test-results.xml',
-  'build/test-results/test/TESTS-TestSuites.xml'
-];
+import { CANDIDATE_ARTIFACTS } from './path-guard.mjs';
+export { CANDIDATE_ARTIFACTS };
 
 export function computeSourceFingerprint(root, changedFiles = []) {
   const fileHashes = [];
