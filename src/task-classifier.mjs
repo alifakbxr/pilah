@@ -41,7 +41,7 @@ const MIGRATION_TOKENS = new Set([
 
 const SECURITY_PHRASE_RE = /\b(access\s+control|who\s+can\s+access|restrict\s+access|tenant\s+records?|signing\s+key|key\s+rotation|password\s+hash(?:ing)?|drop\s+table|schema\s+change|api\s+key|sensitive\s+config(?:uration)?)\b/i;
 
-const SHARED_CONTRACT_RE = /\b(shared\s+(?:public\s+)?interface|public\s+(?:exported\s+)?(?:api|function|method|contract|symbol|class)|external\s+(?:callers?|modules?|consumers?)|multiple\s+packages|cross-package|public\s+contract)\b/i;
+const SHARED_CONTRACT_RE = /\b(shared\s+(?:(?:public|internal|core|common|module)\s+)?(?:\w+\s+)?interface|public\s+(?:exported\s+)?(?:api|function|method|contract|symbol|class)|external\s+(?:callers?|modules?|consumers?)|multiple\s+packages|cross-package|public\s+contract)\b/i;
 const BARREL_RE = /\b(barrel\s+export|re-?exports?|barrel\s+file)\b/i;
 const BEHAVIOR_CHANGE_RE = /\b(changing\s+(?:its\s+)?(?:return\s+)?behavior|return\s+behavior|return\s+type|breaking\s+change|backward\s+compat)\b/i;
 const TRANSITIVE_GRAPH_RE = /\b(transitive|cascade|downstream|blast\s+radius|dependency\s+graph|indirect\s+consumers?|impact\s+analysis|which\s+tests|affected\s+tests|test\s+impact)\b/i;
@@ -228,9 +228,40 @@ export function evaluateActivationDecision(classification, { mode = 'always-on',
   }
 
   if (complexity === 'COMPLEX') {
+    const hasHighRiskSignal =
+      signals.includes('dep:transitive_graph') ||
+      signals.includes('dep:shared_contract') ||
+      signals.includes('dep:barrel_export') ||
+      signals.includes('dep:behavior_change') ||
+      signals.includes('dep:ambiguous_target') ||
+      signals.includes('dep:architecture') ||
+      signals.includes('failed_verification') ||
+      (evidence?.known?.changed_files_count ?? 0) >= 4 ||
+      (evidence?.known?.blast_radius ?? 0) >= 6;
+
+    if (!hasHighRiskSignal) {
+      return {
+        decision: 'NATIVE_FIRST',
+        action: 'native_only',
+        recommendation: 'NOT_NEEDED',
+        risk_level: 'low',
+        expected_value: 'low',
+        expected_incremental_value: 'none',
+        estimated_additional_cost: 'zero',
+        native_sufficient: true,
+        verification_state: verificationState,
+        evidence,
+        escalation_conditions: ['dep:transitive_graph', 'dep:shared_contract', 'dep:barrel_export', 'changed_files >= 4', 'blast_radius >= 6'],
+        pipeline,
+        reason: 'Generic complex keyword without concrete multi-hop, barrel, shared-contract, ambiguity, or multi-file evidence; suppressed to avoid passive hint noise and lazy-MCP discovery tax.',
+        injectMessage: null,
+      };
+    }
+
     const isRequired = riskLevel === 'high' && (
       signals.includes('dep:transitive_graph') ||
       signals.includes('dep:shared_contract') ||
+      signals.includes('dep:barrel_export') ||
       signals.includes('dep:ambiguous_target') ||
       signals.includes('failed_verification')
     );

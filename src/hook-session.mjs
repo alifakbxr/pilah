@@ -5,6 +5,7 @@ import { sanitizeConversationId, vettedTranscript } from './tokens.mjs';
 import { recordHookObservation } from './hook-ledger.mjs';
 import { writeRuntimeStatus, readRuntimeStatus } from './hook-status.mjs';
 import { classifyTask, normalizeHookUserInput, buildActivationPolicy } from './task-classifier.mjs';
+import { computeInlineHookImpact, formatInlineImpactMessage } from './hook-impact.mjs';
 
 export const ALWAYS_ON_POLICY = '[PILAH] Native first; 0 calls for simple edits/renames. Transitive/shared risk: 1 pilah_impact(workspace,changed) via call_mcp_tool (ServerName: pilah_pilah). High-risk: pilah_verify. Lazy tools; no ungrounded chains.';
 
@@ -216,9 +217,11 @@ export function handleSessionHookEvent(payload, { baseDir = dataDir() } = {}) {
       : [];
     let classification = { complexity: 'UNKNOWN', category: 'unknown', recommended_pipeline: 'native_minimal', native_sufficient: false };
     let inputHash = null;
+    let normalizedUserInput = '';
     try {
       const input = normalizeHookUserInput(payload);
       if (input.status === 'present') {
+        normalizedUserInput = input.text;
         inputHash = sha256(input.text).slice(0, 16);
         classification = classifyTask({
           userInput: input.text,
@@ -234,15 +237,36 @@ export function handleSessionHookEvent(payload, { baseDir = dataDir() } = {}) {
     }
     const priorStatus = convId ? readRuntimeStatus(baseDir, { conversationId: convId }) : null;
     const policy = buildActivationPolicy(classification, { mode: getPilahMode(), workspaceAuthorized });
+
+    let effectiveMessage = policy.injectMessage;
+    let effectiveAction = policy.action;
+    let inlineTag = 'none';
+    if (effectiveMessage && workspaceAuthorized && wsRoot) {
+      const inlineImpact = computeInlineHookImpact({
+        workspaceRoot: wsRoot,
+        baseDir,
+        changedFiles,
+        userInput: normalizedUserInput,
+      });
+      if (inlineImpact.status === 'ok') {
+        const inlineMsg = formatInlineImpactMessage(inlineImpact, {
+          critical: classification.complexity === 'CRITICAL',
+        });
+        effectiveMessage = inlineMsg;
+        effectiveAction = inlineMsg ? 'inline_impact' : 'inline_impact_leaf_suppressed';
+        inlineTag = `${inlineImpact.status}:${inlineImpact.affectedTotal}:${inlineImpact.relatedTestsTotal}`;
+      }
+    }
+
     const filesDigest = changedFiles.length > 0 ? sha256(changedFiles.join('\n')).slice(0, 16) : 'no-files';
     const evidenceHash = (inputHash || changedFiles.length > 0)
-      ? sha256(`${inputHash || 'no-input'}|${policy.decision || ''}|${policy.action}|${filesDigest}`).slice(0, 16)
+      ? sha256(`${inputHash || 'no-input'}|${policy.decision || ''}|${effectiveAction}|${inlineTag}|${filesDigest}`).slice(0, 16)
       : null;
-    const shouldInject = Boolean(policy.injectMessage && (!evidenceHash || priorStatus?.last_hint_hash !== evidenceHash));
+    const shouldInject = Boolean(effectiveMessage && (!evidenceHash || priorStatus?.last_hint_hash !== evidenceHash));
     try {
       writeRuntimeStatus(baseDir, {
         state: 'Preparing Context',
-        activity: shouldInject ? `Turn started (${policy.action})` : 'Turn started',
+        activity: shouldInject ? `Turn started (${effectiveAction})` : 'Turn started',
         complexity: classification.complexity,
         lastHintHash: shouldInject ? evidenceHash : (priorStatus?.last_hint_hash || null),
         conversationId: convId,
@@ -251,7 +275,7 @@ export function handleSessionHookEvent(payload, { baseDir = dataDir() } = {}) {
       });
     } catch {}
     if (shouldInject) {
-      return { injectSteps: [{ systemMessage: { systemMessage: policy.injectMessage } }] };
+      return { injectSteps: [{ systemMessage: { systemMessage: effectiveMessage } }] };
     }
     return {};
   }
