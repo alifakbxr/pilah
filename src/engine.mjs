@@ -83,7 +83,8 @@ function buildReviewPacket(store,s,changed=[],compact=false){
 }
 
 export class Engine {
-  constructor({store,extensionHost=null}={}) {this.store=store||new Store();this.owned=!store;this.extensions=extensionHost||new ExtensionHost();this._impactCache=new Map();}
+  constructor({store,extensionHost=null}={}) {this.store=store||new Store();this.owned=!store;this.extensions=extensionHost||new ExtensionHost();this._impactCache=new Map();this._impactCacheStats={hits:0,misses:0};}
+  getImpactCacheStats(){return {...this._impactCacheStats,size:this._impactCache.size};}
   close(){if(this.owned)this.store.close()}
   sync(workspace,{verifyIntegrity=false}={}){
     const scanStarted=performance.now();
@@ -388,12 +389,14 @@ export class Engine {
     if(parsed&&parsed[2]!==s.revision)throw new Error('Impact page source revision mismatch');
     const affectedOffset=parsed?.[1]==='a'?pageOffset:0;
     const relatedTestsOffset=parsed?.[1]==='t'?pageOffset:0;
-    const cappedDepth=Math.min(4,Math.max(1,Number(depth)||3));
+    const cappedDepth=Math.min(6,Math.max(1,Number(depth)||3));
     const preScope=changed.length?sha256(JSON.stringify({changed,depth:cappedDepth})).slice(0,8):null;
     const cacheKey=preScope?`${s.wsId}:${s.revision}:${preScope}:${affectedOffset}:${relatedTestsOffset}:${summary}:${compact}`:null;
     if(cacheKey&&!parsed&&this._impactCache.has(cacheKey)){
+      this._impactCacheStats.hits++;
       return structuredClone(this._impactCache.get(cacheKey));
     }
+    this._impactCacheStats.misses++;
     const res=analyzeImpact(this.store,s.wsId,s.root,{
       changed,depth,
       affected_offset:affectedOffset,

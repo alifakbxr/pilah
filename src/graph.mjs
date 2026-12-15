@@ -197,7 +197,7 @@ export function analyzeImpact(store,wsId,workspace,{changed=[],depth=3,affected_
     paths.push(rel);
   }
   const uniquePaths=uniq(paths),changedIds=new Set(uniquePaths.map(p=>'file:'+p));
-  const cappedDepth=Math.min(4,Math.max(1,Number(depth)||3));
+  const cappedDepth=Math.min(6,Math.max(1,Number(depth)||3));
   const queue=uniquePaths.map(p=>({id:'file:'+p,depth:0}));
   const visited=new Map(),foundEdges=[],directDependencies=new Set(),observedConsumers=new Set(),heuristicTests=new Set();
   const directImportersByTarget=Object.fromEntries(uniquePaths.map(p=>[p,[]]));

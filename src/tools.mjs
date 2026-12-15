@@ -32,7 +32,7 @@ const BASE_SPECS = [
     name:'impact',
     description:'Cross-file impact',
     inputSchema:{type:'object',additionalProperties:false,required:['workspace'],properties:{
-      workspace:ws,changed:paths,depth:{type:'integer',minimum:1,maximum:4},summary:{type:'boolean'},
+      workspace:ws,changed:paths,depth:{type:'integer',minimum:1,maximum:6},summary:{type:'boolean'},
       cursor:{type:'string',maxLength:96},
     }}
   },

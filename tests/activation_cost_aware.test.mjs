@@ -188,4 +188,58 @@ test('evidence-gated engine: compound security identifiers, shared contracts, fi
   const fileSecDec = evaluateActivationDecision(fileSecCls, { mode: 'always-on', workspaceAuthorized: true });
   assert.equal(fileSecCls.complexity, 'CRITICAL');
   assert.equal(fileSecDec.decision, 'VERIFY_REQUIRED');
+  assert.match(fileSecDec.injectMessage, /run pilah_impact\(workspace,changed\)/);
+  assert.match(fileSecDec.injectMessage, /use pilah_verify only when persisting/);
+});
+
+test('deep transitive impact supports depth 5-6 without validation retry and tracks duplicate cache hits', async () => {
+  const { Engine } = await import('../src/engine.mjs');
+  const { validateArgs } = await import('../src/tools.mjs');
+  validateArgs('pilah_impact', { workspace: '/tmp/ws', changed: ['src/a.mjs'], depth: 5 });
+  validateArgs('pilah_impact', { workspace: '/tmp/ws', changed: ['src/a.mjs'], depth: 6 });
+  assert.throws(() => validateArgs('pilah_impact', { workspace: '/tmp/ws', changed: ['src/a.mjs'], depth: 7 }));
+
+  const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'pilah-4hop-inc-'));
+  const prevHome = process.env.HOME;
+  const prevData = process.env.PILAH_DATA_DIR;
+  try {
+    const ws = path.join(temp, 'repo');
+    fs.mkdirSync(path.join(ws, 'src', 'core'), { recursive: true });
+    fs.mkdirSync(path.join(ws, 'src', 'domain'), { recursive: true });
+    fs.mkdirSync(path.join(ws, 'src', 'services'), { recursive: true });
+    fs.mkdirSync(path.join(ws, 'src', 'features'), { recursive: true });
+    fs.mkdirSync(path.join(temp, '.config', 'pilah'), { recursive: true });
+    fs.writeFileSync(path.join(ws, 'package.json'), '{"name":"hop4","type":"module"}');
+    fs.writeFileSync(path.join(ws, 'src', 'core', 'rate.mjs'), 'export function getTaxRate() { return 0.1; }\n');
+    // Aliased re-export hides original symbol name from simple symbol grep
+    fs.writeFileSync(path.join(ws, 'src', 'core', 'index.mjs'), 'export { getTaxRate as resolveRate } from "./rate.mjs";\n');
+    fs.writeFileSync(path.join(ws, 'src', 'domain', 'tax.mjs'), 'import { resolveRate } from "../core/index.mjs";\nexport const computeTax = (a) => a * resolveRate();\n');
+    fs.writeFileSync(path.join(ws, 'src', 'services', 'pricing.mjs'), 'import { computeTax } from "../domain/tax.mjs";\nexport const computeTotal = (a) => a + computeTax(a);\n');
+    fs.writeFileSync(path.join(ws, 'src', 'features', 'checkout.mjs'), 'import { computeTotal } from "../services/pricing.mjs";\nexport const checkout = (a) => computeTotal(a);\n');
+    fs.writeFileSync(path.join(temp, '.config', 'pilah', 'allowed-workspaces.json'), JSON.stringify({ version: 1, allowed: [fs.realpathSync(ws)] }));
+    process.env.HOME = temp;
+    process.env.PILAH_DATA_DIR = path.join(temp, 'data');
+
+    const engine = new Engine();
+    try {
+      const r1 = engine.impact({ workspace: ws, changed: ['src/core/rate.mjs'], depth: 5 });
+      const paths = r1.affected.map((x) => x.path);
+      assert.ok(paths.includes('src/core/index.mjs'));
+      assert.ok(paths.includes('src/domain/tax.mjs'));
+      assert.ok(paths.includes('src/services/pricing.mjs'));
+      assert.ok(paths.includes('src/features/checkout.mjs'), 'depth=5 must traverse 4-hop aliased re-export chain');
+      assert.equal(engine.getImpactCacheStats().misses, 1);
+      assert.equal(engine.getImpactCacheStats().hits, 0);
+
+      const r2 = engine.impact({ workspace: ws, changed: ['src/core/rate.mjs'], depth: 5 });
+      assert.deepEqual(r2, r1);
+      assert.equal(engine.getImpactCacheStats().hits, 1);
+    } finally {
+      engine.close();
+    }
+  } finally {
+    process.env.HOME = prevHome;
+    process.env.PILAH_DATA_DIR = prevData;
+    fs.rmSync(temp, { recursive: true, force: true });
+  }
 });

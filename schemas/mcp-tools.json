@@ -164,7 +164,7 @@
           "depth": {
             "type": "integer",
             "minimum": 1,
-            "maximum": 4
+            "maximum": 6
           },
           "summary": {
             "type": "boolean"

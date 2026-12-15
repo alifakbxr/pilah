@@ -204,7 +204,7 @@ export function evaluateActivationDecision(classification, { mode = 'always-on',
       escalation_conditions: ['security/migration/breaking-contract risk detected'],
       pipeline,
       reason: 'Critical security, migration, or breaking-contract risk requires impact analysis and persisted verification.',
-      injectMessage: '[PILAH:CRITICAL] High-risk task: call pilah_impact(workspace,changed) and pilah_verify(operation="plan",persist_plan:true) via call_mcp_tool (ServerName: pilah_pilah).',
+      injectMessage: '[PILAH:CRITICAL] High-risk task: run pilah_impact(workspace,changed) via call_mcp_tool (ServerName: pilah_pilah) first; use pilah_verify only when persisting a formal acceptance plan/report.',
     };
   }
 
