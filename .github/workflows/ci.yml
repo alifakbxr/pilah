@@ -54,6 +54,12 @@ jobs:
       - name: Run Test Suite
         run: npm test
 
+      - name: Verify Local MCP Protocol Contract
+        run: npm run mcp:check
+
+      - name: Run Integrity Benchmark Fixtures
+        run: npm run benchmark:integrity
+
       - name: Run Context Retrieval Benchmark
         run: npm run benchmark:context
 

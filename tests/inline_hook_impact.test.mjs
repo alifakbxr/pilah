@@ -17,6 +17,10 @@ function setupAuthorizedWorkspace(temp) {
   fs.mkdirSync(path.join(ws, 'tests'), { recursive: true });
   fs.mkdirSync(path.join(temp, '.config', 'pilah'), { recursive: true });
   fs.writeFileSync(
+    path.join(temp, '.config', 'pilah', 'settings.json'),
+    JSON.stringify({ mode: 'always-on' })
+  );
+  fs.writeFileSync(
     path.join(temp, '.config', 'pilah', 'allowed-workspaces.json'),
     JSON.stringify({ version: 1, allowed: [fs.realpathSync(ws)] })
   );

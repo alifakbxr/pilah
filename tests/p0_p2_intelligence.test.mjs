@@ -17,12 +17,13 @@ test('P1-3: graph resolves monorepo package.json exports, #imports, JSONC tsconf
   const data = path.join(root, 'data');
   fs.mkdirSync(home, { recursive: true });
   fs.mkdirSync(ws, { recursive: true });
-  const prev = { HOME: process.env.HOME, USERPROFILE: process.env.USERPROFILE, PILAH_DATA_DIR: process.env.PILAH_DATA_DIR };
+  const prev = { HOME: process.env.HOME, USERPROFILE: process.env.USERPROFILE, PILAH_DATA_DIR: process.env.PILAH_DATA_DIR, PILAH_MODE: process.env.PILAH_MODE };
   let engine;
   try {
     process.env.HOME = home;
     process.env.USERPROFILE = home;
     process.env.PILAH_DATA_DIR = data;
+    process.env.PILAH_MODE = 'always-on';
     invalidateWorkspaceCache();
 
     const write = (rel, content) => {
@@ -193,12 +194,13 @@ test('P0 + P2-4 + P2-5: PreInvocation gates follow-up invocationNum > 0 in same 
   const data = path.join(root, 'data');
   fs.mkdirSync(home, { recursive: true });
   fs.mkdirSync(ws, { recursive: true });
-  const prev = { HOME: process.env.HOME, USERPROFILE: process.env.USERPROFILE, PILAH_DATA_DIR: process.env.PILAH_DATA_DIR };
+  const prev = { HOME: process.env.HOME, USERPROFILE: process.env.USERPROFILE, PILAH_DATA_DIR: process.env.PILAH_DATA_DIR, PILAH_MODE: process.env.PILAH_MODE };
   let engine;
   try {
     process.env.HOME = home;
     process.env.USERPROFILE = home;
     process.env.PILAH_DATA_DIR = data;
+    process.env.PILAH_MODE = 'always-on';
     invalidateWorkspaceCache();
 
     fs.mkdirSync(path.join(ws, 'src'), { recursive: true });
@@ -289,12 +291,13 @@ test('Audit A/B: full lifecycle PostInvocation preserves cadence hashes, Stop re
   const data = path.join(root, 'data');
   fs.mkdirSync(home, { recursive: true });
   fs.mkdirSync(ws, { recursive: true });
-  const prev = { HOME: process.env.HOME, USERPROFILE: process.env.USERPROFILE, PILAH_DATA_DIR: process.env.PILAH_DATA_DIR };
+  const prev = { HOME: process.env.HOME, USERPROFILE: process.env.USERPROFILE, PILAH_DATA_DIR: process.env.PILAH_DATA_DIR, PILAH_MODE: process.env.PILAH_MODE };
   let engine;
   try {
     process.env.HOME = home;
     process.env.USERPROFILE = home;
     process.env.PILAH_DATA_DIR = data;
+    process.env.PILAH_MODE = 'always-on';
     invalidateWorkspaceCache();
 
     fs.mkdirSync(path.join(ws, 'src'), { recursive: true });

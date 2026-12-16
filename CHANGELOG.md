@@ -7,9 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
-## [1.4.1] - 2026-12-15
+## [1.4.1] - 2026-12-16
+
+### Fixed
+- **Task-Bound & Revision-Bound Verification (`src/integrity-verifier.mjs`, `src/engine.mjs`, `scripts/pilah.mjs`):** `assessTaskIntegrity()` now resolves verification strictly through `task_verification_links`, `task_acceptance_plans`, `acceptance_plans`, `task_checkpoints`, and the live `currentRevision` instead of reading the latest workspace-wide run. Rejects unlinked runs, cross-task runs, stale revisions, older checkpoints, unbound plans, empty acceptance scopes, and malformed evidence relationships, and explicitly reports `verification_scope`, `independent_attestation: "none"`, and partial hook activity coverage.
+- **Cross-Platform Path Containment (`src/path-guard.mjs`):** `isSafeRelative()` now rejects Windows drive-letter paths (`^[A-Za-z]:`) and UNC prefixes (`\\`) on all platforms.
 
 ### Added
+- **Isolated A/B Benchmark Runner & Paired Stats (`benchmarks/run-ab.mjs`, `benchmarks/ab-tasks-12.mjs`, `benchmarks/ab-stats.mjs`):** Pinned baseline to official `v1.4.1` (`fe2e7079ce6290ef25eea358fb877cc602ecda63`), removed `--dangerously-skip-permissions`, replaced real user plugin mutation with dedicated temporary `HOME`/plugin isolation, required explicit `--approve-live` for live runs, added a 12-task representative suite with protected spec fingerprints, and added paired bootstrap CI, exact McNemar's test, and Cost per Verified Task proxies.
+- **Test Integrity & CI (`scripts/mutation-test.mjs`, `.github/workflows/ci.yml`):** Added bounded critical-module mutation testing, seeded property/stateful tests, 15-case task-integrity tests, and `mcp:check` + `benchmark:integrity` CI gates.
 - **Zero-Turn Inline Hook Impact & Official Antigravity Inline UX (`src/hook-impact.mjs`, `src/hook-session.mjs`, `src/hook-status.mjs`):** Synchronously computes bounded reverse-import blast radius inside `PreInvocation` when indexed targets exist (avoiding lazy-MCP schema discovery turns), gates follow-up `invocationNum > 0` calls within the same turn via `last_input_hash` (preserving cadence/hint hashes across `PostInvocation` and resetting on `Stop`), and surfaces compact user-only status badges via Antigravity's host-documented `systemMessage.metadata.user_markdown`.
 - **Graph Engine `pilah-graph-v4` (`src/scanner.mjs`, `src/graph.mjs`):** Adds multiline ESM `import`/`export`, dynamic `import()` (including comments, static template literals, and import attributes), CommonJS re-exports, string-safe JSONC `tsconfig.json`/`jsconfig.json` parsing with folder-scoped exact and wildcard aliases, monorepo cross-package `package.json` `exports`/`main`/`module`/`source`/`#imports` resolution, and multi-hop chained barrel propagation.
 - **Smarter Task-Aware Activation (`src/task-classifier.mjs`):** Suppresses false-positive activations on pure read-only informational questions and ordinary code function/method signatures while preserving security/migration mutation recall and expanding monorepo/shared-contract/alias/dynamic-import detection.
@@ -28,7 +34,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 - **Database Schema (`v3 -> v4`):** Removed obsolete skill-tracking tables (`skill_usage`, `skill_recommendation_state`) via safe transactional migration in `src/storage.mjs` while preserving all workspace, graph, task, review, and evidence data.
-- **Lifecycle Hooks & Default Mode:** Fresh installations now default to `always-on` mode (`getPilahMode()`), while explicit legacy `on-demand` settings remain preserved. `PreInvocation` reads the documented `lastUserInput` field first (falling back to legacy `prompt`/`userInput` only when absent). Simplified `PreInvocation` and `PostToolUse` hooks to eliminate duplicate skill-catalog scanning and dashboard overhead; streamlined `ALWAYS_ON_POLICY` in `src/hook-session.mjs`.
+- **Lifecycle Hooks & Default Mode:** Fresh installations default to `on-demand` mode (`getPilahMode()`), keeping lightweight lifecycle observation active without automatic `SessionStart` policy injection while preserving explicit `always-on` settings. `PreInvocation` reads the documented `lastUserInput` field first (falling back to legacy `prompt`/`userInput` only when absent). Simplified `PreInvocation` and `PostToolUse` hooks to eliminate duplicate skill-catalog scanning and dashboard overhead; streamlined `ALWAYS_ON_POLICY` in `src/hook-session.mjs`.
 - **Documentation:** Consolidated documentation to the core guides (`README.md`, `docs/README.md`, `docs/getting-started.md`, `docs/configuration.md`, `docs/architecture.md`, `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, `CHANGELOG.md`, `SECURITY.md`).
 
 ### Removed

@@ -1,12 +1,13 @@
 #!/usr/bin/env node
 /**
- * PILAH Controlled A/B Benchmark Runner (v1.4.0 vs Candidate)
+ * PILAH Controlled A/B Benchmark Runner (Official Baseline v1.4.1 vs Candidate)
  *
  * Modes:
  *   --dry-run                  Validate all 10 prerequisites without calling agy inference.
  *   --summarize <expDir>       Rebuild separated reports from raw per-attempt JSONs.
  *   --resume <expDir>          Resume an interrupted experiment without duplicating attempts.
- *   --conditions <list>        Comma-separated: native,pilah-native-first,pilah-optimized
+ *   --approve-live             Required explicit human approval flag for any live inference run.
+ *   --conditions <list>        Comma-separated: native,v1.4.1,pilah-native-first,pilah-optimized
  *   --repeats <n>              Paired repetitions per task (default: 5).
  *   --timeout <s>              Per-attempt agy timeout in seconds (default: 120).
  *   --max-retries <n>          Max retries for retryable infra errors (default: 2).
@@ -31,9 +32,10 @@ import {
 } from './plugin-snapshot.mjs';
 
 const ROOT = path.resolve(fileURLToPath(new URL('../', import.meta.url)));
-const DEFAULT_PLUGIN_DIR = path.join(os.homedir(), '.gemini', 'config', 'plugins', 'pilah');
+export const OFFICIAL_BASELINE_REF = 'v1.4.1';
+export const OFFICIAL_BASELINE_SHA = 'fe2e7079ce6290ef25eea358fb877cc602ecda63';
 const DEFAULT_RUNS_DIR = path.join(ROOT, 'benchmarks', 'runs');
-const VALID_CONDITIONS = new Set(['native', 'v1.4.0', 'pilah-native-first', 'pilah-optimized']);
+const VALID_CONDITIONS = new Set(['native', 'v1.4.1', 'v1.4.0', 'pilah-native-first', 'pilah-optimized']);
 
 function argVal(flag, fallback) {
   const idx = process.argv.indexOf(flag);
@@ -80,7 +82,7 @@ export function collectSourceProvenance(root = ROOT) {
   const commitSha = git('rev-parse', 'HEAD').stdout.trim() || null;
   const shortSha = git('rev-parse', '--short', 'HEAD').stdout.trim() || null;
   const branch = git('branch', '--show-current').stdout.trim() || null;
-  const baselineSha = git('rev-parse', 'v1.4.0').stdout.trim() || null;
+  const baselineSha = git('rev-parse', OFFICIAL_BASELINE_SHA).stdout.trim() || null;
   const statusOut = git('status', '--porcelain').stdout;
   const dirtyFiles = statusOut.split(/\r?\n/).filter(Boolean);
   const dirty = dirtyFiles.length > 0;
@@ -123,7 +125,7 @@ export function collectSourceProvenance(root = ROOT) {
     working_tree_hash: workingTreeHash,
     source_files_hash: sourceFilesHash,
     source_files_count: totalSourceFiles,
-    baseline_ref: 'v1.4.0',
+    baseline_ref: OFFICIAL_BASELINE_REF,
     baseline_sha: baselineSha,
     warning: dirty ? 'WARNING: Working tree is dirty; candidate source differs from HEAD commit.' : null,
     runtime_versions: {
@@ -317,11 +319,11 @@ function snapshotFixtureHashes(dir) {
 
 export function runDryRunValidation({
   root = ROOT,
-  pluginDir = DEFAULT_PLUGIN_DIR,
+  baselineRef = null,
   outDir = DEFAULT_RUNS_DIR,
   repeats = 5,
   timeoutSec = 120,
-  conditions = ['native', 'pilah-native-first', 'pilah-optimized'],
+  conditions = ['native', 'v1.4.1', 'pilah-native-first', 'pilah-optimized'],
   model = 'gemini-4-hydrogen-medium',
   effort = 'medium'
 } = {}) {
@@ -330,12 +332,15 @@ export function runDryRunValidation({
   let provenance = null;
 
   try {
-    // 1. Baseline availability
-    const tagRes = spawnSync('git', ['rev-parse', 'v1.4.0'], { cwd: root, encoding: 'utf8' });
+    // 1. Baseline availability (pinned official v1.4.1 commit in real repo; explicit ref or v1.4.1/v1.4.0 in synthetic test repos)
+    const effectiveRef = baselineRef || (path.resolve(root) === ROOT ? OFFICIAL_BASELINE_SHA : (
+      spawnSync('git', ['rev-parse', '--verify', 'v1.4.1'], { cwd: root, encoding: 'utf8' }).status === 0 ? 'v1.4.1' : 'v1.4.0'
+    ));
+    const tagRes = spawnSync('git', ['rev-parse', '--verify', `${effectiveRef}^{commit}`], { cwd: root, encoding: 'utf8' });
     checks.push({
       check: 'baseline_availability',
       status: tagRes.status === 0 ? 'PASS' : 'FAIL',
-      reason: tagRes.status === 0 ? `Tag v1.4.0 resolves to ${tagRes.stdout.trim().slice(0, 12)}` : 'Missing v1.4.0 git tag'
+      reason: tagRes.status === 0 ? `Baseline ${effectiveRef.slice(0, 12)} resolves to ${tagRes.stdout.trim().slice(0, 12)}` : `Missing baseline commit ${effectiveRef}`
     });
 
     // 2. Candidate availability
@@ -357,14 +362,14 @@ export function runDryRunValidation({
     });
 
     // 4. Isolated worktree preparation
-    const wtDir = path.join(tmp, 'wt-v140');
-    const wtAdd = spawnSync('git', ['worktree', 'add', '--detach', wtDir, 'v1.4.0'], { cwd: root, encoding: 'utf8' });
+    const wtDir = path.join(tmp, 'wt-baseline');
+    const wtAdd = spawnSync('git', ['worktree', 'add', '--detach', wtDir, effectiveRef], { cwd: root, encoding: 'utf8' });
     const wtOk = wtAdd.status === 0 && fs.existsSync(path.join(wtDir, 'plugin.json'));
     if (wtAdd.status === 0) spawnSync('git', ['worktree', 'remove', wtDir, '--force'], { cwd: root, encoding: 'utf8' });
     checks.push({
       check: 'isolated_worktree_preparation',
       status: wtOk ? 'PASS' : 'FAIL',
-      reason: wtOk ? 'Successfully prepared and cleaned detached v1.4.0 worktree' : (wtAdd.stderr || 'Worktree add failed')
+      reason: wtOk ? `Successfully prepared and cleaned detached ${effectiveRef.slice(0, 12)} worktree` : (wtAdd.stderr || 'Worktree add failed')
     });
 
     // 5. Fixture validity (must start with expected failing bugs before agent runs)
@@ -443,9 +448,10 @@ export function runDryRunValidation({
 
   const allPassed = checks.every(c => c.status === 'PASS');
   return {
-    schema: 'pilah-ab-dry-run-v2',
+    schema: 'pilah-ab-dry-run-v3',
     status: allPassed ? 'passed' : 'failed',
-    plugin_dir_exists: fs.existsSync(pluginDir),
+    isolated_execution: true,
+    dangerous_permission_bypass: false,
     source_provenance: provenance,
     checks
   };
@@ -576,20 +582,55 @@ function captureQuotaSnapshotSafe() {
   }
 }
 
-export function resolveConditionPluginAction(condition, { v140Dir, candidateDir }) {
+export function resolveConditionPluginAction(condition, { baselineDir, v140Dir, candidateDir }) {
   if (condition === 'native') return { action: 'disable', sourceDir: null };
-  if (condition === 'v1.4.0') return { action: 'swap', sourceDir: v140Dir };
+  if (condition === 'v1.4.1' || condition === 'v1.4.0') return { action: 'swap', sourceDir: baselineDir || v140Dir };
   return { action: 'swap', sourceDir: candidateDir };
 }
 
+/**
+ * Create a dedicated isolated HOME, plugin directory, and PILAH data directory
+ * so benchmarks NEVER modify the user's real ~/.gemini/config/plugins/pilah installation.
+ */
+export function createIsolatedBenchmarkEnv(tmpRoot, { condition, baselineDir, candidateDir }) {
+  const realHome = path.resolve(os.homedir());
+  const isoHome = path.resolve(path.join(tmpRoot, `iso-home-${condition}-${randomUUID().slice(0, 8)}`));
+  if (isoHome === realHome || isoHome.startsWith(path.join(realHome, '.gemini'))) {
+    throw new Error('Refusing unsafe benchmark HOME inside real user Antigravity config');
+  }
+  const isoPluginDir = path.join(isoHome, '.gemini', 'config', 'plugins', 'pilah');
+  const isoDataDir = path.join(isoHome, '.config', 'pilah', 'data');
+  fs.mkdirSync(path.dirname(isoPluginDir), { recursive: true, mode: 0o700 });
+  fs.mkdirSync(isoDataDir, { recursive: true, mode: 0o700 });
+
+  const plan = resolveConditionPluginAction(condition, { baselineDir, candidateDir });
+  let pluginFingerprint = null;
+  if (plan.action === 'swap' && plan.sourceDir) {
+    swapPluginSafely(plan.sourceDir, isoPluginDir);
+    pluginFingerprint = computeDirectoryFingerprint(isoPluginDir);
+  }
+  return {
+    home: isoHome,
+    plugin_dir: isoPluginDir,
+    data_dir: isoDataDir,
+    plugin_active: plan.action === 'swap',
+    plugin_fingerprint: pluginFingerprint,
+    isolated_from_user_home: true,
+    oracle_isolation: 'protected_fingerprint_not_os_isolated',
+  };
+}
+
 async function runLiveExperiment() {
+  if (!process.argv.includes('--approve-live')) {
+    throw new Error('Live model A/B execution requires explicit human approval (--approve-live) and verified isolated host execution.');
+  }
   const repeats = Math.max(1, Math.min(20, Number(argVal('--repeats', '5')) || 5));
   const timeoutSec = Math.max(30, Math.min(300, Number(argVal('--timeout', '120')) || 120));
   const maxRetries = Math.max(0, Math.min(5, Number(argVal('--max-retries', '2')) || 2));
   const maxRetryMs = Math.max(1000, Math.min(120000, Number(argVal('--max-retry-ms', '30000')) || 30000));
   const model = argVal('--model', 'gemini-4-hydrogen-medium');
   const effort = argVal('--effort', 'medium');
-  const conditions = argVal('--conditions', 'native,pilah-native-first,pilah-optimized').split(',').map(s => s.trim()).filter(Boolean);
+  const conditions = argVal('--conditions', 'native,v1.4.1,pilah-native-first,pilah-optimized').split(',').map(s => s.trim()).filter(Boolean);
   for (const c of conditions) {
     if (!VALID_CONDITIONS.has(c)) throw new Error(`Invalid condition: ${c}`);
   }
@@ -621,10 +662,11 @@ async function runLiveExperiment() {
     }
   } else {
     atomicWriteJson(manifestFile, {
-      schema: 'pilah-ab-manifest-v2',
+      schema: 'pilah-ab-manifest-v3',
       experiment_id: experimentId,
       created_at: new Date().toISOString(),
       source_provenance: provenance,
+      isolation: { user_plugin_modified: false, dangerous_permission_bypass: false, oracle_isolation: 'protected_fingerprint_not_os_isolated' },
       config: { conditions, repeats, timeout_seconds: timeoutSec, max_retries: maxRetries, max_retry_ms: maxRetryMs, model, effort }
     });
   }
@@ -638,27 +680,19 @@ async function runLiveExperiment() {
   }
 
   const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'pilah-ab-live-'));
-  const v140Dir = path.join(tmpRoot, 'v1.4.0');
-  const backupDir = path.join(tmpRoot, 'plugin-backup');
-  const snapshot = snapshotPlugin(DEFAULT_PLUGIN_DIR, backupDir);
-  let pluginWasDisabled = false;
+  const baselineDir = path.join(tmpRoot, 'baseline-v1.4.1');
   let restoredOnce = false;
-  const safeRestore = () => {
+  const safeCleanup = () => {
     if (restoredOnce) return;
     restoredOnce = true;
-    restorePluginSnapshot(snapshot, DEFAULT_PLUGIN_DIR);
-    if (pluginWasDisabled) {
-      spawnSync('agy', ['plugin', 'enable', 'pilah'], { encoding: 'utf8', timeout: 10000 });
-      pluginWasDisabled = false;
-    }
-    spawnSync('git', ['worktree', 'remove', v140Dir, '--force'], { cwd: ROOT, encoding: 'utf8' });
+    spawnSync('git', ['worktree', 'remove', baselineDir, '--force'], { cwd: ROOT, encoding: 'utf8' });
     fs.rmSync(tmpRoot, { recursive: true, force: true });
   };
-  const detachSignals = installSignalHandlers(() => safeRestore());
+  const detachSignals = installSignalHandlers(() => safeCleanup());
 
   try {
-    const wt = spawnSync('git', ['worktree', 'add', '--detach', v140Dir, 'v1.4.0'], { cwd: ROOT, encoding: 'utf8' });
-    if (wt.status !== 0) throw new Error('Failed to create v1.4.0 worktree: ' + wt.stderr);
+    const wt = spawnSync('git', ['worktree', 'add', '--detach', baselineDir, OFFICIAL_BASELINE_SHA], { cwd: ROOT, encoding: 'utf8' });
+    if (wt.status !== 0) throw new Error(`Failed to create ${OFFICIAL_BASELINE_REF} worktree: ` + wt.stderr);
 
     let experimentBlocked = false;
     for (let rep = 1; rep <= repeats; rep++) {
@@ -669,23 +703,13 @@ async function runLiveExperiment() {
           const key = `${task.id}:${condition}:r${rep}`;
           if (completedKeys.has(key)) continue;
 
-          const pluginPlan = resolveConditionPluginAction(condition, { v140Dir, candidateDir: ROOT });
-          if (pluginPlan.action === 'disable') {
-            spawnSync('agy', ['plugin', 'disable', 'pilah'], { encoding: 'utf8', timeout: 10000 });
-            pluginWasDisabled = true;
-            if (fs.existsSync(DEFAULT_PLUGIN_DIR)) fs.rmSync(DEFAULT_PLUGIN_DIR, { recursive: true, force: true });
-          } else {
-            swapPluginSafely(pluginPlan.sourceDir, DEFAULT_PLUGIN_DIR);
-            if (pluginWasDisabled) {
-              spawnSync('agy', ['plugin', 'enable', 'pilah'], { encoding: 'utf8', timeout: 10000 });
-              pluginWasDisabled = false;
-            }
-          }
+          const iso = createIsolatedBenchmarkEnv(tmpRoot, { condition, baselineDir, candidateDir: ROOT });
           const runId = `${pairId}-${condition}-${randomUUID().slice(0, 8)}`;
           const ws = path.join(tmpRoot, runId);
           createBenchmarkFixture(ws);
           const baselineHashes = snapshotFixtureHashes(ws);
-          spawnSync('node', [path.join(ROOT, 'scripts/pilah.mjs'), 'allow', ws], { encoding: 'utf8' });
+          const isoEnvBase = { ...process.env, HOME: iso.home, USERPROFILE: iso.home, PILAH_DATA_DIR: iso.data_dir };
+          spawnSync('node', [path.join(ROOT, 'scripts/pilah.mjs'), 'allow', ws], { env: isoEnvBase, encoding: 'utf8' });
 
           const extraEnv = condition === 'pilah-optimized'
             ? { PILAH_MODE: 'always-on', PILAH_COMPACT: '1', PILAH_AUTOFILTER: '1' }
@@ -703,11 +727,11 @@ async function runLiveExperiment() {
             const t0 = performance.now();
             const proc = spawnSync('agy', [
               '-p', task.prompt, '--output-format', 'stream-json', '--mode', 'auto',
-              '--dangerously-skip-permissions', '--model', model, '--effort', effort,
+              '--model', model, '--effort', effort,
               '--print-timeout', `${timeoutSec}s`, '--disable-slash-commands'
             ], {
               cwd: ws,
-              env: { ...process.env, ...extraEnv },
+              env: { ...isoEnvBase, ...extraEnv },
               encoding: 'utf8',
               timeout: (timeoutSec + 15) * 1000
             });
@@ -802,7 +826,7 @@ async function runLiveExperiment() {
             evaluator_result: finalAttempt.parsed,
             acceptance_result: acceptanceResult
           });
-          spawnSync('node', [path.join(ROOT, 'scripts/pilah.mjs'), 'revoke', ws], { encoding: 'utf8' });
+          spawnSync('node', [path.join(ROOT, 'scripts/pilah.mjs'), 'revoke', ws], { env: isoEnvBase, encoding: 'utf8' });
           if (experimentBlocked) break;
         }
         if (experimentBlocked) break;
@@ -816,7 +840,7 @@ async function runLiveExperiment() {
     process.stdout.write(JSON.stringify(summary, null, 2) + '\n');
   } finally {
     detachSignals();
-    safeRestore();
+    safeCleanup();
   }
 }
 

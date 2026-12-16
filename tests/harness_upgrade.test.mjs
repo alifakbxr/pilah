@@ -146,22 +146,39 @@ test('assessTaskIntegrity computes deterministic verdicts and isolates optional 
       assert.equal(initial.status, 'INCOMPLETE');
       assert.equal(initial.optional_local_ai.enabled, false);
 
-      // Record a passing run -> VERIFIED (even if optional local AI throws)
+      // Unlinked workspace-level passing run MUST NOT verify the task
+      const nowIso = new Date().toISOString();
       e.store.run('INSERT INTO runs(id,workspace_id,revision_id,verdict,criteria_json,created_at) VALUES(?,?,?,?,?,?)',
-        'run-1', s.wsId, s.revision, 'pass', '[]', new Date().toISOString());
+        'run-unlinked', s.wsId, s.revision, 'pass', '[{"id":"c1","status":"passed"}]', nowIso);
+      const unlinked = assessTaskIntegrity(e.store, s.wsId, { taskId, currentRevision: s.revision });
+      assert.equal(unlinked.status, 'INCOMPLETE');
+
+      // Bind checkpoint revision + acceptance plan + task_verification_links -> VERIFIED (even if optional local AI throws)
+      e.store.run('UPDATE task_checkpoints SET source_revision=? WHERE task_id=? AND sequence=1', s.revision, taskId);
+      e.store.run('INSERT INTO acceptance_plans(id,workspace_id,revision_id,manifest_sha,criteria_json,created_at) VALUES(?,?,?,?,?,?)',
+        'plan-1', s.wsId, s.revision, 'sha-1', JSON.stringify([{ id: 'c1', description: 'unit test passes', evidence_type: 'junit' }]), nowIso);
+      e.store.run('INSERT INTO task_acceptance_plans(plan_id,task_id,workspace_id,linked_at) VALUES(?,?,?,?)',
+        'plan-1', taskId, s.wsId, nowIso);
+      e.store.run('INSERT INTO runs(id,workspace_id,revision_id,verdict,criteria_json,created_at) VALUES(?,?,?,?,?,?)',
+        'run-1', s.wsId, s.revision, 'pass', JSON.stringify([{ id: 'c1', status: 'passed' }]), nowIso);
+      e.store.run('INSERT INTO task_verification_links(workspace_id,task_id,checkpoint_sequence,plan_id,run_id,source_revision,created_at) VALUES(?,?,?,?,?,?,?)',
+        s.wsId, taskId, 1, 'plan-1', 'run-1', s.revision, nowIso);
+
       const verified = assessTaskIntegrity(e.store, s.wsId, {
         taskId,
+        currentRevision: s.revision,
         localAiAnalyzer: () => { throw new Error('local model unavailable'); }
       });
       assert.equal(verified.status, 'VERIFIED');
       assert.equal(verified.optional_local_ai.status, 'isolated_error');
       assert.equal(verified.human_review_required, false);
+      assert.equal(verified.verification_scope.independent_attestation, 'none');
 
       // Record unverified file write AFTER passing run -> INCOMPLETE
       const later = new Date(Date.now() + 2000).toISOString();
       e.store.run('INSERT INTO task_activity(workspace_id,task_id,conversation_id,checkpoint_sequence,kind,tool_name,target_hash,outcome,error_hash,created_at) VALUES(?,?,?,?,?,?,?,?,?,?)',
         s.wsId, taskId, 'conv-int-1', 1, 'file_write', 'edit_file', 'hash-a', 'completed', null, later);
-      const afterWrite = assessTaskIntegrity(e.store, s.wsId, { taskId });
+      const afterWrite = assessTaskIntegrity(e.store, s.wsId, { taskId, currentRevision: s.revision });
       assert.equal(afterWrite.status, 'INCOMPLETE');
       assert.equal(afterWrite.deterministic_evidence.unverified_writes_after_last_run, true);
     } finally {

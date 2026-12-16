@@ -86,7 +86,7 @@ const BLOCKED_PARTS = new Set(['.git', 'node_modules', 'vendor', '.next', '.nuxt
 const SENSITIVE = /(^|\/)(\.env(?:\..*)?|\.npmrc|\.pypirc|\.netrc|id_rsa|id_ed25519|id_ecdsa|id_dsa|\.htpasswd|\.pgpass|\.my\.cnf|\.vault-token|\.git-credentials|.*service[-_]account.*\.json|.*\.jks|.*\.keystore|.*\.kdbx|.*\.pem|.*\.key|.*\.p12|.*\.pfx|secrets?(?:\..*)?|credentials?(?:\..*)?|.*\.sqlite(?:-wal|-shm)?|.*\.db|package-lock\.json|pnpm-lock\.yaml|yarn\.lock|bun\.lockb?|composer\.lock|Cargo\.lock|poetry\.lock|Gemfile\.lock|npm-shrinkwrap\.json)$/i;
 const IGNORED_SUBPATHS = /(^|\/)storage\/logs(\/|$)/i;
 
-export const isSafeRelative = (rel) => typeof rel === 'string' && rel.length > 0 && rel.length <= 500 && !rel.includes('\0') && !path.isAbsolute(rel) && !rel.split(/[\\/]/).some(p => p === '..') && !rel.startsWith('~');
+export const isSafeRelative = (rel) => typeof rel === 'string' && rel.length > 0 && rel.length <= 500 && !rel.includes('\0') && !path.isAbsolute(rel) && !/^[A-Za-z]:/.test(rel) && !rel.startsWith('\\\\') && !rel.split(/[\\/]/).some(p => p === '..') && !rel.startsWith('~');
 
 export const shouldIgnore = (rel) => {
   const norm = String(rel || '').replaceAll('\\', '/');

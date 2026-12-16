@@ -70,7 +70,7 @@ test('adversarial classifier audit: public interface, unrelated matches, ambiguo
 
 test('cost-aware activation: deduplicates identical hints, re-evaluates on new changedFiles evidence, and preserves privacy/isolation', () => {
   const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'pilah-act-reeng-'));
-  const prev = { HOME: process.env.HOME, USERPROFILE: process.env.USERPROFILE, PILAH_DATA_DIR: process.env.PILAH_DATA_DIR };
+  const prev = { HOME: process.env.HOME, USERPROFILE: process.env.USERPROFILE, PILAH_DATA_DIR: process.env.PILAH_DATA_DIR, PILAH_MODE: process.env.PILAH_MODE };
   try {
     const ws1 = path.join(temp, 'ws1');
     const ws2 = path.join(temp, 'ws2');
@@ -82,6 +82,7 @@ test('cost-aware activation: deduplicates identical hints, re-evaluates on new c
     process.env.HOME = temp;
     process.env.USERPROFILE = temp;
     process.env.PILAH_DATA_DIR = data;
+    process.env.PILAH_MODE = 'always-on';
 
     // 1. Unique-symbol rename -> zero injection (use non-security canary string for privacy check)
     const renamePrompt = 'Rename formatMoney to formatCurrency across consumers PRIVATE_CANARY_123';

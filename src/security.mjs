@@ -87,12 +87,11 @@ export function getPilahMode() {
   const envMode = process.env.PILAH_MODE;
   if (envMode === 'always-on' || envMode === 'on-demand') return envMode;
   const data = readSettings();
-  // 1.4.1 mode contract: lifecycle observation always runs regardless of mode.
-  // Mode only gates the short SessionStart policy injection. An explicit,
-  // valid user choice (including a legacy 'on-demand') is preserved; missing,
-  // invalid or unreadable settings resolve to the 'always-on' default.
+  // Mode contract: lightweight lifecycle observation always runs regardless of mode.
+  // Fresh installations default to 'on-demand' (no automatic SessionStart policy injection).
+  // Explicit user choices in settings.json or PILAH_MODE (including 'always-on') are preserved.
   if (data.mode === 'always-on' || data.mode === 'on-demand') return data.mode;
-  return 'always-on';
+  return 'on-demand';
 }
 
 export function getCompactMode() {

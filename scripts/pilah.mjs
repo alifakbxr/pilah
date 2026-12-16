@@ -195,9 +195,8 @@ try{
     if(!ws||!taskId)throw new Error('Usage: pilah integrity <workspace> <task_id> [--complexity low|medium|high]');
     const engine=new Engine();
     try{
-      const root=requireAuthorizedWorkspace(ws);
-      const wsId=engine.store.register(root);
-      print(assessTaskIntegrity(engine.store,wsId,{taskId,complexity}));
+      const synced=engine.sync(ws,{verifyIntegrity:true});
+      print(assessTaskIntegrity(engine.store,synced.wsId,{taskId,currentRevision:synced.revision,complexity}));
     }finally{engine.close();}
   }
   else if(cmd==='hooks'){

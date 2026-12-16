@@ -354,7 +354,7 @@ test('PreInvocation wires task-aware activation policy with deduplication and fa
   const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'pilah-act-pol-'));
   const ws = path.join(temp, 'proj');
   const data = path.join(temp, 'data');
-  const prev = { HOME: process.env.HOME, USERPROFILE: process.env.USERPROFILE, PILAH_DATA_DIR: process.env.PILAH_DATA_DIR };
+  const prev = { HOME: process.env.HOME, USERPROFILE: process.env.USERPROFILE, PILAH_DATA_DIR: process.env.PILAH_DATA_DIR, PILAH_MODE: process.env.PILAH_MODE };
   try {
     fs.mkdirSync(ws, { recursive: true });
     fs.mkdirSync(path.join(temp, '.config', 'pilah'), { recursive: true });
@@ -362,6 +362,7 @@ test('PreInvocation wires task-aware activation policy with deduplication and fa
     process.env.HOME = temp;
     process.env.USERPROFILE = temp;
     process.env.PILAH_DATA_DIR = data;
+    process.env.PILAH_MODE = 'always-on';
 
     // Simple task -> no injection
     const simpleOut = handleSessionHookEvent({

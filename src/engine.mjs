@@ -644,7 +644,7 @@ export class Engine {
     const isReadOnly=operation==='tool_recovery'||operation==='model_recovery'||operation==='task_start'||operation==='task_checkpoint'||operation==='task_status'||operation==='task_handoff'||operation==='task_context_restore'||operation==='task_loop_check'||operation==='list'||operation==='runs'||operation==='incidents'||operation==='hypotheses'||operation==='side_questions'||operation==='side-questions'||operation==='artifact_versions'||operation==='artifact-versions'||operation==='artifact_diff'||operation==='artifact-diff';
     // Freshness is a security-relevant claim: never reuse cached revision metadata
     // when presenting test evidence or historical run freshness.
-    const needsLiveRevision=['list','runs','model_recovery','save_checkpoint','incidents','record_incident','add_hypothesis','assess_hypothesis','hypotheses','task_context_capture','audit'].includes(operation);
+    const needsLiveRevision=['list','runs','model_recovery','save_checkpoint','incidents','record_incident','add_hypothesis','assess_hypothesis','hypotheses','task_context_capture','task_loop_check','audit'].includes(operation);
     const s=needsLiveRevision?this.sync(workspace,{verifyIntegrity:true}):(isReadOnly?this.resolveMeta(workspace):this.sync(workspace));
     if(needsLiveRevision&&s.source_integrity_complete===false)throw new Error('Source integrity incomplete; evidence freshness cannot be verified');
     const wsId=s.wsId;
@@ -661,7 +661,7 @@ export class Engine {
     if(operation==='task_context_restore')return restoreTaskContext(this.store,wsId,s.root,{taskId:id,currentRevision:s.revision});
     if(operation==='task_loop_check'){
       const activity=analyzeTaskActivity(this.store,wsId,{taskId:id});
-      const integrity_assessment=assessTaskIntegrity(this.store,wsId,{taskId:id});
+      const integrity_assessment=assessTaskIntegrity(this.store,wsId,{taskId:id,currentRevision:s.revision});
       const rows=this.store.all('SELECT tool_name,kind,target_hash,outcome FROM task_activity WHERE task_id=? ORDER BY created_at DESC LIMIT 30',id);
       const tool_loop_guard=detectToolCallLoop(rows.slice().reverse().map(r=>({tool:r.tool_name,args:{kind:r.kind,target_hash:r.target_hash},status:r.outcome})));
       return {...activity,tool_loop_guard,integrity_assessment};

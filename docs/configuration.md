@@ -8,7 +8,7 @@ This document covers all configurable environment variables, settings, CLI comma
 
 | Variable | Type / Default | Description |
 | :--- | :--- | :--- |
-| `PILAH_MODE` | `always-on` \| `on-demand` (default: `always-on`) | Operational mode for hooks. Fresh installations default to `always-on` (injecting the compact `SessionStart` guideline); explicit legacy `on-demand` settings remain preserved and record lightweight local metadata without injection. |
+| `PILAH_MODE` | `always-on` \| `on-demand` (default: `on-demand`) | Operational mode for hooks. Fresh installations default to `on-demand` (lightweight lifecycle observation runs without automatic `SessionStart` policy injection); explicit `always-on` settings in `settings.json` or `PILAH_MODE=always-on` are preserved and enable compact `SessionStart` and inline `PreInvocation` guidance. |
 | `PILAH_DATA_DIR` | File path (default: `~/.local/share/pilah` or OS equivalent) | Path where PILAH stores local SQLite databases (`pilah.sqlite`), session-isolated runtime status, and task logs. |
 | `PILAH_MCP_SCHEMA_PROFILE` | `minimal` \| `standard` (default: `minimal`) | MCP tool definition profile. `minimal` uses a compact schema (`5,489` bytes across 4 tools) to minimize model prompt token overhead; `standard` exposes expanded schema bounds. |
 | `PILAH_AUTOFILTER` | `0` \| `1` (default: `0`) | When enabled (`1`), pre-compresses noisy test and git command outputs automatically before returning to model context. |
