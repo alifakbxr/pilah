@@ -39,10 +39,12 @@ Execute commands via `pilah <command>` (or `node scripts/pilah.mjs <command>`):
 
 ### Analysis & Tasks
 - `pilah inspect <workspace>`: Build or update the incremental code graph for a project and display coverage statistics.
+- `pilah brief <workspace> [--changed a,b] [--query "..."] [--task <id>] [--conversation <id>] [--diagnostic]`: Single-call CLI-first workflow combining incremental sync, changed-file discovery, bounded impact analysis, revision-cached context assembly, and optional task-bound integrity assessment without requiring MCP. Returns compact JSON by default (`--diagnostic` for full detail).
 - `pilah impact <workspace> [paths...]`: Calculate direct importers, dependent test files, and static blast radius for specified paths.
 - `pilah integrity <workspace> <task_id> [--complexity low|medium|high]`: Execute a 4-layer deterministic and behavioral task integrity assessment.
 - `pilah tokens [--json] [--limit 10] [--conversation ID] [--usage-file output.json]`: Read and analyze conversation token usage from local Antigravity transcripts without uploading logs.
-- `pilah quota [snapshot|report] [--live] [--account-label name] [--tier free|pro|ultra] [--weekly pct] [--5h pct] [--accepted-tasks n]`: Record and summarize local-first, account-isolated Antigravity quota snapshots (`agy usage --json` or manual) and efficiency metrics.
+- `pilah quota [snapshot|report|compare] [--live] [--task-id id] [--phase before|after|point] [--ai-credits n] [--confidence official_cli|manual_user_reported|unavailable] [--account-label name] [--tier free|pro|ultra] [--model id] [--effort level] [--weekly pct] [--5h pct] [--accepted-tasks n]`: Record, summarize, and compare task-bound local-first quota snapshots (`agy usage --json` or manual `/usage` observations). Official user-visible quota metrics are strictly separated from locally observable execution metrics; missing official snapshots report `official_quota_unavailable`.
+- Reproducible experiment planning: run `node benchmarks/quota-experiment-protocol.mjs --plan --profile neon_pro_medium|hydrogen_free_medium --repeats 3` to generate a deterministic counterbalanced schedule (live execution requires explicit approval).
 - `pilah privacy status <workspace>`: Inspect local workspace-scoped SQLite storage and retention.
 - `pilah privacy purge <workspace> --confirm-purge`: Permanently delete all stored rows for a specific workspace.
 

@@ -17,11 +17,11 @@ AI coding agents often struggle on larger projects:
 - **Log Noise:** Lengthy test suites, git diffs, and search outputs dump thousands of lines into the conversation window.
 - **Ungrounded Changes:** Agents assert that changes are complete without verifying that dependent callers and tests still pass.
 
-PILAH solves this with a **native-first** approach:
+PILAH solves this with a **CLI-first, native-first** approach (MCP optional):
 - **0 calls for clear, local tasks.** The agent acts natively without overhead.
-- **1 scoped call for cross-file risk.** The agent queries exact direct importers and related tests via `pilah_impact`.
+- **1 local CLI brief for cross-file risk.** `pilah brief <workspace>` combines incremental sync, changed-file discovery, impact analysis, revision-cached context assembly, and task-bound integrity assessment in one call—without requiring an MCP server.
 - **Output compression:** `pilah filter` strips repetitive noise from tool outputs while preserving critical error messages and stack traces with Tee raw recovery.
-- **Deterministic verification:** `pilah_verify` evaluates structured test evidence before closing tasks.
+- **Deterministic verification:** `pilah integrity` and optional `pilah_verify` evaluate task- and revision-bound test evidence before closing tasks.
 
 ---
 

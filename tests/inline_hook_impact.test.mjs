@@ -241,7 +241,7 @@ test('inline hook impact: handles Windows paths, Unicode filenames, root files, 
       workspacePaths: [ws],
       lastUserInput: 'Check shared interface in index.mjs',
     }, { baseDir: data });
-    assert.ok(Array.isArray(hookCorruptRes.injectSteps), 'Corrupted DB falls back cleanly to advisory hint without crashing');
+    assert.deepEqual(hookCorruptRes, {}, 'Corrupted DB fails safe silently for non-critical COMPLEX without injecting MCP fallback');
   } finally {
     for (const [k, v] of Object.entries(prev)) if (v === undefined) delete process.env[k]; else process.env[k] = v;
     fs.rmSync(temp, { recursive: true, force: true });

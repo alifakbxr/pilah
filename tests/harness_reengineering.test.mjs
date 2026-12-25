@@ -371,16 +371,25 @@ test('PreInvocation wires task-aware activation policy with deduplication and fa
     }, { baseDir: data });
     assert.deepEqual(simpleOut, {});
 
-    // Complex cross-file task -> injects pilah_impact hint once, deduplicates on repeat
+    // Unindexed COMPLEX task without inline graph data stays silent (strict inline-only gate)
     const complexPayload = {
       hookEventName: 'PreInvocation', conversationId: 'conv-act-1', cwd: ws, workspacePaths: [ws],
       lastUserInput: 'refactor cross-module shared money interface across all consumers'
     };
     const firstComplex = handleSessionHookEvent(complexPayload, { baseDir: data });
-    assert.ok(Array.isArray(firstComplex.injectSteps));
-    assert.match(firstComplex.injectSteps[0].systemMessage.systemMessage, /pilah_impact/);
-    const secondComplex = handleSessionHookEvent(complexPayload, { baseDir: data });
-    assert.deepEqual(secondComplex, {});
+    assert.deepEqual(firstComplex, {});
+
+    // Unindexed CRITICAL task injects compact CLI-first guard once and deduplicates on repeat
+    const criticalPayload = {
+      hookEventName: 'PreInvocation', conversationId: 'conv-act-1', cwd: ws, workspacePaths: [ws],
+      lastUserInput: 'security auth migration audit'
+    };
+    const firstCritical = handleSessionHookEvent(criticalPayload, { baseDir: data });
+    assert.ok(Array.isArray(firstCritical.injectSteps));
+    assert.match(firstCritical.injectSteps[0].systemMessage.systemMessage, /pilah brief/);
+    assert.doesNotMatch(firstCritical.injectSteps[0].systemMessage.systemMessage, /call_mcp_tool/);
+    const secondCritical = handleSessionHookEvent(criticalPayload, { baseDir: data });
+    assert.deepEqual(secondCritical, {});
 
     // Unauthorized workspace -> fail closed (no injection even for CRITICAL)
     const unauthWs = path.join(temp, 'unauth');

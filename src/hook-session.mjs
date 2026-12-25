@@ -288,6 +288,14 @@ export function handleSessionHookEvent(payload, { baseDir = dataDir() } = {}) {
             effectiveMessage = inlineMsg;
             effectiveAction = inlineMsg ? 'inline_impact' : 'inline_impact_leaf_suppressed';
             inlineTag = `${inlineImpact.status}:${inlineImpact.affectedTotal}:${inlineImpact.relatedTestsTotal}`;
+          } else if (classification.complexity === 'CRITICAL') {
+            effectiveMessage = '[PILAH:CRITICAL] High-risk task (unindexed/no-target): verify security/migration invariants natively or run 1 local `pilah brief` call.';
+            effectiveAction = 'critical_cli_guard';
+            inlineTag = `critical:${inlineImpact.status}`;
+          } else {
+            effectiveMessage = null;
+            effectiveAction = `inline_only_suppressed:${inlineImpact.status}`;
+            inlineTag = `suppressed:${inlineImpact.status}`;
           }
         }
       } else {

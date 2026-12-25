@@ -4,11 +4,18 @@ PILAH is engineered as an offline, zero-dependency intelligence layer for Google
 
 ---
 
-## 1. Operating Philosophy: Native-First
+## 1. Operating Philosophy: CLI-First, Native-First (MCP Optional)
 
-PILAH enforces a strict rule:
+PILAH's core runs locally without requiring any MCP server to be installed, connected, or enabled. Execution follows this priority order:
 
-> **0 calls for clear tasks; 1 scoped MCP call for cross-file risk. Maker implements; Checker reviews diff and evidence; owner accepts.**
+1. Native Antigravity lifecycle hooks (`SessionStart`, `PreInvocation`, `PostToolUse`, `PostInvocation`, `Stop`)
+2. PILAH local CLI (single-call `pilah brief`, `pilah integrity`, `pilah quota`)
+3. Local deterministic libraries (`src/scanner.mjs`, `src/graph.mjs`, `src/context-assembly.mjs`, `src/output-filter.mjs`)
+4. Local SQLite database and incremental graph (`pilah.sqlite`)
+5. Native Antigravity capabilities for reasoning and model execution
+6. Optional MCP server (`src/mcp.mjs`) only when explicitly enabled
+
+> **0 calls for clear tasks; prefer inline hooks or one local CLI brief (`pilah brief`) for cross-file risk; MCP optional. Maker implements; Checker reviews diff and evidence; owner accepts.**
 
 ```
                [ User Prompt ]

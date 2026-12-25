@@ -41,6 +41,7 @@ export function parseAgyUsageJson(raw) {
     const buckets = Array.isArray(g.buckets) ? g.buckets : [];
     const weekly = buckets.find(b => b.window === 'weekly' || /weekly/i.test(b.id || b.name || ''));
     const fiveHour = buckets.find(b => b.window === '5h' || /5[-_\s]?h/i.test(b.id || b.name || ''));
+    const aiCredits = buckets.find(b => /credit/i.test(b.id || b.name || b.window || ''));
     return {
       group: String(g.name || 'unknown'),
       description: String(g.description || ''),
@@ -51,7 +52,10 @@ export function parseAgyUsageJson(raw) {
       five_hour_remaining_pct: typeof fiveHour?.remaining_fraction === 'number'
         ? Number((fiveHour.remaining_fraction * 100).toFixed(6))
         : null,
-      five_hour_reset_time: fiveHour?.reset_time || null
+      five_hour_reset_time: fiveHour?.reset_time || null,
+      ai_credits_remaining: typeof aiCredits?.remaining_amount === 'number'
+        ? aiCredits.remaining_amount
+        : (typeof aiCredits?.remaining_fraction === 'number' ? Number((aiCredits.remaining_fraction * 100).toFixed(6)) : null)
     };
   });
 }
@@ -154,9 +158,27 @@ export function recordQuotaSnapshot(baseDir = dataDir(), entry = {}) {
   if (current.status === 'corrupted' || current.status === 'invalid') {
     throw new Error(`Refusing to overwrite ${current.status} quota telemetry file`);
   }
+  const validPhases = new Set(['before', 'after', 'point']);
+  const validConfidence = new Set(['official_cli', 'manual_user_reported', 'unavailable']);
+  const inferredConfidence = validConfidence.has(entry.measurementConfidence)
+    ? entry.measurementConfidence
+    : (entry.source === 'agy_usage_json' ? 'official_cli' : (typeof entry.weeklyRemainingPct === 'number' || typeof entry.fiveHourRemainingPct === 'number' ? 'manual_user_reported' : 'unavailable'));
+  const localMetrics = entry.localMetrics && typeof entry.localMetrics === 'object' && !Array.isArray(entry.localMetrics)
+    ? {
+        cli_invocations: Number.isInteger(entry.localMetrics.cli_invocations) ? entry.localMetrics.cli_invocations : null,
+        hook_invocations: Number.isInteger(entry.localMetrics.hook_invocations) ? entry.localMetrics.hook_invocations : null,
+        local_duration_ms: typeof entry.localMetrics.local_duration_ms === 'number' ? entry.localMetrics.local_duration_ms : null,
+        context_bytes: Number.isInteger(entry.localMetrics.context_bytes) ? entry.localMetrics.context_bytes : null,
+        output_bytes: Number.isInteger(entry.localMetrics.output_bytes) ? entry.localMetrics.output_bytes : null,
+        retries: Number.isInteger(entry.localMetrics.retries) ? entry.localMetrics.retries : null,
+      }
+    : null;
   const sanitized = {
     id: randomUUID(),
     timestamp: new Date().toISOString(),
+    task_id: typeof entry.taskId === 'string' && entry.taskId.trim() ? entry.taskId.trim().slice(0, 80) : null,
+    phase: validPhases.has(entry.phase) ? entry.phase : 'point',
+    measurement_confidence: inferredConfidence,
     account_hash: entry.accountLabel ? sha256(String(entry.accountLabel)).slice(0, 16) : 'default',
     plan_tier: typeof entry.planTier === 'string' ? entry.planTier.slice(0, 32) : 'unknown',
     model: typeof entry.model === 'string' ? entry.model.slice(0, 80) : null,
@@ -167,11 +189,13 @@ export function recordQuotaSnapshot(baseDir = dataDir(), entry = {}) {
     weekly_reset_time: typeof entry.weeklyResetTime === 'string' ? entry.weeklyResetTime.slice(0, 40) : null,
     five_hour_remaining_pct: typeof entry.fiveHourRemainingPct === 'number' ? entry.fiveHourRemainingPct : null,
     five_hour_reset_time: typeof entry.fiveHourResetTime === 'string' ? entry.fiveHourResetTime.slice(0, 40) : null,
+    ai_credits_remaining: typeof entry.aiCreditsRemaining === 'number' ? entry.aiCreditsRemaining : null,
     uncached_input_tokens: typeof entry.uncachedInputTokens === 'number' ? entry.uncachedInputTokens : null,
     cache_read_tokens: typeof entry.cacheReadTokens === 'number' ? entry.cacheReadTokens : null,
     output_tokens: typeof entry.outputTokens === 'number' ? entry.outputTokens : null,
     thinking_tokens: typeof entry.thinkingTokens === 'number' ? entry.thinkingTokens : null,
     accepted_tasks: Number.isInteger(entry.acceptedTasks) ? entry.acceptedTasks : 0,
+    local_metrics: localMetrics,
     source: typeof entry.source === 'string' ? entry.source.slice(0, 32) : 'manual'
   };
 
@@ -232,5 +256,72 @@ export function summarizeQuotaByAccountAndGroup(baseDir = dataDir()) {
     schema: 'pilah-quota-summary-v1',
     total_snapshots: entries.length,
     pools: summaries
+  };
+}
+
+/**
+ * Compare explicit before/after official quota snapshots associated with a task_id,
+ * strictly separating locally observable metrics from official user-visible quota metrics.
+ */
+export function compareTaskQuotaSnapshots(baseDir = dataDir(), taskId = null) {
+  if (typeof taskId !== 'string' || !taskId.trim()) {
+    throw new Error('taskId is required to compare task quota snapshots');
+  }
+  const id = taskId.trim();
+  const { entries } = readQuotaTelemetry(baseDir);
+  const matching = entries
+    .filter(e => e.task_id === id)
+    .sort((a, b) => Date.parse(a.timestamp) - Date.parse(b.timestamp));
+
+  const before = matching.find(e => e.phase === 'before') || null;
+  const after = [...matching].reverse().find(e => e.phase === 'after') || null;
+  const hasOfficial = Boolean(
+    before && after &&
+    (typeof before.weekly_remaining_pct === 'number' || typeof before.five_hour_remaining_pct === 'number') &&
+    (typeof after.weekly_remaining_pct === 'number' || typeof after.five_hour_remaining_pct === 'number')
+  );
+
+  const officialMetrics = hasOfficial
+    ? {
+        status: 'available',
+        model: after.model || before.model || null,
+        effort: after.effort || before.effort || null,
+        plan_tier: after.plan_tier || before.plan_tier || 'unknown',
+        model_group: after.model_group || before.model_group || 'Gemini Models',
+        before_timestamp: before.timestamp,
+        after_timestamp: after.timestamp,
+        measurement_confidence: before.measurement_confidence === 'official_cli' && after.measurement_confidence === 'official_cli'
+          ? 'official_cli'
+          : 'manual_user_reported',
+        ...computeQuotaEfficiency({
+          weeklyBefore: before.weekly_remaining_pct,
+          weeklyAfter: after.weekly_remaining_pct,
+          fiveHourBefore: before.five_hour_remaining_pct,
+          fiveHourAfter: after.five_hour_remaining_pct,
+          weeklyResetBefore: before.weekly_reset_time,
+          weeklyResetAfter: after.weekly_reset_time,
+          fiveHourResetBefore: before.five_hour_reset_time,
+          fiveHourResetAfter: after.five_hour_reset_time,
+          acceptedTasks: after.accepted_tasks || 0,
+        }),
+        ai_credits_delta: (typeof before.ai_credits_remaining === 'number' && typeof after.ai_credits_remaining === 'number')
+          ? Number((before.ai_credits_remaining - after.ai_credits_remaining).toFixed(4))
+          : null,
+      }
+    : {
+        status: 'official_quota_unavailable',
+        reason: !before || !after
+          ? 'Missing explicit before and/or after quota snapshot for this task.'
+          : 'Recorded snapshots contain no official weekly or 5-hour quota readings.',
+        measurement_confidence: 'unavailable',
+      };
+
+  return {
+    schema: 'pilah-task-quota-comparison-v1',
+    task_id: id,
+    snapshots_found: matching.length,
+    official_quota_metrics: officialMetrics,
+    locally_observable_metrics: after?.local_metrics || before?.local_metrics || null,
+    note: 'Official quota metrics are strictly separated from local execution metrics; local token estimates never imply official quota savings.',
   };
 }

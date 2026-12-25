@@ -91,15 +91,14 @@ test('cost-aware activation: deduplicates identical hints, re-evaluates on new c
     }, { baseDir: data });
     assert.deepEqual(r1, {});
 
-    // 2. Same prompt but new meaningful evidence (4+ changedFiles) -> escalates cleanly
+    // 2. Same prompt with 4 unindexed changedFiles (COMPLEX) -> suppressed under strict inline-only mode (no lazy-MCP fallback)
     const r2 = handleSessionHookEvent({
       hookEventName: 'PreInvocation', conversationId: 'conv-1', cwd: ws1, workspacePaths: [ws1], lastUserInput: renamePrompt,
       changedFiles: ['src/a.js', 'src/b.js', 'src/c.js', 'src/d.js']
     }, { baseDir: data });
-    assert.ok(Array.isArray(r2.injectSteps));
-    assert.match(r2.injectSteps[0].systemMessage.systemMessage, /pilah_impact/);
+    assert.deepEqual(r2, {});
 
-    // 3. Repeat identical escalated event -> deduplicated (no duplicate hint)
+    // 3. Repeat identical event -> stays silent
     const r3 = handleSessionHookEvent({
       hookEventName: 'PreInvocation', conversationId: 'conv-1', cwd: ws1, workspacePaths: [ws1], lastUserInput: renamePrompt,
       changedFiles: ['src/a.js', 'src/b.js', 'src/c.js', 'src/d.js']
@@ -139,6 +138,8 @@ test('cost-aware activation: deduplicates identical hints, re-evaluates on new c
       lastUserInput: 'Update module consumers', changedFiles: files25,
     }, { baseDir: data });
     assert.ok(Array.isArray(m1.injectSteps));
+    assert.match(m1.injectSteps[0].systemMessage.systemMessage, /pilah brief/);
+    assert.doesNotMatch(m1.injectSteps[0].systemMessage.systemMessage, /call_mcp_tool/);
     const m2 = handleSessionHookEvent({
       hookEventName: 'PreInvocation', conversationId: 'conv-many', cwd: ws1, workspacePaths: [ws1],
       lastUserInput: 'Update module consumers', changedFiles: reordered25,
@@ -149,6 +150,7 @@ test('cost-aware activation: deduplicates identical hints, re-evaluates on new c
       lastUserInput: 'Update module consumers', changedFiles: [...files25, 'src/mod_25.mjs'],
     }, { baseDir: data });
     assert.ok(Array.isArray(m3.injectSteps), 'Adding file #26 beyond 20-file mark must re-evaluate');
+    assert.match(m3.injectSteps[0].systemMessage.systemMessage, /pilah brief/);
   } finally {
     for (const [k, v] of Object.entries(prev)) if (v === undefined) delete process.env[k]; else process.env[k] = v;
     fs.rmSync(temp, { recursive: true, force: true });

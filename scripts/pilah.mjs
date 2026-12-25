@@ -22,7 +22,8 @@ import {filterToolOutput, readRawOutputForRecovery, maskToolOutputHistory} from 
 import {compressContextText} from '../src/context-compressor.mjs';
 import {distillCodeSlice} from '../src/context-slices.mjs';
 import {assessTaskIntegrity} from '../src/integrity-verifier.mjs';
-import {captureLiveAgyUsage, recordQuotaSnapshot, summarizeQuotaByAccountAndGroup} from '../src/quota-telemetry.mjs';
+import {captureLiveAgyUsage, recordQuotaSnapshot, summarizeQuotaByAccountAndGroup, compareTaskQuotaSnapshots} from '../src/quota-telemetry.mjs';
+import {buildWorkspaceBrief} from '../src/cli-brief.mjs';
 
 // Treat active session metadata as untrusted local input: no symlinks,
 // oversized data or non-object payloads. This may describe a *different*
@@ -48,7 +49,8 @@ Commands:\n  doctor [--public]          inspect runtime, workspace trust and mod
   filter [--kind auto|git_status|git_diff|git_log|test_output|build_log|search_output|file_listing|package_meta|json_output|generic] [--command cmd] [--tee] [--raw id] [--compress] [--level light|standard|dense] [--mask-history] [--max-lines 80] [--json] compress verbose stdin/file tool output, prose instructions, or JSON turn histories while preserving errors/code
   integrity <workspace> <task_id> [--complexity low|medium|high] run 4-layer deterministic & behavioral task integrity assessment
   host-check                 explicitly validate CLI and plugin listing; NOT live IDE acceptance
-  mode [always-on|on-demand|status] get or set active PILAH mode (default: always-on)
+  brief <workspace> [--changed a,b] [--query "..."] [--task <id>] [--conversation <id>] [--diagnostic] single-call CLI-first sync, impact, context, and task integrity brief
+  mode [always-on|on-demand|status] get or set active PILAH mode (default: on-demand)
   toggle                     switch between always-on and on-demand
   compact [on|off|toggle|status] get, set, or toggle PILAH Compact mode
   autofilter [on|off|toggle|status] opt-in PreToolUse auto-compression for noisy test/git commands (default: off)
@@ -58,7 +60,7 @@ Commands:\n  doctor [--public]          inspect runtime, workspace trust and mod
   inspect <workspace>        index project & show code graph coverage
   export-redacted            print privacy-safe aggregate SQLite diagnostics (no workspace paths or text)
   tokens [--json] [--limit 10] [--conversation ID] [--include-subagents] [--usage-file output.json] read all Antigravity conversation usage locally
-  quota [snapshot|report] [--live] [--account-label name] [--tier free|pro|ultra] [--model id] [--effort level] [--weekly pct] [--5h pct] [--accepted-tasks n] local-first quota telemetry
+  quota [snapshot|report|compare] [--live] [--task-id id] [--phase before|after|point] [--ai-credits n] [--confidence official_cli|manual_user_reported|unavailable] [--account-label name] [--tier free|pro|ultra] [--model id] [--effort level] [--weekly pct] [--5h pct] [--accepted-tasks n] local-first quota telemetry
   context-health --conversation ID [--milestone-complete] read-only milestone advice (no recurring hook)
   skeleton [--distill] <workspace> <file...> strip comments via lexer (and distill long bodies with --distill)
   context <workspace> <query> query symbols and feature relations
@@ -347,36 +349,61 @@ try{
     const sub=argv[0]||'report';
     if(sub==='report'){
       print(summarizeQuotaByAccountAndGroup(dataDir()));
+    }else if(sub==='compare'){
+      const taskId=argv[1];
+      if(!taskId)throw new Error('Usage: pilah quota compare <task_id>');
+      print(compareTaskQuotaSnapshots(dataDir(),taskId));
     }else if(sub==='snapshot'){
       const live=argv.includes('--live');
-      const val=flag=>{const i=argv.indexOf(flag);return i>=0&&argv[i+1]?argv[i+1]:null};
+      const val=flag=>{
+        for(let i=1;i<argv.length;i++){
+          if(argv[i]===flag&&argv[i+1]!==undefined)return argv[i+1];
+          if(argv[i].startsWith(flag+'='))return argv[i].slice(flag.length+1);
+        }
+        return null;
+      };
       const accountLabel=val('--account-label')||'default';
       const planTier=val('--tier')||'unknown';
       const model=val('--model');
       const effort=val('--effort');
       const acceptedTasks=Number(val('--accepted-tasks')||0);
+      const taskId=val('--task-id');
+      const phase=val('--phase')||'point';
+      const aiCreditsRaw=val('--ai-credits');
+      const aiCreditsRemaining=aiCreditsRaw!==null?Number(aiCreditsRaw):null;
+      const measurementConfidence=val('--confidence');
+      if(aiCreditsRemaining!==null&&!Number.isFinite(aiCreditsRemaining)){
+        throw new Error('--ai-credits must be a finite number');
+      }
+      if(!['before','after','point'].includes(phase)){
+        throw new Error('--phase must be before, after, or point');
+      }
       if(live){
         const groups=captureLiveAgyUsage();
         const saved=groups.map(g=>recordQuotaSnapshot(dataDir(),{
-          accountLabel,planTier,model,effort,acceptedTasks,
+          accountLabel,planTier,model,effort,acceptedTasks,taskId,phase,
+          measurementConfidence:'official_cli',
           modelGroup:g.group,
           weeklyRemainingPct:g.weekly_remaining_pct,
           fiveHourRemainingPct:g.five_hour_remaining_pct,
+          aiCreditsRemaining:g.ai_credits_remaining??aiCreditsRemaining,
           source:'agy_usage_json'
         }));
         print({status:'recorded',groups:saved});
       }else{
         const w=val('--weekly'),f=val('--5h');
         const saved=recordQuotaSnapshot(dataDir(),{
-          accountLabel,planTier,model,effort,acceptedTasks,
+          accountLabel,planTier,model,effort,acceptedTasks,taskId,phase,
+          measurementConfidence:measurementConfidence||undefined,
           weeklyRemainingPct:w!==null?Number(w):null,
           fiveHourRemainingPct:f!==null?Number(f):null,
+          aiCreditsRemaining,
           source:'manual'
         });
         print({status:'recorded',snapshot:saved});
       }
     }else{
-      throw new Error('Usage: pilah quota [snapshot|report] ...');
+      throw new Error('Usage: pilah quota [snapshot|report|compare] ...');
     }
   }
   else if(cmd==='context-health'){
@@ -431,6 +458,27 @@ try{
     const engine=new Engine();let result;
     try{
       if(cmd==='inspect'){result=engine.context({workspace:argv[0]});}
+      else if(cmd==='brief'){
+        let workspace=null,query='',taskId=null,conversationId=null,diagnostic=false;
+        const changed=[];
+        for(let i=0;i<argv.length;i++){
+          const a=argv[i];
+          if(a==='--changed'&&argv[i+1]!==undefined){changed.push(...argv[++i].split(',').map(x=>x.trim()).filter(Boolean));}
+          else if(a.startsWith('--changed=')){changed.push(...a.slice(10).split(',').map(x=>x.trim()).filter(Boolean));}
+          else if(a==='--query'&&argv[i+1]!==undefined){query=argv[++i];}
+          else if(a.startsWith('--query=')){query=a.slice(8);}
+          else if(a==='--task'&&argv[i+1]!==undefined){taskId=argv[++i];}
+          else if(a.startsWith('--task=')){taskId=a.slice(7);}
+          else if(a==='--conversation'&&argv[i+1]!==undefined){conversationId=argv[++i];}
+          else if(a.startsWith('--conversation=')){conversationId=a.slice(15);}
+          else if(a==='--diagnostic'){diagnostic=true;}
+          else if(a.startsWith('--')){throw new Error('Unknown brief option: '+a);}
+          else if(!workspace){workspace=a;}
+          else {throw new Error('Unexpected brief argument: '+a);}
+        }
+        if(!workspace)throw new Error('Usage: pilah brief <workspace> [--changed a,b] [--query "..."] [--task <id>] [--conversation <id>] [--diagnostic]');
+        result=buildWorkspaceBrief(engine,workspace,{changed,query,taskId,diagnostic,baseDir:dataDir(),conversationId});
+      }
 
       else if(cmd==='skeleton'){
         const distillFlag=argv.includes('--distill');
